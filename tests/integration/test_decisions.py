@@ -54,7 +54,7 @@ def _decide(
 ) -> subprocess.CompletedProcess[str]:
     env = {"PULSE_CRASH_AT": crash} if crash else {}
     return _pulse("decide", "run", "--group", group, "--instance", instance, "--idle-exit", "6",
-                  "--max-batch", str(max_batch), env=env)  # fmt: skip
+                  "--max-batch", str(max_batch), "--model-source", "file", env=env)  # fmt: skip
 
 
 def _read(topic: str) -> list[dict[str, Any]]:
@@ -70,7 +70,7 @@ def _db(sql: str) -> list[tuple[Any, ...]]:
 @pytest.fixture(scope="module")
 def enriched(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     """Run the pipeline once up to preauth.enriched; the tests then decide (and re-decide) from it."""
-    if ModelStore().champion("pulse-fraud") is None:
+    if ModelStore().champion("pulse-fraud-bootstrap") is None:
         out = _pulse("ml", "bootstrap", timeout=1200)
         assert out.returncode == 0, out.stderr[-3000:]
     data = tmp_path_factory.mktemp("phase5")

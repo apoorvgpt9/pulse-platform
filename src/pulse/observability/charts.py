@@ -78,6 +78,26 @@ def reference(ax: Axes, y: float, label: str) -> None:
     ax.axhline(y, color=INK_2, linewidth=1, linestyle="-", label=label)
 
 
+def hbars(ax: Axes, labels: Sequence[str], series: Sequence[tuple[str, Sequence[float]]]) -> None:
+    """Horizontal bars, one group per label, one bar per series (fixed slot order), 2 px gaps."""
+    n = len(series)
+    height = 0.8 / max(n, 1)
+    for k, (name, values) in enumerate(series):
+        ys = [i + (k - (n - 1) / 2) * height for i in range(len(labels))]
+        label = name if n > 1 else "_nolegend_"  # one series: the title names it, no legend entry
+        ax.barh(ys, values, height=height * 0.9, color=SERIES[k], label=label, edgecolor=SURFACE, linewidth=2)
+    ax.set_yticks(range(len(labels)))
+    ax.set_yticklabels(labels)
+    ax.invert_yaxis()
+    ax.grid(True, axis="x", color=GRID, linewidth=0.8)
+    ax.grid(False, axis="y")
+
+
+def vreference(ax: Axes, x: float, label: str, style: str = "-") -> None:
+    """A vertical reference line (a threshold), named in the legend; ``style`` tells two apart."""
+    ax.axvline(x, color=INK_2, linewidth=1, linestyle=style, label=label)
+
+
 def legend(ax: Axes, loc: str = "lower right") -> None:
     opts: dict[str, Any] = {"loc": loc, "frameon": True, "fontsize": 9}
     leg = ax.legend(**opts)

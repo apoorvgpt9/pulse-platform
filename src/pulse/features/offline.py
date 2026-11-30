@@ -189,6 +189,17 @@ class Reference:
     windows: dict[str, dict[str, list[int]]]  # request_id -> approximate feature -> exact sorted values (paise)
 
 
+def _reach(fs: FeatureSet, ent: str) -> int | None:
+    """How far back, in visibility order, an entity's windows can reach (None: everything).
+
+    An input with event time >= t - w was ingested no earlier than t - w - 5 min (the clock skew bound), so
+    inputs visible before t - w - 10 min cannot be in any window ending at t. Pure speed-up: same results."""
+    defs = [f for f in fs.features if f.entity == ent]
+    if any(f.window_ms == 0 or f.agg == "open_stays" for f in defs):
+        return None
+    return max(f.window_ms for f in defs) + 600_000
+
+
 def compute(fs: FeatureSet, validated: list[Rec], stays: list[Rec], decisions: list[Rec]) -> Reference:
     requests = dedupe_requests(validated)
     groups: dict[str, dict[str, list[Rec]]] = {}
@@ -203,6 +214,8 @@ def compute(fs: FeatureSet, validated: list[Rec], stays: list[Rec], decisions: l
         for lst in g.values():
             lst.sort(key=Rec.vis_key)
         groups[ent] = g
+    keys = {ent: {k: [x.vis_key() for x in lst] for k, lst in g.items()} for ent, g in groups.items()}
+    reach = {ent: _reach(fs, ent) for ent in entities(fs)}
     vectors: dict[str, dict[str, float | None]] = {}
     sketches: dict[str, dict[str, list[int]]] = {}
     for q in requests:
@@ -211,9 +224,12 @@ def compute(fs: FeatureSet, validated: list[Rec], stays: list[Rec], decisions: l
         for ent in entities(fs):
             k = entity_key(ent, q)
             group = groups[ent].get(k, []) if k is not None else []
+            gk = keys[ent].get(k, []) if k is not None else []
             # visible inputs: a prefix of the group sorted by visibility key
-            cut = bisect.bisect_left([x.vis_key() for x in group], (q.ingest, q.rank, q.partition, q.offset))
-            visible = group[:cut]
+            cut = bisect.bisect_left(gk, (q.ingest, q.rank, q.partition, q.offset))
+            r = reach[ent]
+            lo = 0 if r is None else bisect.bisect_left(gk, (q.event_time - r,))
+            visible = group[lo:cut]
             for f in fs.features:
                 if f.entity != ent:
                     continue

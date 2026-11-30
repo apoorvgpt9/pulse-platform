@@ -184,3 +184,20 @@ processes:
     availability:
       restart: on_failure
       backoff_seconds: 2
+
+  mlflow:
+    command: tools/local/mlflow.sh
+    depends_on:
+      postgres:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 5000
+        path: /health
+      initial_delay_seconds: 5
+      period_seconds: 3
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+      backoff_seconds: 5

@@ -5,7 +5,7 @@
 **Tiers:** A = native processes (process-compose) · B = kind multi-node · C = two regions / cloud.
 **Classes:** **Verified (A/B/C)** = ran and its tests passed at that tier · **Validated only** = written and statically checked, not executed · **Designed only** = a document or config, no running code.
 
-_Last updated: Phase 5 (2026-11-30)._
+_Last updated: Phase 6 (2026-11-30)._
 
 | Component | Class | Evidence |
 |---|---|---|
@@ -34,7 +34,12 @@ _Last updated: Phase 5 (2026-11-30)._
 | Bootstrap LightGBM fraud model, deterministic training and scoring, TreeSHAP | Verified (A) | same dataset + seed -> same SHA-256; S7: 2,023/2,023 logged decisions re-score bit for bit (`docs/_generated/phase5/`) |
 | Decision service: Kafka transactions + Postgres upsert + outbox (effectively once) | Verified (A) | `tests/integration/test_decisions.py`: S1 2,270/2,270, S5 replay creates nothing, kill -9 after PG commit / after produce / after Kafka commit all exact |
 | Outbox relay + hospital notifier simulator (idempotent receipt) | Verified (A) | relay crash after 25 deliveries: 2,295 deliveries, 2,270 stored once |
-| Model registry in MLflow with approval gate | Designed only | Phase 6 (file-based model store used until then) |
+| MLflow tracking + model registry (Tier A, Postgres backend) | Verified (A) | `tests/integration/test_ml_lifecycle.py`: versions with SHA-256 and gate tags, aliases champion/challenger |
+| Governed training with the label-delay policy (ADR 0026), deterministic | Verified (A) | full recomputation gives the same SHA-256 (`docs/_generated/ml/reproducibility.json`); label policy unit-tested |
+| Evaluation + approval gate (performance, calibration, fairness at two operating points) + model card | Verified (A) | champion ROC AUC 0.837, lift 6.6 at capacity; planted unfair model blocked (gender FPR gap 0.138) and refused both aliases (`docs/_generated/ml/`) |
+| Shadow challenger on live traffic | Verified (A) | 2,024 scored decisions carry both scores; agreement 99.85 % at the PEND threshold |
+| Drift (PSI per feature and score) and delayed-label performance tracking | Verified (A) | computed on a 1-day Tier A run and simulated as-of dates (`shadow-drift-delayed-labels.json`) |
+| Training on the Iceberg offline store | Designed only | Phase 7 (B4); Phase 6 trains on the offline reference over generated files |
 | Feast over the PULSE feature definitions | Designed only | ADR 0012; spike 5 proved Feast with Valkey; views generated in Phase 7 |
 | Everything in Phases 3–18 not listed above | not started | — |
 

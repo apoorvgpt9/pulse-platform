@@ -55,6 +55,17 @@ class ModelStore:
         (d / "meta.json").write_text(json.dumps(meta.__dict__, indent=2, default=list) + "\n")
         return meta
 
+    def put(self, name: str, version: str, model_text: str, *, features: list[str], params: dict[str, Any],
+            metrics: dict[str, Any]) -> ModelMeta:  # fmt: skip
+        """Store a version under a given number (a registry version being cached locally)."""
+        data = model_text.encode()
+        d = self.root / name / version
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "model.txt").write_bytes(data)
+        meta = ModelMeta(name, version, hashlib.sha256(data).hexdigest(), tuple(features), params, metrics)
+        (d / "meta.json").write_text(json.dumps(meta.__dict__, indent=2, default=list) + "\n")
+        return meta
+
     def versions(self, name: str) -> list[str]:
         d = self.root / name
         return sorted((p.name for p in d.iterdir() if p.is_dir() and p.name.isdigit()), key=int) if d.exists() else []

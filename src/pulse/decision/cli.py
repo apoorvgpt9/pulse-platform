@@ -29,11 +29,12 @@ def run(
     group: str = typer.Option("decision-service", help="consumer group"),
     idle_exit: float = typer.Option(-1.0, help="exit after this many idle seconds (-1: run forever)"),
     max_batch: int = typer.Option(200, help="records per transaction"),
+    model_source: str = typer.Option("auto", help="auto | mlflow | file (the bootstrap model)"),
 ) -> None:
     """Consume preauth.enriched and produce decisions (Kafka transactions + Postgres upserts)."""
     from pulse.decision.service import DecisionService
 
-    svc = DecisionService(instance=instance, group=group)
+    svc = DecisionService(instance=instance, group=group, model_source=model_source)
     stats = svc.run(idle_exit_s=None if idle_exit < 0 else idle_exit, max_batch=max_batch)
     typer.echo(json.dumps(stats.__dict__))
 
@@ -85,3 +86,30 @@ def bootstrap(
                            dataset)  # fmt: skip
     meta = bs.train(dataset)
     typer.echo(json.dumps({"name": meta.name, "version": meta.version, "sha256": meta.sha256, **meta.metrics}))
+
+
+@ml_app.command("train")
+def train_cmd(
+    promote: str = typer.Option("none", help="none | challenger | champion (only if the gate passes)"),
+    planted_unfair: bool = typer.Option(False, help="the gate's negative control: a deliberately unfair model"),
+    report: str = typer.Option("", help="write docs/_generated/ml/<report>.json"),
+) -> None:
+    """Train a governed candidate (label-delay policy), evaluate, gate, register in MLflow, optionally promote."""
+    from pulse.ml import lifecycle
+
+    cand = lifecycle.train_candidate(planted_unfair=planted_unfair)
+    version = lifecycle.register(cand, promote=None if promote == "none" else promote)
+    if report:
+        lifecycle.write_report(cand, version, report)
+    typer.echo(json.dumps({"version": version, "sha256": cand.sha256, "passed": cand.passed, "reasons": cand.reasons,
+                           "roc_auc": cand.metrics["roc_auc"], "pr_auc": cand.metrics["pr_auc"]}))  # fmt: skip
+
+
+@ml_app.command("promote")
+def promote_cmd(version: str, alias: str = typer.Option("champion")) -> None:
+    """Point an alias at a registered version (refused unless its gate passed)."""
+    from pulse.ml import bootstrap
+    from pulse.ml.registry import Registry
+
+    Registry().set_alias(str(bootstrap.model_config()["governed_name"]), alias, version)
+    typer.echo(f"{alias} -> v{version}")

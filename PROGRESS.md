@@ -5,16 +5,17 @@
 
 ## Current phase
 
-**Phase 6: ML lifecycle and responsible AI** (Phases 0-5 done 2026-11-30)
+**Phase 7: Iceberg history, offline store, replay and backfill** (Phases 0-6 done 2026-11-30)
 
 ## Next action
 
-Phase 6 (ML lifecycle): MLflow server at Tier A (process-compose; Postgres backend `mlflow` DB, artifacts on
-RustFS or local), training on the offline store with point-in-time joins and label delay (labels 30-90 days
-late; ADR 0026), evaluation (ROC/PR, precision at review capacity, calibration), approval gate (model card,
-fairness FPR gap across age band / gender / city with threshold, minimum performance), shadow challenger,
-drift (PSI per feature, score drift), delayed-label tracking; DoD: reproducible training (same hash) and the
-gate blocks a planted unfair model. ADRs 0014, 0026. The decision service then loads the champion from MLflow.
+Phase 7 (B4): Flink Iceberg sink job (all topics -> ice.raw.events (topic, partition, offset, ingest_time,
+key, value bytes), exactly once via checkpoint commits) + maintenance job (rewrite data files, expire
+snapshots); offline store reader (pyiceberg -> AvroSerde -> records with coordinates); Kappa backfill job
+(same RequestFeatures code, IcebergSource bounded, no watermarks -> exact PIT) into ice.features.request_vectors
+(new feature version); tests/acceptance/test_b4.py: offline PIT from Iceberg == logged vectors (exact +
+sketch tolerance), backfill == logged, S7 re-scoring from Iceberg, challenger trained on offline-store
+features, shadow comparison, no duplicate Iceberg rows. ADR 0015 (+ ADR 0001 C1 reference).
 
 ## How to resume Tier A after a reset
 
@@ -43,7 +44,7 @@ gate blocks a planted unfair model. ADRs 0014, 0026. The decision service then l
 | 3 | CDC and the temporal policy join | **done** | `pytest tests/integration/test_temporal_join.py` 0/4,487 mismatches; planted corrections 5/5; unit 8/8 |
 | 4 | Flink feature jobs | **done** | `pytest tests/integration/test_features.py` (B3/S2 PASS, 4,487/4,487 vectors = offline), `test_features_upgrade.py` PASS; JUnit 22 incl. MiniCluster x3 |
 | 5 | Decision service, exactly once | **done** | `pytest tests/integration/test_decisions.py` 4/4 (S1, S5, S7, notifications, kill -9 at 3 points); unit rules = ground truth |
-| 6 | ML lifecycle and responsible AI | pending | |
+| 6 | ML lifecycle and responsible AI | **done** | `pytest tests/integration/test_ml_lifecycle.py` 3/3 (same SHA-256 twice; planted unfair blocked; shadow/drift/delayed labels); unit 9 |
 | 7 | Iceberg history, offline store, replay, backfill | pending | |
 | 8 | Human review queue and SLA timers | pending | |
 | 9 | Real-time analytics and the explain API | pending | |
@@ -98,6 +99,10 @@ gate blocks a planted unfair model. ADRs 0014, 0026. The decision service then l
   after_kafka_commit exact); `pytest tests/unit/decision`. Champion pulse-fraud v1 sha256 785ab824...
   (.data/models; `pulse ml bootstrap` regenerates the same bytes).
 
+- Phase 6: `pytest tests/integration/test_ml_lifecycle.py` 3/3; MLflow champion pulse-fraud v1 (sha256
+  56c8e79c...), unfair v2 (gate failed), challenger v3. Training dataset cached in .data/training
+  (fast-110d-20263130-governed, 7 min to generate). `pytest tests/unit/ml` 9.
+
 ## Blockers
 
 (none)
@@ -117,4 +122,4 @@ fixing that (2026-11-30 06:2x).
 
 ## Long-running jobs
 
-(none; Tier A integration tests take 4-6 min each and reset their own topics)
+(none; Tier A integration tests take 4-8 min each and reset their own topics)

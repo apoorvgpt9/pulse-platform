@@ -71,19 +71,15 @@ class Stats:
 
 
 class DecisionService:
-    def __init__(self, instance: str = "0", model_name: str = "pulse-fraud", group: str = "decision-service",
-                 crash: CrashPlan | None = None) -> None:  # fmt: skip
+    def __init__(self, instance: str = "0", group: str = "decision-service", crash: CrashPlan | None = None,
+                 model_source: str = "auto") -> None:  # fmt: skip
         cfg = profile()
         reg = RegistryClient(cfg["registry"]["url"])
         self.enriched = AvroSerde(reg, INPUT, load_schema(INPUT))
         self.validated = AvroSerde(reg, "preauth.validated", load_schema("preauth.validated"))
         self.out = AvroSerde(reg, OUTPUT, load_schema(OUTPUT))
         self.rules = rules_mod.load()
-        store = ModelStore()
-        version = store.champion(model_name)
-        if version is None:
-            raise RuntimeError(f"no champion model for {model_name} (pulse ml bootstrap)")
-        self.scorer = Scorer(store, model_name, version)
+        self.scorer, self.challenger = load_models(model_source)
         self.db = DecisionStore(cfg["postgres"]["pulse_dsn"])
         # static membership: a restarted instance takes over its partitions at once instead of waiting for
         # the crashed member's session to expire (KIP-345)
@@ -106,12 +102,15 @@ class DecisionService:
         ro = rules_mod.evaluate(self.rules, v)
         vector = {f["name"]: f["value"] for f in rec["features"]}
         score: float | None = None
+        challenger_score: float | None = None
         top: list[tuple[str, float]] = []
         reasons: list[str]
         if ro.eligibility != "ELIGIBLE":
             outcome, reasons, decided_by = "REJECT", [ro.eligibility], "RULES"  # rules alone may reject
         else:
             score, top = self.scorer.score(vector)
+            if self.challenger is not None:  # shadow: logged for comparison, never decides
+                challenger_score, _ = self.challenger.score(vector)
             decided_by = "RULES_AND_MODEL"
             reasons = list(ro.pend_reasons)
             if score >= self.rules.pend_at_or_above:
@@ -135,7 +134,9 @@ class DecisionService:
             "feature_set": rec["feature_set"],
             "features": [{"name": f["name"], "version": f["version"], "value": f["value"]} for f in rec["features"]],
             "shap_top": [{"feature": n, "contribution": c} for n, c in top],
-            "challenger_score": None, "challenger_version": None, "flags": [],
+            "challenger_score": challenger_score,
+            "challenger_version": self.challenger.meta.version if challenger_score is not None and self.challenger
+            else None, "flags": [],
             "input_topic": msg.topic(), "input_partition": msg.partition(), "input_offset": msg.offset(),
             "request_event_time": int(rec["event_time"]), "request_ingest_time": request_ingest, "decided_at": now,
             "sla_deadline": request_ingest + SLA_MS.get(str(v["request_type"]), SLA_MS["INITIAL"]),
@@ -252,6 +253,43 @@ class DecisionService:
         committed = self.consumer.committed(assigned, timeout=10)
         for tp in committed:
             self.consumer.seek(TopicPartition(tp.topic, tp.partition, max(tp.offset, 0)))
+
+
+def load_models(source: str = "auto") -> tuple[Scorer, Scorer | None]:
+    """The champion (decides) and the challenger (shadow) from the MLflow registry; ``auto`` falls back to the
+    Phase 5 bootstrap model in the local store when the registry has no champion or cannot be reached."""
+    from pulse.ml import bootstrap  # noqa: PLC0415 (MLflow is heavy to import; only when needed)
+
+    cfg = bootstrap.model_config()
+    store = ModelStore()
+    if source in ("auto", "mlflow"):
+        try:
+            from pulse.ml.registry import Registry  # noqa: PLC0415
+
+            reg = Registry()
+            name = str(cfg["governed_name"])
+            champ = reg.alias(name, "champion")
+            if champ is not None:
+                reg.fetch(name, champ, store)
+                chal = reg.alias(name, "challenger")
+                challenger = None
+                if chal is not None and chal != champ:
+                    reg.fetch(name, chal, store)
+                    challenger = Scorer(store, name, chal)
+                return Scorer(store, name, champ), challenger
+            if source == "mlflow":
+                raise RuntimeError(f"no champion alias for {name} in the registry")  # noqa: TRY301
+        except RuntimeError:
+            raise
+        except Exception as e:  # registry unreachable
+            if source == "mlflow":
+                raise
+            log.warning("model registry unavailable; using the bootstrap model", error=str(e))
+    name = str(cfg["name"])
+    version = store.champion(name)
+    if version is None:
+        raise RuntimeError(f"no champion model for {name} (pulse ml bootstrap)")
+    return Scorer(store, name, version), None
 
 
 def new_instance_id() -> str:
