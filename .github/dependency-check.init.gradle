@@ -10,6 +10,8 @@ def suppressions = new File(buildscript.sourceFile.parentFile, "dependency-check
 
 rootProject {
     apply plugin: org.owasp.dependencycheck.gradle.DependencyCheckPlugin
+    // Never UP-TO-DATE: the vulnerability data and the suppressions' expiry dates change while the build does not.
+    tasks.named("dependencyCheckAggregate").configure { outputs.upToDateWhen { false } }
     dependencyCheck {
         failBuildOnCVSS = 9.0f
         formats = ["HTML", "JSON"]
