@@ -13,6 +13,10 @@ spec:
   image: localhost:5010/pulse/connect:@@TAG@@
   replicas: 1
   bootstrapServers: pulse-kafka-bootstrap:9093
+  groupId: connect-pulse
+  configStorageTopic: connect-configs
+  offsetStorageTopic: connect-offsets
+  statusStorageTopic: connect-status
   tls:
     trustedCertificates:
       - {secretName: pulse-cluster-ca-cert, pattern: "*.crt"}
@@ -20,10 +24,6 @@ spec:
     type: tls
     certificateAndKey: {secretName: debezium, certificate: user.crt, key: user.key}
   config:
-    group.id: connect-pulse
-    config.storage.topic: connect-configs
-    offset.storage.topic: connect-offsets
-    status.storage.topic: connect-status
     config.storage.replication.factor: 3
     offset.storage.replication.factor: 3
     status.storage.replication.factor: 3

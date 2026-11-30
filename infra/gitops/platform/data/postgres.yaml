@@ -46,6 +46,18 @@ spec:
         passwordSecret:
           name: pulse-pg-debezium
 ---
+# Apicurio's SQL storage has its own `outbox` table (and others): it needs a database of its own, never `pulse`
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: registry
+  namespace: pulse-data
+spec:
+  name: registry
+  owner: pulse_app
+  cluster: {name: pulse-pg}
+  ensure: present
+---
 apiVersion: v1
 kind: Service
 metadata:

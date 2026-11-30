@@ -760,6 +760,14 @@ spec:
       host: '*'
     - resource:
         type: topic
+        name: policy.changes
+        patternType: literal
+      operations:
+      - Read
+      - Describe
+      host: '*'
+    - resource:
+        type: topic
         name: preauth.requested.dlq
         patternType: literal
       operations:

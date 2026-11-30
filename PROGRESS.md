@@ -5,21 +5,21 @@
 
 ## Current phase
 
-**Phases 9 + 10 (finishing), 13 (B1 harness written)** (Phases 0-8 done 2026-11-30)
+**Phase 11-12: Tier B (kind) bring-up, then B2 + B5 at Tier B** (Phases 0-10 done; B1 + B5 PASS at Tier A)
 
 ## Next action
 
-1. B7 re-run in progress (log .data/logs/test-b7.log); the first run failed only on a too-strict check (pended
-   discharge cases with no action yet), fixed. Analytics test PASSED (ClickHouse = Postgres = Kafka counts).
-   Then commit Phases 9 + 10 (tracing test PASSED 12/12 chains: docs/_generated/phase10/trace-span-chain.json;
-   Iceberg maintenance PASSED: docs/_generated/phase7/iceberg-maintenance.json).
-2. B1 (Phase 13): `tests/acceptance/test_b1_load.py` (dev profile, 10x flat peak, live window 10 min, seed of
-   2M members streamed via src/pulse/replay/live.py). Needs Tempo up (process-compose process start tempo),
-   nothing else heavy. Fixes before it: temporal-policy job buffer timeout 5 ms (was Flink's 100 ms default:
-   join hop median 110-139 ms); test hooks wait for the decision-service group to be ready (startup was 14 s).
-3. Then Tier B (Phases 11, 12: kind + Argo CD app-of-apps, Strimzi, Flink operator, CNPG, KEDA; B2 + B5).
-4. Known issue: JobManager metaspace leak per REST job submission (now 1 GiB; restart JM between stages).
-5. Docs chapters drafted: 01-04, 06-13, 15 (+ glossary). Remaining: 00, 05, 14, 16-22.
+1. Tier A is STOPPED (`make local-down`) while kind runs (memory, ADR 0006). Restart with `make local-up`.
+2. kind cluster `pulse` up (11:41); images built: localhost:5010/pulse/{services,flink,connect}:150fbf9
+   (tools/images/build.sh; .data/images/TAG). Gitea + Argo CD installed; secrets generated
+   (tools/kind/secrets.sh); GitOps repo pushed (tools/kind/gitops-push.sh -> gitea pulse-admin/pulse-gitops);
+   root app applied (infra/gitops/root.yaml). Watch: .data/logs/wait-apps.log; `kubectl -n argocd get applications`.
+3. After all apps are Synced/Healthy: tools/kind/host-access.sh (harness certs, port-forwards, /etc/hosts lake
+   names), lake init from the host (`lake.init("http://lakekeeper.pulse-data.svc:8181")` with the kind-host env),
+   then `pytest tests/kind/test_e2e_smoke.py` (make e2e-b-smoke), `tests/kind/test_b2_chaos.py` (B2), B5 at Tier B.
+4. Then: Phase 13 remainder (stress ramp, KEDA/autoscaler charts), Phase 14 cut (ADR 0027, runbook written),
+   Phase 15 (Terraform validate + CI workflows), Phase 16 (demo-fast/demo), 17 (docs: chapters 05, 16-22,
+   README, Mermaid count >= 80), 18 (VERIFICATION.md from a fresh clone).
 
 ## How to resume Tier A after a reset
 
@@ -54,7 +54,7 @@
 | 9 | Real-time analytics and the explain API | **done** | `pytest tests/acceptance/test_b7_explain.py` 2/2 (B7 30/30 complete, analytics exact) |
 | 10 | Observability and SLOs | **done** | `pytest tests/integration/test_tracing.py` PASS (12/12 chains); `make slo-check` (50 rules) |
 | 11 | Kubernetes platform and GitOps | pending | |
-| 12 | Chaos and schema evolution under load | pending | |
+| 12 | Chaos and schema evolution under load | in progress | B5 PASS at Tier A (`pytest tests/acceptance/test_b5_schema_evolution.py`); B2 + B5 at Tier B pending |
 | 13 | Performance and capacity | in progress | B1 PASS at Tier A: p99 174 ms at 10x peak (`pytest tests/acceptance/test_b1_load.py`); ramp/KEDA/cost pending |
 | 14 | Two-region failover | pending | |
 | 15 | Terraform and CI hardening | pending | |

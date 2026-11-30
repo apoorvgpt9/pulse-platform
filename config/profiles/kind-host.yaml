@@ -18,10 +18,10 @@ postgres:
 valkey:
   url: redis://localhost:16379/0
 catalog:
-  uri: http://localhost:18181/catalog
+  uri: http://lakekeeper.pulse-data.svc:8181/catalog   # resolved to a port-forward by tools/kind/host-access.sh
   warehouse: pulse
 s3:
-  endpoint: http://localhost:19000
+  endpoint: http://rustfs.pulse-data.svc:9000
   region: ap-south-1
 flink:
   rest: http://localhost:18082

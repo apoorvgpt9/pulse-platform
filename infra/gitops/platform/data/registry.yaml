@@ -1,22 +1,23 @@
-# Apicurio Registry 3.3.6 (ADR 0002), Confluent-compatible API at /apis/ccompat/v7. Storage: Postgres (the same
-# CNPG cluster; Tier A uses its in-memory/SQL default). Compatibility BACKWARD_TRANSITIVE is set by
+# Apicurio Registry 3.3.6 (ADR 0002), Confluent-compatible API at /apis/ccompat/v7. Storage: Postgres (database
+# `registry` in the same CNPG cluster, declared in postgres.yaml; Tier A uses its in-memory/SQL default). Compatibility BACKWARD_TRANSITIVE is set by
 # `pulse schemas register` (Phase 2), run by the bootstrap Job below.
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: registry, namespace: pulse-data}
 spec:
   replicas: 1
+  strategy: {type: Recreate}   # one instance at a time: two would race for the storage initialisation lock
   selector: {matchLabels: {app: registry}}
   template:
     metadata: {labels: {app: registry}}
     spec:
       containers:
         - name: registry
-          image: apicurio/apicurio-registry:3.3.6
+          image: quay.io/apicurio/apicurio-registry:3.3.6  # docker.io lacks the 3.3.x tags
           env:
             - {name: APICURIO_STORAGE_KIND, value: sql}
             - {name: APICURIO_STORAGE_SQL_KIND, value: postgresql}
-            - {name: APICURIO_DATASOURCE_URL, value: "jdbc:postgresql://pulse-pg-rw:5432/pulse"}
+            - {name: APICURIO_DATASOURCE_URL, value: "jdbc:postgresql://pulse-pg-rw:5432/registry"}
             - {name: APICURIO_DATASOURCE_USERNAME, value: pulse_app}
             - name: APICURIO_DATASOURCE_PASSWORD
               valueFrom: {secretKeyRef: {name: pulse-pg-app, key: password}}

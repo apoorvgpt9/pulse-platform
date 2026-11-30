@@ -8,6 +8,7 @@ One source of truth for topics and ACLs; `make cluster-up` applies the rendered 
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 from typing import Any
 
@@ -24,12 +25,17 @@ def _acl(resource: dict[str, Any], operations: list[str]) -> dict[str, Any]:
     return {"resource": resource, "operations": operations, "host": "*"}
 
 
+def resource_name(topic: str) -> str:
+    """A Kubernetes name (RFC 1123) for a topic; spec.topicName keeps the real name (e.g. __debezium-heartbeat.x)."""
+    return re.sub(r"[^a-z0-9]+", "-", topic.lower()).strip("-")
+
+
 def topics() -> list[dict[str, Any]]:
     return [
         {
             "apiVersion": "kafka.strimzi.io/v1",
             "kind": "KafkaTopic",
-            "metadata": {"name": name.replace("_", "-").replace(".", "-"), "namespace": NAMESPACE,
+            "metadata": {"name": resource_name(name), "namespace": NAMESPACE,
                          "labels": {"strimzi.io/cluster": CLUSTER}},
             "spec": {"topicName": name, "partitions": spec["partitions"], "replicas": spec["replication"],
                      "config": spec["config"]},

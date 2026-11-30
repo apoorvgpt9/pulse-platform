@@ -30,13 +30,15 @@ public final class JobSettings implements Serializable {
     this.startFrom = p.get("start-from", "committed");
     this.kafka = new HashMap<>();
     this.all = new HashMap<>(p.toMap());
-    // Tier B: TLS settings whose values are secrets (keystore passwords) come from a properties file that an
+    // Tier B: TLS settings whose values are secrets (keystore passwords) come from a properties
+    // file that an
     // init container assembles from the KafkaUser secret, so they never appear in job arguments
     String file = p.get("kafka-properties-file", null);
     if (file != null) {
       java.util.Properties props = new java.util.Properties();
       try (java.io.Reader r =
-          java.nio.file.Files.newBufferedReader(java.nio.file.Path.of(file), StandardCharsets.UTF_8)) {
+          java.nio.file.Files.newBufferedReader(
+              java.nio.file.Path.of(file), StandardCharsets.UTF_8)) {
         props.load(r);
       } catch (java.io.IOException e) {
         throw new IllegalArgumentException("cannot read Kafka properties file " + file, e);

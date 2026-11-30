@@ -15,14 +15,14 @@ spec:
           command: ["sh", "-c", "cp /opt/flink/usrlib/*.jar /srv/"]
           volumeMounts: [{name: jars, mountPath: /srv}]
       containers:
-        - name: httpd
-          image: busybox:1.37.0
-          command: ["httpd", "-f", "-p", "8080", "-h", "/srv"]
+        - name: httpd  # the services image's Python serves the files (no extra image to mirror)
+          image: localhost:5010/pulse/services:@@TAG@@
+          command: ["python", "-m", "http.server", "8080", "--directory", "/srv"]
           ports: [{containerPort: 8080}]
           volumeMounts: [{name: jars, mountPath: /srv}]
           resources:
-            requests: {memory: 16Mi, cpu: 10m}
-            limits: {memory: 32Mi}
+            requests: {memory: 32Mi, cpu: 10m}
+            limits: {memory: 64Mi}
       volumes: [{name: jars, emptyDir: {}}]
 ---
 apiVersion: v1

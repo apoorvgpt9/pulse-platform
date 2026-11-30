@@ -43,6 +43,6 @@ users:
                         # external listener); a test principal, not part of a production deployment
     read: [preauth.requested, stay.events, provider.status, investigation.outcomes, reviewer.actions,
            preauth.validated, preauth.enriched, features.updates, decisions, sla.actions, policy.corrections,
-           preauth.requested.dlq, stay.events.dlq, preauth.enriched.dlq, reviewer.actions.dlq]
+           policy.changes, preauth.requested.dlq, stay.events.dlq, preauth.enriched.dlq, reviewer.actions.dlq]
     write: [preauth.requested, stay.events, provider.status, investigation.outcomes]
     group_prefixes: [pulse-harness, pulse-lag, pulse-b2, pulse-b5]

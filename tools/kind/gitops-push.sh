@@ -24,7 +24,7 @@ vendor() {  # vendor <dir> <pull args...>
 }
 mkdir -p "$CHARTS"
 vendor strimzi-kafka-operator oci://quay.io/strimzi-helm/strimzi-kafka-operator --version 1.3.1
-vendor cloudnative-pg cloudnative-pg --repo https://cloudnative-pg.github.io/charts --version "${PULSE_CNPG_CHART:-0.28.2}"
+vendor cloudnative-pg cloudnative-pg --repo https://cloudnative-pg.github.io/charts --version "${PULSE_CNPG_CHART:-0.29.2}"
 vendor keda keda --repo https://kedacore.github.io/charts --version 2.21.1
 vendor cert-manager cert-manager --repo https://charts.jetstack.io --version v1.21.3
 vendor chaos-mesh chaos-mesh --repo https://charts.chaos-mesh.org --version 2.8.9

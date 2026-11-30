@@ -287,7 +287,7 @@ spec:
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
-  name: --debezium-heartbeat-policyadmin
+  name: debezium-heartbeat-policyadmin
   namespace: pulse
   labels:
     strimzi.io/cluster: pulse

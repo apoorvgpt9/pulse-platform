@@ -16,6 +16,7 @@ ensure() {  # ensure <namespace> <name> <key=value>...
   echo "created secret $ns/$name"
 }
 copy() {  # copy <from-ns> <name> <to-ns>
+  "$K" get namespace "$3" >/dev/null 2>&1 || "$K" create namespace "$3" >/dev/null
   "$K" -n "$3" get secret "$2" >/dev/null 2>&1 && return
   "$K" -n "$1" get secret "$2" -o json | python3 -c "
 import json,sys; s=json.load(sys.stdin); m=s['metadata']

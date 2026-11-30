@@ -19,12 +19,18 @@ forward() {  # forward <namespace> <target> <local:remote>
 }
 forward pulse-data svc/registry 18081:8080
 forward pulse-data svc/pulse-pg-rw 15432:5432
-forward pulse-data svc/lakekeeper 18181:8181
-forward pulse-data svc/rustfs 19000:9000
+# the lake: pyiceberg follows the catalog's own endpoints (signer URL, S3 endpoint), which are in-cluster names;
+# forward them on the same ports and resolve the names to localhost (test harness only, ADR 0020)
+forward pulse-data svc/lakekeeper 8181:8181
+forward pulse-data svc/rustfs 9000:9000
+grep -q "lakekeeper.pulse-data.svc" /etc/hosts 2>/dev/null || \
+  echo "127.0.0.1 lakekeeper.pulse-data.svc rustfs.pulse-data.svc  # pulse tier B host access" >> /etc/hosts
 forward pulse svc/pulse-rest 18082:8081
 NODE_IP="$("$K" get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')"
 PG_APP="$("$K" -n pulse-data get secret pulse-pg-app -o jsonpath='{.data.password}' | base64 -d)"
 PG_POLICY="$("$K" -n pulse-data get secret pulse-pg-policy -o jsonpath='{.data.password}' | base64 -d)"
+S3_ACCESS="$("$K" -n pulse-data get secret pulse-s3 -o jsonpath='{.data.access-key}' | base64 -d)"
+S3_SECRET="$("$K" -n pulse-data get secret pulse-s3 -o jsonpath='{.data.secret-key}' | base64 -d)"
 umask 077
 cat > "$OUT/env" <<EOV
 export PULSE_PROFILE=kind-host
@@ -34,6 +40,8 @@ export PULSE_KAFKA__SSL_CERT=$OUT/user.crt
 export PULSE_KAFKA__SSL_KEY=$OUT/user.key
 export PULSE_POSTGRES__PULSE_DSN=postgresql://pulse_app:$PG_APP@localhost:15432/pulse
 export PULSE_POSTGRES__POLICY_ADMIN_DSN=postgresql://policy_admin:$PG_POLICY@localhost:15432/policy_admin
+export PULSE_S3__ACCESS_KEY=$S3_ACCESS
+export PULSE_S3__SECRET_KEY=$S3_SECRET
 EOV
 sleep 2
 echo "host access ready: source $OUT/env (Kafka at $NODE_IP:32100)"
