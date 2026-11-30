@@ -40,6 +40,8 @@ class Admission:
     stay_events: bool = True
     enhancements: list[tuple[int, int]] = field(default_factory=list)  # (true time, amount)
     discharge_cost_paise: int = 0
+    tags: tuple[str, ...] = ()  # planted scenarios this admission belongs to (ground truth)
+    planted_change_recorded_at: int | None = None  # transaction time of a planted backdated endorsement
 
 
 @dataclass(slots=True, frozen=True)
@@ -278,8 +280,31 @@ class Planner:
             t = w.day_start_ms(day) + rr.randrange(DAY_MS)
             a = self.make_admission(rr, f"A-R{k:05d}", self.ring_tokens[ring][2], t, member=member, pattern="ring")
             out.setdefault((a.admitted_at - w.anchor_ms) // DAY_MS, []).append(a)
+        self._plant_backdated_endorsements(days, out)
         self._campaigns = out
         return out
+
+    def _plant_backdated_endorsements(self, days: range, out: dict[int, list[Admission]]) -> None:
+        """Planted case (PLAN.md Phase 3): an endorsement recorded 40-120 min AFTER the request but effective
+        days BEFORE it, so the request was joined with superseded facts and must be corrected."""
+        w = self.w
+        n_days = len(days)
+        self.planted_changes: list[PolicyChange] = []
+        rng = rng_for(w.seed, "planted-backdated")
+        n_planted = max(3, int(rng.poisson(2.0 * n_days)))
+        for k in range(n_planted):
+            br = prng(w.seed, "planted-backdated", k)
+            day = days.start + br.randrange(n_days)
+            h = br.randrange(w.profile.hospitals)
+            t = w.day_start_ms(day) + br.randrange(6 * HOUR_MS, 18 * HOUR_MS)
+            a = self.make_admission(br, f"A-B{k:05d}", h, t)
+            a.tags = ("planted_backdated_endorsement",)
+            commit = t + br.randrange(40 * MINUTE_MS, 120 * MINUTE_MS)
+            a.planted_change_recorded_at = commit
+            effective = t - br.randrange(1, 10) * DAY_MS
+            kind = "ROOM_UPGRADE" if k % 2 == 0 else "SI_TOPUP"
+            self.planted_changes.append(PolicyChange(commit, effective, kind, a.policy, seq=1_000_000 + k))
+            out.setdefault((a.admitted_at - w.anchor_ms) // DAY_MS, []).append(a)
 
     # ------------------------------------------------------------ organic admissions of one day
     def day_admissions(self, day: int, period: range, keep_from_ms: int | None = None) -> list[Admission]:

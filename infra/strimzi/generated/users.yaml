@@ -115,6 +115,14 @@ spec:
       - Describe
       host: '*'
     - resource:
+        type: topic
+        name: __debezium-heartbeat.policyadmin
+        patternType: literal
+      operations:
+      - Write
+      - Describe
+      host: '*'
+    - resource:
         type: group
         name: connect-pulse
         patternType: literal

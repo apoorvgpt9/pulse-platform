@@ -89,8 +89,10 @@ class Engine:
         self.keep_from_ms = self.start_ms - self.max_delay_ms  # earlier happenings cannot reach the window
         joiners = {m: d for d, ms in self.pl.joiners_by_day.items() for m in ms}
         self.admin = PolicyAdmin(world, joiners)
+        self.pl.campaigns(self.period)  # plans the planted backdated endorsements too
         self._policy_changes = sorted(
-            (c for d in self.period for c in self.pl.policy_changes(d)), key=lambda c: (c.commit_ms, c.seq, c.policy)
+            [*(c for d in self.period for c in self.pl.policy_changes(d)), *self.pl.planted_changes],
+            key=lambda c: (c.commit_ms, c.seq, c.policy),
         )
         for pc in self._policy_changes:  # final knowledge, for the ground truth
             self.admin.apply(pc)
@@ -170,7 +172,12 @@ class Engine:
                 "event_time": true_t + int(w.hospital_skew_ms[a.hospital]),
                 "trace_id": trace_id(w.seed, rid),
             }
-            meta = {"pattern": a.pattern, **self._facts(a, value)}
+            meta = {
+                "pattern": a.pattern,
+                "tags": ",".join(a.tags),
+                "planted_change_recorded_at": a.planted_change_recorded_at,
+                **self._facts(a, value),
+            }
             d0 = self._deliver_one(rr, a.hospital, true_t)
             key = str(value["member_token"])
             out.append(Message(d0, "preauth.requested", key, value, true_t, 0, meta))
@@ -404,9 +411,10 @@ class Engine:
                 "event_time": c.effective_ms,
                 "trace_id": trace_id(w.seed, "provider", c.hospital, c.effective_ms),
             }
-            out.append(
-                Message(c.effective_ms + 150, "provider.status", str(value["hospital_id"]), value, c.effective_ms)
-            )
+            # changes from before the window are history the topic still holds (30-day retention): deliver
+            # them first thing in the window so consumers start from the current network state
+            deliver = max(c.effective_ms + 150, self.start_ms + c.seq)
+            out.append(Message(deliver, "provider.status", str(value["hospital_id"]), value, c.effective_ms))
         return out
 
     # ------------------------------------------------------------------ the merge

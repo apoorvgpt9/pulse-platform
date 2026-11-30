@@ -4,7 +4,7 @@ users:
   generator:            # the integration hub that receives hospital, SIU and network-team messages
     write: [preauth.requested, stay.events, provider.status, investigation.outcomes]
   debezium:
-    write: [policy.changes, connect-configs, connect-offsets, connect-status]
+    write: [policy.changes, connect-configs, connect-offsets, connect-status, __debezium-heartbeat.policyadmin]
     read: [connect-configs, connect-offsets, connect-status]
     groups: [connect-pulse]
   flink-temporal:

@@ -28,6 +28,9 @@ topics:
   connect-configs:          {partitions: 1,  retention_hours: -1, cleanup: compact, format: connect-internal}
   connect-offsets:          {partitions: 3,  retention_hours: -1, cleanup: compact, format: connect-internal}
   connect-status:           {partitions: 3,  retention_hours: -1, cleanup: compact, format: connect-internal}
+  # Debezium heartbeats advance the replication slot while the policy tables are quiet (the shared Postgres
+  # keeps writing WAL for other databases); without this topic the connector's producer blocks.
+  __debezium-heartbeat.policyadmin: {partitions: 1, retention_hours: 24, format: connect-internal}
   # ----------------------------------------------------------------- dead letters (reason code in headers)
   preauth.requested.dlq:    {partitions: 3, retention_hours: 336, format: original-bytes}
   stay.events.dlq:          {partitions: 3, retention_hours: 336, format: original-bytes}

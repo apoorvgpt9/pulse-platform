@@ -2,7 +2,6 @@ package io.pulse.flink.common;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
-import org.apache.flink.api.common.serialization.SerializationSchema;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.connector.base.DeliveryGuarantee;
 import org.apache.flink.connector.kafka.sink.KafkaRecordSerializationSchema;
@@ -65,12 +64,7 @@ public final class Kafka {
         KafkaSink.<T>builder()
             .setBootstrapServers(s.bootstrap)
             .setKafkaProducerConfig(props(s))
-            .setRecordSerializer(
-                KafkaRecordSerializationSchema.<T>builder()
-                    .setTopic(topic)
-                    .setKeySerializationSchema((SerializationSchema<T>) enc::key)
-                    .setValueSerializationSchema((SerializationSchema<T>) enc::value)
-                    .build())
+            .setRecordSerializer(new EncoderSchema<>(topic, enc))
             .setDeliveryGuarantee(g)
             .setProperty("linger.ms", "2")
             .setProperty("compression.type", "lz4")
@@ -80,6 +74,27 @@ public final class Kafka {
       b.setTransactionalIdPrefix(txPrefix).setProperty("transaction.timeout.ms", "300000");
     }
     return b.build();
+  }
+
+  /**
+   * A concrete record serializer (Flink cannot infer types for lambda SerializationSchemas, so the
+   * builder's key/value lambdas fail at job submission).
+   */
+  public static final class EncoderSchema<T> implements KafkaRecordSerializationSchema<T> {
+    private static final long serialVersionUID = 1L;
+    private final String topic;
+    private final Encoder<T> enc;
+
+    public EncoderSchema(String topic, Encoder<T> enc) {
+      this.topic = topic;
+      this.enc = enc;
+    }
+
+    @Override
+    public ProducerRecord<byte[], byte[]> serialize(
+        T element, KafkaSinkContext context, Long timestamp) {
+      return new ProducerRecord<>(topic, null, null, enc.key(element), enc.value(element));
+    }
   }
 
   /** Dead letters keep the original bytes and carry the reason in headers. */

@@ -5,15 +5,14 @@
 
 ## Current phase
 
-**Phase 3: CDC and the temporal policy join** (Phases 0-2 done 2026-11-30)
+**Phase 4: Flink feature jobs** (Phases 0-3 done 2026-11-30)
 
 ## Next action
 
-Phase 3 integration: add kafka-connect to Tier A (process-compose entry exists), apply policy_admin DDL,
-register Debezium connector (infra/local/connect/debezium-policy.json), submit TemporalPolicyJob
-(flink/jobs/temporal-policy, unit tests green), replay generated files (src/pulse/replay/files.py),
-compare latest revision per request with src/pulse/replay/reference.py::temporal_reference.
-Then ADR 0017 (Debezium) + phase-03 notes.
+Phase 4: config/features/*.yaml (single source of truth), Flink features job (ingest-time-ordered as-of
+features per request -> preauth.enriched; event-time windows with allowed lateness + side output +
+corrections -> features.updates + Valkey), Python offline reference; S2/B3 at Tier A; savepoint ->
+upgrade -> restore test. ADRs 0009, 0011, 0012, 0022, 0025, 0029.
 
 ## How to resume Tier A after a reset
 
@@ -39,7 +38,7 @@ Then ADR 0017 (Debezium) + phase-03 notes.
 | 0 | Scaffold, probes, compatibility matrix, budgets | **done** | `make lint typecheck test`; `make spikes` (7/7 pass) |
 | 1 | Requirement conflicts ADR + domain + generator | **done** | determinism + property tests; `pulse generate kafka --profile dev --intensity 10 --flat-peak` 1,168 msg/s (98.5% nominal), chart |
 | 2 | Streaming backbone and stream contracts | **done** | `make test` (contract 38), `make schemas-check` 33/33, B5 v3 fixture fails the gate |
-| 3 | CDC and the temporal policy join | in progress | TemporalPolicyFunctionTest 8/8 |
+| 3 | CDC and the temporal policy join | **done** | `pytest tests/integration/test_temporal_join.py` 0/4,487 mismatches; planted corrections 5/5; unit 8/8 |
 | 4 | Flink feature jobs | pending | |
 | 5 | Decision service, exactly once | pending | |
 | 6 | ML lifecycle and responsible AI | pending | |
