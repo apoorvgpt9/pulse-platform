@@ -60,7 +60,7 @@ make local-up
 make demo-fast
 ```
 
-Tier B (kind with Argo CD, about 10 GiB of RAM; stop Tier A first):
+Tier B (kind with Argo CD, about 11.5 GiB of RAM as measured; stop Tier A first):
 
 ```bash
 make local-down
@@ -104,6 +104,8 @@ Start at [docs/learn/00-start-here.md](docs/learn/00-start-here.md): 23 chapters
 | C | AWS (EKS, MSK, Aurora, ElastiCache, S3) | validated only: Terraform fmt/validate/TFLint/Trivy clean; cost estimate |
 
 Cuts and gaps (B6, network delay injection, Feast, Loki) are recorded honestly in [docs/STATUS.md](docs/STATUS.md).
+
+**Paused before the final steps** (2026-11-30): the clean from-zero Tier B rerun, the stress ramp and the fresh-clone verification ([docs/VERIFICATION.md](docs/VERIFICATION.md) is pending). [PROGRESS.md](PROGRESS.md) holds the exact resume checkpoint.
 
 ## What's in this repository
 

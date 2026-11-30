@@ -3,22 +3,48 @@
 > After any context reset: read this file and `git log --oneline | head -30` before anything else.
 > Rules live in PLAN.md §2. Status classification lives in docs/STATUS.md.
 
-## Current phase
+## CHECKPOINT: paused by the owner on 2026-11-30 at 13:27 UTC (resume from here)
 
-**Phase 11 DoD rerun, then 13 (stress), 18 (fresh clone).** Verified at Tier B: smoke, B2, B5, KEDA, Flink
-autoscaler. Phase 15 validated (iac-validate, actionlint). Phase 16 tooling done (tools/demo.py). Phase 17: all
-23 chapters written (ch.19 lacks the stress results: marker `<!-- stress-results -->`), docs-check passes except
-the VERIFICATION.md placeholder. See docs/STATUS.md.
+**State at the pause:** everything is committed and pushed on `claude/determined-hamilton-d0xfoe` (no PR, see
+below). No process is running: the kind cluster was deleted (`make cluster-down`) and Tier A is stopped. The
+container is ephemeral: `.data/` and `.tools/` will be gone in a new session; `make setup` restores the tools.
 
-## Next action
+**Done and verified** (details and evidence in docs/STATUS.md and docs/_generated/demo/index.md):
+- Tier A: B1 (p99 174 ms at 10x dev peak), B3, B4 (30 days, 0 skew), B5, B7, every integration test.
+- Tier B (kind, Argo CD): e2e smoke 469/469, **B2 PASS** (0 lost, 0 duplicated, lake = topic, recovery within
+  120 s), **B5 PASS**, **KEDA** scale-out/in on lag PASS, Flink autoscaler rescaled under load (events saved).
+- Phase 15 (validated only): `make iac-validate` clean (terraform fmt/validate, TFLint, Trivy MEDIUM+);
+  6 GitHub workflows, actionlint clean; pip-audit of the lock: no known vulnerabilities.
+- Phase 14: B6 a recorded cut; MirrorMaker 2 + region B + lease validated server-side (`make dr-validate`).
+- Phase 13: cost estimate (`tools/cost_model.py`, ~2,533 USD/month, dated list prices).
+- Phase 16 tooling: `tools/demo.py` (`make demo-fast`, `make demo`, evidence index).
+- Phase 17: README, all 23 chapters, 30 ADRs, glossary; `make docs-check` passes (81 Mermaid diagrams render,
+  16 charts, links) and `mkdocs build --strict` passes. `make lint typecheck test` green (2026-11-30 13:1x).
 
-1. Clean from-zero run in progress: `make cluster-down cluster-up e2e-b-smoke` (log .data/logs/from-zero.log;
-   attempt 1 needed two fixes, kept as from-zero-attempt1.log). Record the result in STATUS (row "make cluster-up
-   from zero").
-2. `make cluster-down`; `make local-up`; `make stress` -> fill ch.19 at `<!-- stress-results -->`, ADR addenda
-   (0009 parallelism, 0021 partitions), STATUS row; `make local-down`.
-3. `tools/verify_fresh_clone.sh` (Tier A and kind both down) -> docs/VERIFICATION.md (overwrites the placeholder).
-4. `make docs-check`; STATUS final (Last updated), PROGRESS final; commit; push; final summary. No PR unless asked.
+**Not done yet, in this order (each is one command plus recording the result):**
+1. **Phase 11 DoD, clean from-zero run.** `make cluster-down cluster-up e2e-b-smoke` (about 25 min; needs
+   ~11.5 GiB RAM, Tier A stopped; start dockerd first, see below). Attempt 1 (13:08) found two start-order
+   bugs, both fixed and committed (registry waits for its database: baf4b90; lake init without pyarrow:
+   d2cad51). Attempt 2 with the fixes was **interrupted by the pause** at the Argo CD sync stage (log kept as
+   .data/logs/from-zero-attempt2-interrupted.log, lost with the container). Record the result in the STATUS
+   row "make cluster-up from zero"; then `make cluster-down`.
+2. **Phase 13 stress ramp.** `make local-up` then `make stress` (tests/load/test_stress_knee.py, ~30 min,
+   machine to itself). Then: fill chapter 19 at the marker `<!-- stress-results -->` (table of steps + the
+   chart `stress-throughput-vs-latency.png`), add ADR addenda (0009 parallelism, 0021 partition count: 12
+   kept or changed from the knee), update the STATUS row "Stress ramp", `tools/demo.py index`, `make local-down`.
+   First Tier A use of the new `lake.init` (SigV4 bucket PUT, verified only against Tier B RustFS so far)
+   happens in B4/B7: if it fails at Tier A, check the `s3.region`/endpoint in config/profiles/local.yaml.
+3. **Phase 16/18 fresh-clone verification.** With Tier A and kind both down: `tools/verify_fresh_clone.sh`
+   (clones HEAD into .data/fresh, hard-links .tools, runs `make setup lint typecheck test local-up demo-fast
+   docs-check local-down`, writes docs/VERIFICATION.md, which is a placeholder now). demo-fast must be under
+   15 minutes: if it is not, reduce `FAST` in tools/demo.py and record it (ASSUMPTIONS A-18).
+4. **Finish:** STATUS "Last updated" and rows for steps 1-3, PROGRESS phase table, commit + push (trailers),
+   then the final summary (verified / validated only / designed only). No PR unless the owner asks.
+
+**Watch out for:** the session's disk allowance (it filled twice: `docker builder prune -af`,
+`docker image prune -af`, and rebuild the kind cluster between long test sessions, because `policy.changes`
+grows by a fresh seed per test run); never run Tier A and Tier B together (memory); Chaos Mesh tc-based
+actions cannot run on this kernel (no netem); `kubectl port-forward` dies on resets (tools/kind/pf-loop.sh).
 
 ## How to resume Tier A after a reset
 
@@ -52,14 +78,14 @@ the VERIFICATION.md placeholder. See docs/STATUS.md.
 | 8 | Human review queue and SLA timers | **done** | `SlaFunctionTest` 7/7 (fake clock); `pytest tests/integration/test_review_sla.py` 3/3 (race 40/40, timers lose to reviewers) |
 | 9 | Real-time analytics and the explain API | **done** | `pytest tests/acceptance/test_b7_explain.py` 2/2 (B7 30/30 complete, analytics exact) |
 | 10 | Observability and SLOs | **done** | `pytest tests/integration/test_tracing.py` PASS (12/12 chains); `make slo-check` (50 rules) |
-| 11 | Kubernetes platform and GitOps | pending | |
-| 12 | Chaos and schema evolution under load | in progress | B5 PASS at Tier A (`pytest tests/acceptance/test_b5_schema_evolution.py`); B2 + B5 at Tier B pending |
-| 13 | Performance and capacity | in progress | B1 PASS at Tier A: p99 174 ms at 10x peak (`pytest tests/acceptance/test_b1_load.py`); ramp/KEDA/cost pending |
-| 14 | Two-region failover | pending | |
-| 15 | Terraform and CI hardening | pending | |
-| 16 | Acceptance and demo | pending | |
-| 17 | Documentation | pending | |
-| 18 | Final verification and handoff | pending | |
+| 11 | Kubernetes platform and GitOps | **done, DoD rerun pending** | bring-up + `make e2e-b-smoke` 469/469; clean from-zero rerun interrupted by the pause (checkpoint step 1) |
+| 12 | Chaos and schema evolution under load | **done** | `make chaos` B2 PASS; `make b5-kind` B5 PASS (Tier B); B5 PASS at Tier A |
+| 13 | Performance and capacity | **mostly done** | B1 PASS; `make autoscale-kind` KEDA PASS; Flink autoscaler events; `tools/cost_model.py`; **stress ramp not run** (checkpoint step 2) |
+| 14 | Two-region failover | **cut (recorded)** | B6 cut 3; `make dr-validate` (server-side dry run); ADR 0027; runbook |
+| 15 | Terraform and CI hardening | **done (validated only)** | `make iac-validate` clean; actionlint clean (6 workflows) |
+| 16 | Acceptance and demo | **tooling done** | `tools/demo.py`; `make demo-fast` not yet run end to end (checkpoint step 3) |
+| 17 | Documentation | **done except ch.19 stress results** | `make docs-check` + `mkdocs build --strict` pass (81 diagrams, 23 chapters, 30 ADRs, 16 charts) |
+| 18 | Final verification and handoff | pending | checkpoint steps 3-4; docs/VERIFICATION.md is a placeholder |
 
 ## Environment facts (probed 2026-11-30)
 
@@ -125,6 +151,4 @@ fixing that (2026-11-30 06:2x).
 
 ## Long-running jobs
 
-- 2026-11-30 09:4x `pytest tests/acceptance/test_b4_online_offline.py` (30 days, paced 3,000x; ~25 min; log
-  .data/logs/test-b4.log). The 2-day smoke passed (PULSE_B4_DAYS=2). Phase 7 code: flink/jobs/iceberg-sink
-  (IcebergSinkJob, FeatureBackfillJob, IcebergMaintenance, Lake), src/pulse/offline/lake.py.
+None (paused 2026-11-30 13:27 UTC; the kind cluster was deleted, Tier A stopped).

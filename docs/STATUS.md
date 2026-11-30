@@ -5,7 +5,7 @@
 **Tiers:** A = native processes (process-compose) · B = kind multi-node · C = two regions / cloud.
 **Classes:** **Verified (A/B/C)** = ran and its tests passed at that tier · **Validated only** = written and statically checked, not executed · **Designed only** = a document or config, no running code.
 
-_Last updated: Phases 11-15 (2026-11-30)._
+_Last updated: paused checkpoint, 2026-11-30 13:27 UTC (Phases 11-17; resume steps in PROGRESS.md, CHECKPOINT)._
 
 | Component | Class | Evidence |
 |---|---|---|
@@ -55,7 +55,7 @@ _Last updated: Phases 11-15 (2026-11-30)._
 | B5: schema evolution with no downtime (Tier A) | Verified (A) | `tests/acceptance/test_b5_schema_evolution.py` PASS: v1 -> v2 mid-stream (917 + 1,340 requests, all decided), 0 Flink restarts, decision service not restarted, DLQs 0; v3 refused by the registry (409) and the CI gate (exit 1); registry restored |
 | B1: fast decisions under load (10x dev peak, Tier A) | Verified (A) | `tests/acceptance/test_b1_load.py` PASS: 7,123 requests at 1,162 msg/s, p99 174 ms (budget 1,000), per-hop breakdown from 300 traces (`docs/_generated/b1/`) |
 | Tier B platform: kind (4 nodes), Argo CD app-of-apps from in-cluster Gitea, 12 Applications Synced/Healthy | Verified (B) | brought up 2026-11-30 (operators, Strimzi Kafka, CNPG, Apicurio, Lakekeeper + RustFS, Valkey, Kafka Connect + Debezium, Flink session cluster + 4 session jobs, services, KEDA, cert-manager, Chaos Mesh); bring-up fixes in commits 58d4b33, 9685f92 |
-| `make cluster-up` from zero in one uninterrupted run with the final manifests | **not yet** | the first run stopped at `secrets.sh` (fixed); the remaining steps then ran one by one, and the manifests were fixed in place through GitOps pushes. To do: `make cluster-down cluster-up e2e-b-smoke` end to end |
+| `make cluster-up` from zero in one uninterrupted run with the final manifests | **not yet** | attempt 1 (2026-11-30 13:08) ran from zero and found two start-order bugs: the registry started before its database and never retried; the slim services image could not set up the lake (pyarrow). Both are fixed (commits baf4b90, d2cad51). Attempt 2 with the fixes was interrupted at the Argo CD sync stage by the pause. To do: `make cluster-down cluster-up e2e-b-smoke` |
 | Strimzi Kafka (TLS, mTLS KafkaUsers per service with ACLs from `config/acls.yaml`, KafkaTopics) | Verified (B) | every principal used by its pod; the test-only `harness` principal through the TLS node-port listener |
 | Tier B end-to-end smoke (`make e2e-b-smoke`) | Verified (B) | PASS: 469/469 requests decided once, in Postgres and on the topic (`docs/_generated/kind/e2e-smoke.json`) |
 | **B2: exactly once under chaos** | Verified (B) | **PASS** (`docs/_generated/b2/b2-chaos.json`, chart `b2-lag-through-faults.png`): 2,279 ground-truth requests, 0 lost, 0 duplicated, 2,279 in Postgres; Iceberg 4,516 rows = the topic's records with the same coordinates; 2,279/2,279 notifications stored once; every fault recovered within 120 s (broker kill 17.7 s, TaskManager kill 109.4 s, decision pod 19.4 s, partition 39.5 s). **Network delay replaced by a partition** (see Gaps); the recovery threshold (100 records for 6 s) and the 120 s objective were fixed while analysing this run, not before it |
@@ -68,6 +68,9 @@ _Last updated: Phases 11-15 (2026-11-30)._
 | GitHub Actions: ci, schemas, iac, security, kind-smoke, docs | Validated only | actionlint clean; not run on GitHub; pip-audit of the locked set run locally: no known vulnerabilities |
 | Cost of `national` on AWS | **Estimate** | `tools/cost_model.py`: about 2,533 USD a month at on-demand list prices, ap-south-1, AWS price lists of 2026-09-11 to 2026-11-29 (`docs/_generated/cost/`) |
 | Stress ramp to the knee (Tier A) | not run yet | `tests/load/test_stress_knee.py` written (`make stress`) |
+| `make demo-fast` / `make demo` (Phase 16) | Validated only | `tools/demo.py` written and lint/type clean; its stages are the verified B3, B4, B5 and B7 tests, but demo-fast has not run end to end (in particular not from a fresh clone, nor timed against the 15-minute budget) |
+| Fresh-clone verification (`make lint typecheck test demo-fast docs-check`, PLAN.md §13) | **not yet** | `tools/verify_fresh_clone.sh` written; `docs/VERIFICATION.md` is a placeholder. In this working tree, `make lint`, `make typecheck` and `make test` passed on 2026-11-30 (70 Python tests plus the Gradle suite) |
+| Documentation (Phase 17) | Verified (docs-check) | `make docs-check`: 81 Mermaid diagrams render in Chromium, 23 chapters, 30 ADRs, 16 charts, every relative link resolves; `mkdocs build --strict` passes. Chapter 19 still lacks the stress-ramp results |
 
 ## Shortcuts (rule 4)
 - **Per-hospital salt counts** (ADR 0021): every hospital is salted with the window's fixed `salt: 4`; a salt count chosen per hospital from its volume is designed only. Upgrade when Phase 13 shows a hot key.
@@ -97,3 +100,7 @@ _Last updated: Phases 11-15 (2026-11-30)._
 - **Cut 5, in part (Loki).** Tempo, Prometheus and Grafana are kept; Loki was never deployed: logs are structured JSON in process-compose's files (Tier A) and pod logs (Tier B).
 - **Cut 1 (national cost detail): applied as written.** The cost model is the one-page estimate the cut keeps, with real dated list prices rather than a detailed model.
 - Not cut: the review UI page (cut 6), B1–B5 and B7, the property tests, the conflicts ADR.
+
+## Handoff
+- Branch `claude/determined-hamilton-d0xfoe` is pushed. **No pull request**: the session's policy is not to open one unless the owner explicitly asks (PROGRESS.md, Branch / PR policy).
+- Paused at the owner's request before the last four steps (PROGRESS.md, CHECKPOINT): the clean from-zero Tier B rerun, the stress ramp, the fresh-clone verification, and the final summary.

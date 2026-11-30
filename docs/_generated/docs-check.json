@@ -34,7 +34,5 @@
     "docs/spikes.md": 1,
     "docs/versions.md": 1
   },
-  "problems": [
-    "README.md: broken link docs/VERIFICATION.md"
-  ]
+  "problems": []
 }
