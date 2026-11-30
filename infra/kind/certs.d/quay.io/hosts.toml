@@ -1,0 +1,4 @@
+server = "https://quay.io"
+
+[host."http://172.30.0.1:5012"]
+  capabilities = ["pull", "resolve"]

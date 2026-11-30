@@ -1,0 +1,15 @@
+{
+  "flink_image": "flink:2.3.0-java21",
+  "job_state": "RUNNING",
+  "lifecycle_state": "STABLE",
+  "operator": "flink-kubernetes-operator 1.16.1 (Helm, webhook off for the spike)",
+  "pods": [
+    "NAME                                  READY   STATUS    RESTARTS   AGE    IP           NODE            NOMINATED NODE   READINESS GATES",
+    "spike-statemachine-5d7b969c84-5q79n   1/1     Running   0          100s   10.244.3.2   pulse-worker2   <none>           <none>",
+    "spike-statemachine-taskmanager-1-1    1/1     Running   0          38s    10.244.4.2   pulse-worker    <none>           <none>"
+  ],
+  "recorded_at": "2026-11-30T04:45:55Z",
+  "result": "PASS",
+  "seconds_to_running": 102.0,
+  "spike": "spike3-flink-operator-kind"
+}

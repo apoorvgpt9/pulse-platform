@@ -1,0 +1,18 @@
+{
+  "catalog": "polaris",
+  "distinct_ids": 1000,
+  "flink_job_seconds": 10.4,
+  "recorded_at": "2026-11-30T04:36:58Z",
+  "result": "PASS",
+  "rows_read_back": 1000,
+  "setup_steps": [
+    "POST /api/catalog/v1/oauth/tokens -> 200",
+    "POST /api/management/v1/catalogs -> 201",
+    "POST catalog-roles -> 201",
+    "PUT grants CATALOG_MANAGE_CONTENT -> 201",
+    "PUT principal-role -> catalog-role -> 201"
+  ],
+  "snapshots": 1,
+  "spike": "spike2-iceberg-polaris",
+  "table_location": "s3://polaris/warehouse/spike/events_25981c"
+}

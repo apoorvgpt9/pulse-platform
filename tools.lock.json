@@ -92,7 +92,9 @@
       "upstream_checksum_url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64.sha256sum",
       "dest": "kind",
       "unpack": "file",
-      "default": false
+      "default": false,
+      "sha256": "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d",
+      "verified": "matches upstream sha256 (https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64.sha256sum)"
     },
     "kubectl": {
       "version": "1.37.3",
@@ -100,7 +102,9 @@
       "upstream_checksum_url": "https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl.sha256",
       "dest": "kubectl",
       "unpack": "file",
-      "default": false
+      "default": false,
+      "sha256": "9a1b55af2795b25dd288dbef62387db9b5530087ab918d28c6ad067f2e3cb07c",
+      "verified": "matches upstream sha256 (https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl.sha256)"
     },
     "helm": {
       "version": "3.22.1",
@@ -108,7 +112,9 @@
       "upstream_checksum_url": "https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz.sha256sum",
       "dest": "helm",
       "unpack": "tgz",
-      "default": false
+      "default": false,
+      "sha256": "896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea",
+      "verified": "matches upstream sha256 (https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz.sha256sum)"
     },
     "gradle": {
       "version": "9.9.3",
@@ -117,6 +123,39 @@
       "dest": "gradle",
       "unpack": "zip",
       "default": false
+    },
+    "hadoop-client-api": {
+      "version": "3.4.3",
+      "url": "https://maven-central.storage-download.googleapis.com/maven2/org/apache/hadoop/hadoop-client-api/3.4.3/hadoop-client-api-3.4.3.jar",
+      "upstream_checksum_url": "https://maven-central.storage-download.googleapis.com/maven2/org/apache/hadoop/hadoop-client-api/3.4.3/hadoop-client-api-3.4.3.jar.sha1",
+      "upstream_checksum_algo": "sha1",
+      "dest": "flink-lib/hadoop-client-api",
+      "unpack": "file",
+      "note": "Flink loads org.apache.hadoop.* parent-first, so Iceberg's Hadoop dependency must sit in flink/lib",
+      "sha256": "6443332781f26a7199009d9517cd1eb013fbf54ca1c9759a2a9e487542b1d52a",
+      "verified": "matches upstream sha1 (https://maven-central.storage-download.googleapis.com/maven2/org/apache/hadoop/hadoop-client-api/3.4.3/hadoop-client-api-3.4.3.jar.sha1)"
+    },
+    "hadoop-client-runtime": {
+      "version": "3.4.3",
+      "url": "https://maven-central.storage-download.googleapis.com/maven2/org/apache/hadoop/hadoop-client-runtime/3.4.3/hadoop-client-runtime-3.4.3.jar",
+      "upstream_checksum_url": "https://maven-central.storage-download.googleapis.com/maven2/org/apache/hadoop/hadoop-client-runtime/3.4.3/hadoop-client-runtime-3.4.3.jar.sha1",
+      "upstream_checksum_algo": "sha1",
+      "dest": "flink-lib/hadoop-client-runtime",
+      "unpack": "file",
+      "note": "Flink loads org.apache.hadoop.* parent-first, so Iceberg's Hadoop dependency must sit in flink/lib",
+      "sha256": "bd20267b0555766ae84697dd888f074ca326d8e2ec3c0008928a6ac2966c67de",
+      "verified": "matches upstream sha1 (https://maven-central.storage-download.googleapis.com/maven2/org/apache/hadoop/hadoop-client-runtime/3.4.3/hadoop-client-runtime-3.4.3.jar.sha1)"
+    },
+    "flink-operator-chart": {
+      "version": "1.16.1",
+      "url": "https://downloads.apache.org/flink/flink-kubernetes-operator-1.16.1/flink-kubernetes-operator-1.16.1-helm.tgz",
+      "upstream_checksum_url": "https://downloads.apache.org/flink/flink-kubernetes-operator-1.16.1/flink-kubernetes-operator-1.16.1-helm.tgz.sha512",
+      "upstream_checksum_algo": "sha512",
+      "dest": "charts/flink-kubernetes-operator",
+      "unpack": "tgz",
+      "default": false,
+      "sha256": "e3e107e7bf0a9e9762d699f81d782991a974d3193532e4953a4d4a8e3e9d8579",
+      "verified": "matches upstream sha512 (https://downloads.apache.org/flink/flink-kubernetes-operator-1.16.1/flink-kubernetes-operator-1.16.1-helm.tgz.sha512)"
     }
   }
 }

@@ -7,8 +7,8 @@ dependencies {
     implementation(project(":common"))
     implementation(libs.iceberg.flink.runtime)
     implementation(libs.iceberg.aws.bundle)
-    implementation(libs.hadoop.client.api)
-    implementation(libs.hadoop.client.runtime)
+    compileOnly(libs.hadoop.client.api)      // provided: Flink loads org.apache.hadoop.* parent-first from lib/
+    compileOnly(libs.hadoop.client.runtime)
     compileOnly(libs.flink.streaming.java)
     compileOnly(libs.flink.table.api.java.bridge)
     compileOnly(libs.slf4j.api)

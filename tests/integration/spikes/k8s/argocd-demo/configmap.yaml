@@ -1,0 +1,9 @@
+# Spike 7: Argo CD syncs this from the in-cluster Gitea mirror of the repository.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-spike
+  namespace: spikes
+data:
+  synced-by: argocd
+  source: gitea

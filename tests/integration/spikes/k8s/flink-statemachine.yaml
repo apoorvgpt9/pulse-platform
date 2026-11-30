@@ -1,0 +1,21 @@
+# Spike 3: the Flink Kubernetes Operator runs a Flink 2.3 job on kind (application mode).
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: spike-statemachine
+  namespace: spikes
+spec:
+  image: flink:2.3.0-java21
+  flinkVersion: v2_3
+  serviceAccount: flink
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "1"
+    execution.checkpointing.interval: "10s"
+  jobManager:
+    resource: { memory: "1024m", cpu: 0.5 }
+  taskManager:
+    resource: { memory: "1024m", cpu: 0.5 }
+  job:
+    jarURI: local:///opt/flink/examples/streaming/StateMachineExample.jar
+    parallelism: 1
+    upgradeMode: stateless

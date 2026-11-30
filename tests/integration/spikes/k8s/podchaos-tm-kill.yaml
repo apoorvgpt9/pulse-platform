@@ -1,0 +1,14 @@
+# Spike 6: Chaos Mesh kills the spike job's TaskManager pod once.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: spike-tm-kill
+  namespace: spikes
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [spikes]
+    labelSelectors:
+      component: taskmanager
+      app: spike-statemachine

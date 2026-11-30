@@ -5,6 +5,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 export QUARKUS_HTTP_PORT="${PULSE_REGISTRY_PORT:-8081}"
 export QUARKUS_HTTP_HOST=localhost
+# Quarkus opens a management interface on :9000 by default, which collides with S3 (RustFS).
+export QUARKUS_MANAGEMENT_PORT=8781
+export QUARKUS_MANAGEMENT_HOST=localhost
+export QUARKUS_HTTP_ACCESS_LOG_ENABLED=false
 export APICURIO_STORAGE_KIND=kafkasql
 export APICURIO_KAFKASQL_BOOTSTRAP_SERVERS="${PULSE_KAFKA_BOOTSTRAP:-localhost:9092}"
 export APICURIO_KAFKASQL_TOPIC=_apicurio_registry

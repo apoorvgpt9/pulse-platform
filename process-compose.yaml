@@ -72,3 +72,55 @@ processes:
       failure_threshold: 20
     availability:
       restart: on_failure
+
+  postgres:
+    command: tools/local/postgres.sh
+    readiness_probe:
+      exec:
+        command: /usr/lib/postgresql/16/bin/pg_isready -h localhost -p 5432
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
+  rustfs:
+    command: tools/local/rustfs.sh
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 9000
+        path: /health
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
+  lakekeeper:
+    command: tools/local/lakekeeper.sh
+    depends_on:
+      postgres:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 8281
+        path: /health
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
+  polaris:
+    command: tools/local/polaris.sh
+    disabled: true   # spike candidate; enable with `process-compose process start polaris`
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 8182
+        path: /q/health/ready
+      initial_delay_seconds: 5
+      period_seconds: 3
+      failure_threshold: 40
