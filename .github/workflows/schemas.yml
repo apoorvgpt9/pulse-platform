@@ -34,7 +34,7 @@ jobs:
           QUARKUS_HTTP_PORT=8081 QUARKUS_MANAGEMENT_PORT=8781 APICURIO_STORAGE_KIND=sql \
           APICURIO_REST_DELETION_ARTIFACT_ENABLED=true APICURIO_REST_DELETION_ARTIFACT_VERSION_ENABLED=true \
             nohup java -Xmx384m -jar .tools/apicurio/quarkus-run.jar > apicurio.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf localhost:8081/apis/ccompat/v7/subjects && break; sleep 2; done
+          for _ in $(seq 1 60); do curl -sf localhost:8081/apis/ccompat/v7/subjects && break; sleep 2; done
       - name: Check every schema version (all-versions endpoint, two levels)
         run: uv run python tools/schemas_check.py --registry http://localhost:8081/apis/ccompat/v7 --json schemas-check.json
       - name: Prove the gate catches a breaking change (B5 v3 fixture)
