@@ -23,6 +23,9 @@ from pulse.common.kafka import producer_config
 from pulse.generator.policy_db import PolicyAdminWriter, apply_ddl, copy_rows, reset
 
 AVRO_STREAMS = ("preauth.requested", "stay.events", "provider.status", "investigation.outcomes")
+# Streams the platform itself produces; only test fixtures write files for them (e.g. stand-in decisions
+# before the decision service exists). They replay the same way when a file is present.
+FIXTURE_STREAMS = ("decisions",)
 META = ("_deliver_at", "_true_time", "_copy", "_key")
 
 
@@ -55,7 +58,7 @@ def replay(dirpath: Path, *, speed: float | None = None, streams: tuple[str, ...
     cfg = profile()
     reg = RegistryClient(cfg["registry"]["url"])
     chosen = streams or (*AVRO_STREAMS, "policy.changes")
-    sers = {s: AvroSerde(reg, s, load_schema(s)) for s in chosen if s in AVRO_STREAMS}
+    sers = {s: AvroSerde(reg, s, load_schema(s)) for s in chosen if s in AVRO_STREAMS + FIXTURE_STREAMS}
     producer = Producer(producer_config("pulse-replay"))
     writer = PolicyAdminWriter(cfg["postgres"]["policy_admin_dsn"]) if "policy.changes" in chosen else None
     sent: Counter[str] = Counter()

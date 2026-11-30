@@ -11,6 +11,7 @@ public class PreauthRequest {
   public String memberToken;
   public String policyId;
   public String hospitalId;
+  public String hospitalCity;
   public String doctorId;
   public String diagnosisCode;
   public String procedureCode;

@@ -162,6 +162,7 @@ class Engine:
                 "member_token": w.member_token(a.member),
                 "policy_id": w.policy_id(a.policy),
                 "hospital_id": w.hospital_id(a.hospital),
+                "hospital_city": catalog.CITIES[int(w.hospital_city[a.hospital])].name,
                 "doctor_id": w.doctor_id(a.hospital, a.doctor),
                 "diagnosis_code": a.diagnosis,
                 "procedure_code": a.procedure.code,

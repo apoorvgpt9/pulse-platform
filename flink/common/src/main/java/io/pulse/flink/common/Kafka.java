@@ -19,7 +19,7 @@ import org.apache.kafka.common.header.internals.RecordHeader;
 public final class Kafka {
   private Kafka() {}
 
-  private static Properties props(JobSettings s) {
+  public static Properties properties(JobSettings s) {
     Properties p = new Properties();
     p.putAll(s.kafka);
     return p;
@@ -27,7 +27,7 @@ public final class Kafka {
 
   // the connector's committedOffsets(...) still takes Kafka's deprecated OffsetResetStrategy enum
   @SuppressWarnings("deprecation")
-  private static OffsetsInitializer start(JobSettings s) {
+  public static OffsetsInitializer startingOffsets(JobSettings s) {
     return switch (s.startFrom) {
       case "earliest" -> OffsetsInitializer.earliest();
       case "latest" -> OffsetsInitializer.latest();
@@ -42,8 +42,8 @@ public final class Kafka {
         .setBootstrapServers(s.bootstrap)
         .setTopics(topics)
         .setGroupId(groupId)
-        .setStartingOffsets(start(s))
-        .setProperties(props(s))
+        .setStartingOffsets(startingOffsets(s))
+        .setProperties(properties(s))
         .setProperty("isolation.level", "read_committed")
         .setProperty("partition.discovery.interval.ms", "30000")
         .setProperty("fetch.max.wait.ms", "10")
@@ -63,7 +63,7 @@ public final class Kafka {
     var b =
         KafkaSink.<T>builder()
             .setBootstrapServers(s.bootstrap)
-            .setKafkaProducerConfig(props(s))
+            .setKafkaProducerConfig(properties(s))
             .setRecordSerializer(new EncoderSchema<>(topic, enc))
             .setDeliveryGuarantee(g)
             .setProperty("linger.ms", "2")
@@ -101,7 +101,7 @@ public final class Kafka {
   public static KafkaSink<DeadLetter> dlqSink(JobSettings s, String topic) {
     return KafkaSink.<DeadLetter>builder()
         .setBootstrapServers(s.bootstrap)
-        .setKafkaProducerConfig(props(s))
+        .setKafkaProducerConfig(properties(s))
         .setRecordSerializer(
             (KafkaRecordSerializationSchema<DeadLetter>)
                 (d, ctx, ts) -> {

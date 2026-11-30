@@ -39,6 +39,11 @@
       "type": "string"
     },
     {
+      "name": "hospital_city",
+      "type": "string",
+      "doc": "City of the hospital (peer-group features compare hospitals within a city)."
+    },
+    {
       "name": "doctor_id",
       "type": "string"
     },

@@ -62,7 +62,7 @@ flowchart LR
 
 *Resolution:* **two clocks, as in AS OF, used for different questions.**
 - *Event time* (when it happened at the hospital, the producer's possibly-skewed `event_time`) defines **what a window contains**: "admissions in the last 30 days" means event times in `[t − 30 d, t)`.
-- *Ingest time* (when Kestrel's log accepted the event, Kafka `LogAppendTime`) defines **what was known when the decision was made**. A decision's features include exactly the events ingested before the request was ingested. The feature job orders its inputs by ingest time with a small watermark bound (250 ms), which is monotonic per partition and needs no waiting on skewed clocks.
+- *Ingest time* (when Kestrel's log accepted the event, Kafka `LogAppendTime`) defines **what was known when the decision was made**. A decision's features include exactly the events that became visible before the request was ingested: ingested at least a per-topic lag earlier (1 s; 30 s for transactional decisions), ordered by (ingest time + lag, topic rank, partition, offset). The lag means a request almost never waits for its inputs; ADR 0029 has the rule and the watermark mechanism (Phase 4 refinement of the 250 ms bound first written here).
 - Windowed *materialised* features (hospital approval rates, B3) use event-time windows with allowed lateness; events later than that go to a side output and produce **correction events**. Corrections fix the feature store; they do **not** rewrite decisions already made (except past-effective policy endorsements on *pending* cases, C7).
 
 *Proof:* B3 (window results after corrections equal batch recomputation) and B4/S4 (logged features equal the offline point-in-time computation using the ingest-time cut). ADR 0029.

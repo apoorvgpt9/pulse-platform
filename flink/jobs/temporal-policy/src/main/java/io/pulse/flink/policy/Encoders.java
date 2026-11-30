@@ -25,6 +25,7 @@ public final class Encoders {
     g.put("member_token", r.memberToken);
     g.put("policy_id", r.policyId);
     g.put("hospital_id", r.hospitalId);
+    g.put("hospital_city", r.hospitalCity);
     g.put("doctor_id", r.doctorId);
     g.put("diagnosis_code", r.diagnosisCode);
     g.put("procedure_code", r.procedureCode);

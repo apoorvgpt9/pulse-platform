@@ -50,5 +50,10 @@ tasks.named<ProcessResources>("processResources") {
         include("**/*.avsc")
         into("avro")
     }
+    // ... and so do the feature definitions (FeatureSet.bundled; ADR 0025)
+    from(rootProject.file("../config/features")) {
+        include("*.yaml")
+        into("features")
+    }
 }
 tasks.named("compileJava") { dependsOn(generateAvro) }

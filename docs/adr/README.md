@@ -5,33 +5,33 @@ Numbers are reserved up front so cross-references stay stable; a row without a l
 
 | # | Decision | Phase |
 |---|---|---|
-| 0001 | Requirement conflicts and how each is resolved | 1 |
+| [0001](0001-requirement-conflicts.md) | Requirement conflicts and how each is resolved | 1 |
 | [0002](0002-schema-registry-apicurio.md) | Avro contracts in Apicurio Registry (Confluent-compatible API) | 0 |
 | [0003](0003-iceberg-rest-catalog-lakekeeper.md) | Lakekeeper REST catalog on RustFS | 0 |
 | [0004](0004-platform-versions-compatibility-matrix.md) | Platform versions: newest fully compatible combination | 0 |
 | [0005](0005-tier-b-image-supply-and-kind-on-cgroup-v1.md) | Tier B image supply; kind on cgroup v1 | 0 |
 | [0006](0006-resource-budget-and-tier-b-profiles.md) | Resource budget and per-stage Tier B profiles | 0 |
-| 0007 | Kafka (KRaft) with Strimzi as the log | 2 |
+| [0007](0007-kafka-kraft-strimzi.md) | Kafka (KRaft) with Strimzi as the log | 2 |
 | 0008 | Effectively once, not exactly once, end to end | 5 |
-| 0009 | Flink for stream processing | 4 |
-| 0010 | Avro as the contract format | 2 |
-| 0011 | Valkey as the online store | 4 |
-| 0012 | Feast with a thin in-house feature registry | 4 |
+| [0009](0009-flink-for-stream-processing.md) | Flink for stream processing | 4 |
+| [0010](0010-avro-contracts.md) | Avro as the contract format | 2 |
+| [0011](0011-valkey-online-store.md) | Valkey as the online store | 4 |
+| [0012](0012-feast-with-thin-feature-registry.md) | Feast with a thin in-house feature registry | 4 |
 | 0013 | Postgres decision store with a transactional outbox | 5 |
 | 0014 | LightGBM, MLflow and SHAP | 6 |
 | 0015 | Iceberg on S3 as the offline store and history | 7 |
 | 0016 | ClickHouse for real-time analytics | 9 |
-| 0017 | Debezium for CDC | 3 |
+| [0017](0017-debezium-cdc-and-the-temporal-join.md) | Debezium for CDC | 3 |
 | 0018 | OpenTelemetry to Tempo, Loki, Prometheus, Grafana | 10 |
 | 0019 | kind, Helm, Argo CD app-of-apps, KEDA, Chaos Mesh, cert-manager | 11 |
 | 0020 | Security on streams | 11 |
-| 0021 | Partition key and hot-key salting | 2 |
-| 0022 | Allowed lateness and the correction policy | 4 |
+| [0021](0021-partition-key-and-hot-key-salting.md) | Partition key and hot-key salting | 2 |
+| [0022](0022-allowed-lateness-and-corrections.md) | Allowed lateness and the correction policy | 4 |
 | 0023 | Event-time vs processing-time timers | 8 |
 | 0024 | Scoring location: service vs embedded in Flink | 5 |
-| 0025 | Feature definitions as a single source of truth | 4 |
+| [0025](0025-feature-definitions-single-source-of-truth.md) | Feature definitions as a single source of truth | 4 |
 | 0026 | Label delay and leakage policy | 6 |
 | 0027 | Active–passive regional lease | 14 |
 | 0028 | No ML-only rejects | 5 |
-| 0029 | Two clocks: ingest-time visibility for point-in-time features | 4 |
-| 0030 | Load generation and chaos as code | 1, 12 |
+| [0029](0029-two-clocks-ingest-time-visibility.md) | Two clocks: ingest-time visibility for point-in-time features | 4 |
+| [0030](0030-load-generation-and-chaos-as-code.md) | Load generation and chaos as code | 1, 12 |

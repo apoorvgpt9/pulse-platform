@@ -1,0 +1,34 @@
+{
+  "result": "PASS",
+  "v1_jar": "features-upgrade-v1.jar",
+  "v2_jar": "features-upgrade-v2.jar",
+  "savepoint": "file:/home/user/pulse-platform/.data/flink/savepoints/upgrade-cafb36/savepoint-e88197-38a6e16e904f",
+  "final_savepoint": "file:/home/user/pulse-platform/.data/flink/savepoints/upgrade-cafb36-final/savepoint-183591-6b6bf93a7923",
+  "restored_from": "file:/home/user/pulse-platform/.data/flink/savepoints/upgrade-cafb36/savepoint-e88197-38a6e16e904f",
+  "events_part1": {
+    "stay.events": 77257
+  },
+  "events_part2": {
+    "stay.events": 77257
+  },
+  "windows": {
+    "hospital_interim_billed_1h": {
+      "windows_batch": 1425,
+      "windows_flink": 1425,
+      "equal": true,
+      "differences": 0
+    },
+    "admission_stay_session": {
+      "windows_batch": 3730,
+      "windows_flink": 3730,
+      "equal": true,
+      "differences": 0
+    },
+    "hospital_stay_events_1h": {
+      "windows_batch": 1128,
+      "windows_flink": 1128,
+      "equal": true,
+      "differences": 0
+    }
+  }
+}

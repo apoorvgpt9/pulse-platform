@@ -44,6 +44,11 @@
       "type": "string"
     },
     {
+      "name": "hospital_city",
+      "type": "string",
+      "doc": "City of the hospital."
+    },
+    {
       "name": "doctor_id",
       "type": "string"
     },

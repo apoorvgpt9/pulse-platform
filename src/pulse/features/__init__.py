@@ -1,1 +1,1 @@
-"""Feature definitions, code generation and offline point-in-time backfill (Phases 4, 7)."""
+"""Feature definitions (config/features/*.yaml), the offline point-in-time reference and batch windows."""

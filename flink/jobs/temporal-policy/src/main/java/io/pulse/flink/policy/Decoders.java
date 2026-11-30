@@ -55,6 +55,7 @@ public final class Decoders {
       r.memberToken = str(g, "member_token");
       r.policyId = str(g, "policy_id");
       r.hospitalId = str(g, "hospital_id");
+      r.hospitalCity = str(g, "hospital_city");
       r.doctorId = str(g, "doctor_id");
       r.diagnosisCode = str(g, "diagnosis_code");
       r.procedureCode = str(g, "procedure_code");

@@ -12,7 +12,7 @@ S3 requires that, for every member, decisions are processed in event-time order.
 
 - **Kafka key = `member_token`** for every member-scoped topic (requests, stay events, validated, enriched, decisions, reviewer and SLA actions, labels). Same partition count (12) on co-processed topics, so partition *p* of each holds the same members.
 - `provider.status` is keyed by `hospital_id`; `policy.changes` by the table's primary key; `features.updates` by `feature_key`.
-- In Flink, hospital aggregates use **salted keys** `hospital_id#k` with `k = hash(request_id) mod S(hospital)` (S = 1 for normal hospitals, larger for hospitals above a volume threshold in `config/features/*.yaml`), then a second keyed step re-aggregates the partials by `hospital_id`. Aggregates are sums and counts, so partials combine exactly.
+- In Flink, hospital aggregates over the high-volume stream use **salted keys** `hospital_id#k` with `k = hash(event id) mod S`, then a second keyed step re-aggregates the partials by `hospital_id` (`SaltMerge`). Aggregates are sums and counts, so partials combine exactly. As built in Phase 4, `S` is per window feature (`salt: 4` for `hospital_interim_billed_1h` in `config/features/core.yaml`) and applies to every hospital; a per-hospital `S` above a volume threshold is designed only.
 - Partition count starts at 12 (enough parallelism for 4 cores with headroom); Phase 13 records the stress results and revisits it.
 
 ## Alternatives considered

@@ -4,6 +4,8 @@ plugins {
 
 dependencies {
     implementation(project(":common"))
+    implementation(libs.tdigest)
+    implementation(libs.valkey.java)
     compileOnly(libs.flink.streaming.java)
     compileOnly(libs.flink.statebackend.rocksdb)
     compileOnly(libs.slf4j.api)

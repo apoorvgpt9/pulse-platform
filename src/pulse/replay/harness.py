@@ -99,6 +99,18 @@ class Flink:
             time.sleep(1)
         raise TimeoutError(f"job {job_id} not running after {timeout_s}s")
 
+    def wait_finished(self, job_id: str, timeout_s: float = 900) -> None:
+        """Wait for a bounded job to finish (all sources reached their end)."""
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline:
+            st = self.state(job_id)
+            if st == "FINISHED":
+                return
+            if st in ("FAILED", "CANCELED"):
+                raise RuntimeError(f"job {job_id} is {st}: {self.exceptions(job_id)[:3000]}")
+            time.sleep(2)
+        raise TimeoutError(f"job {job_id} not finished after {timeout_s}s")
+
     def exceptions(self, job_id: str) -> str:
         return str(self.http.get(f"{self.rest}/jobs/{job_id}/exceptions").json().get("root-exception", ""))
 
@@ -113,10 +125,12 @@ class Flink:
                 return
             time.sleep(1)
 
-    def savepoint(self, job_id: str, directory: str, cancel: bool = False) -> str:
+    def savepoint(self, job_id: str, directory: str, cancel: bool = False, drain: bool = False) -> str:
+        """Trigger a savepoint; ``cancel`` stops the job with it (stop-with-savepoint). ``drain`` first emits
+        the final watermark, firing every event-time window and timer (the end of a bounded run)."""
         path = "stop" if cancel else "savepoints"
         body = (
-            {"targetDirectory": directory, "drain": False}
+            {"targetDirectory": directory, "drain": drain}
             if cancel
             else {"target-directory": directory, "cancel-job": False}
         )
@@ -220,6 +234,15 @@ def end_offsets(topic: str) -> int:
         total += hi
     c.close()
     return total
+
+
+def partition_end_offsets(topic: str) -> dict[int, int]:
+    """The end offset of every partition (the next offset to be written)."""
+    c = Consumer({"bootstrap.servers": profile()["kafka"]["bootstrap"], "group.id": "pulse-harness-probe"})
+    md = c.list_topics(topic, timeout=10).topics[topic]
+    out = {p: c.get_watermark_offsets(TopicPartition(topic, p), timeout=10)[1] for p in md.partitions}
+    c.close()
+    return out
 
 
 def wait_quiet(topics: list[str], idle_s: float = 15, timeout_s: float = 900) -> dict[str, int]:
