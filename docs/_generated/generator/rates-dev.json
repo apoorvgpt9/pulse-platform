@@ -1,0 +1,15 @@
+{
+  "profile": "dev",
+  "peak_factor": 2.537,
+  "preauth_per_s": {
+    "average": 0.463,
+    "peak": 1.175,
+    "10x_peak": 11.75
+  },
+  "stay_events_per_s": {
+    "average": 46.3,
+    "peak": 117.5,
+    "10x_peak": 1174.6
+  },
+  "admissions_per_day": 17316
+}

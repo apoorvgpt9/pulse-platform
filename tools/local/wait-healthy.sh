@@ -9,7 +9,7 @@ while [ $SECONDS -lt $deadline ]; do
 import json, sys
 ps = json.load(sys.stdin)
 bad = [p["name"] for p in ps if not p.get("is_disabled") and p["status"] not in ("Disabled", "Completed")
-       and (p["status"] != "Running" or p.get("is_ready") == "Not Ready")]
+       and (p["status"] != "Running" or (p.get("has_ready_probe") and p.get("is_ready") != "Ready"))]
 print(" ".join(bad))' 2>/dev/null || echo "process-compose-not-up")
   if [ -z "$state" ]; then echo "all Tier A processes healthy"; exit 0; fi
   sleep 3

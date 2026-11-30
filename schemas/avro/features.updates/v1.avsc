@@ -1,0 +1,22 @@
+{
+  "type": "record",
+  "name": "FeatureUpdate",
+  "namespace": "io.pulse.events",
+  "doc": "A materialised windowed feature value (event-time windows, B3) or a correction of one. The latest revision per (feature_key, window_start, window_end) is the value; corrections come from events later than the allowed lateness. Key: feature_key (compacted).",
+  "fields": [
+    {"name": "feature_key", "type": "string", "doc": "<feature name>|<entity id>[|<sub-key>]"},
+    {"name": "feature", "type": "string"},
+    {"name": "feature_version", "type": "int"},
+    {"name": "entity_id", "type": "string"},
+    {"name": "sub_key", "type": ["null", "string"], "default": null},
+    {"name": "window_kind", "type": {"type": "enum", "name": "WindowKind", "symbols": ["TUMBLING", "SLIDING", "SESSION"]}},
+    {"name": "window_start", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "window_end", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "count", "type": "long"},
+    {"name": "sum", "type": "long", "doc": "Exact integer sum (paise, or approvals) so batch recomputation can match exactly."},
+    {"name": "value", "type": ["null", "double"], "default": null},
+    {"name": "revision", "type": "int", "doc": "0 = on-time firing, then late firings within allowed lateness, then corrections."},
+    {"name": "is_correction", "type": "boolean", "default": false},
+    {"name": "emitted_at", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "sent": {
+    "stay.events": 347498,
+    "preauth.requested": 3481
+  },
+  "failed": {},
+  "unflushed": 0,
+  "elapsed_s": 20.42,
+  "rate_per_s": 17189.2,
+  "behind_schedule_p99_ms": 0.0,
+  "behind_schedule_count": 0,
+  "timeline_per_second": [
+    19164,
+    18371,
+    16070,
+    15424,
+    16830,
+    16303,
+    14971,
+    18651,
+    17109,
+    18592,
+    18035,
+    15201,
+    16100,
+    18556,
+    17249,
+    19751,
+    19259,
+    16826,
+    20048,
+    18469,
+    0
+  ],
+  "rebase_offset_ms": 236518,
+  "wall_seconds_including_warmup": 256.2,
+  "profile": "dev",
+  "seed": 20261130,
+  "intensity": 10.0,
+  "flat_peak": true,
+  "minutes": 5.0
+}

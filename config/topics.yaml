@@ -1,0 +1,35 @@
+# Every PULSE topic, declaratively. `pulse topics apply` creates missing topics and aligns configs (never
+# shrinks partitions). Tier A runs replication 1; Tier B/C use `replication` and `min_insync` below.
+# Partition counts: 12 for the decision path (initial value, revisited from the stress results in Phase 13).
+# format: avro (default; schemas/avro/<topic>/), debezium-json, connect-internal, original-bytes (DLQs).
+defaults:
+  replication: 3
+  min_insync: 2
+  config:
+    message.timestamp.type: LogAppendTime   # the broker stamps ingest_time (ADR 0029)
+    compression.type: producer
+    max.message.bytes: "1048576"
+topics:
+  # ----------------------------------------------------------------- sources
+  preauth.requested:        {partitions: 12, retention_hours: 168, key: member_token}
+  stay.events:              {partitions: 12, retention_hours: 72,  key: member_token}
+  policy.changes:           {partitions: 6,  retention_hours: -1, cleanup: compact, format: debezium-json, key: "table primary key (policy_id|member_token, version_no)"}
+  provider.status:          {partitions: 3,  retention_hours: 720, key: hospital_id}
+  investigation.outcomes:   {partitions: 6,  retention_hours: 720, key: member_token}
+  reviewer.actions:         {partitions: 12, retention_hours: 168, key: member_token}
+  # ----------------------------------------------------------------- derived (Phases 3-8)
+  preauth.validated:        {partitions: 12, retention_hours: 168, key: member_token}
+  preauth.enriched:         {partitions: 12, retention_hours: 168, key: member_token}
+  policy.corrections:       {partitions: 12, retention_hours: 168, key: member_token}
+  features.updates:         {partitions: 12, retention_hours: 168, cleanup: "compact,delete", key: "feature_key"}
+  decisions:                {partitions: 12, retention_hours: 168, key: member_token}
+  sla.actions:              {partitions: 12, retention_hours: 168, key: member_token}
+  # ----------------------------------------------------------------- Kafka Connect internal topics
+  connect-configs:          {partitions: 1,  retention_hours: -1, cleanup: compact, format: connect-internal}
+  connect-offsets:          {partitions: 3,  retention_hours: -1, cleanup: compact, format: connect-internal}
+  connect-status:           {partitions: 3,  retention_hours: -1, cleanup: compact, format: connect-internal}
+  # ----------------------------------------------------------------- dead letters (reason code in headers)
+  preauth.requested.dlq:    {partitions: 3, retention_hours: 336, format: original-bytes}
+  stay.events.dlq:          {partitions: 3, retention_hours: 336, format: original-bytes}
+  reviewer.actions.dlq:     {partitions: 3, retention_hours: 336, format: original-bytes}
+  preauth.enriched.dlq:     {partitions: 3, retention_hours: 336, format: original-bytes}

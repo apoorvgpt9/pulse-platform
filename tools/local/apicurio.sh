@@ -12,8 +12,8 @@ export QUARKUS_HTTP_ACCESS_LOG_ENABLED=false
 export APICURIO_STORAGE_KIND=kafkasql
 export APICURIO_KAFKASQL_BOOTSTRAP_SERVERS="${PULSE_KAFKA_BOOTSTRAP:-localhost:9092}"
 export APICURIO_KAFKASQL_TOPIC=_apicurio_registry
-# Confluent-compat: canonicalise on lookup so a re-sent identical schema maps to the same id
-export APICURIO_CCOMPAT_LEGACY_ID_MODE_ENABLED=true
+# Confluent-compat ids are content ids by default (the same schema text has the same id, as in Confluent).
+# Legacy id mode (global ids per version) stays off.
 export APICURIO_REST_DELETION_ARTIFACT_ENABLED=true
 export APICURIO_REST_DELETION_ARTIFACT_VERSION_ENABLED=true
 export APICURIO_REST_DELETION_GROUP_ENABLED=true

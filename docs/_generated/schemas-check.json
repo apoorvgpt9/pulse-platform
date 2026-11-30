@@ -1,0 +1,266 @@
+[
+  {
+    "topic": "decisions",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "decisions",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "decisions",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "features.updates",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "features.updates",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "features.updates",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "investigation.outcomes",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "investigation.outcomes",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "investigation.outcomes",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "policy.corrections",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "policy.corrections",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "policy.corrections",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "preauth.enriched",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "preauth.enriched",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "preauth.enriched",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "preauth.requested",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "preauth.requested",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "preauth.requested",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "preauth.validated",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "preauth.validated",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "preauth.validated",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "provider.status",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "provider.status",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "provider.status",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "reviewer.actions",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "reviewer.actions",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "reviewer.actions",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "sla.actions",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "sla.actions",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "sla.actions",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "stay.events",
+    "version": 1,
+    "against": "-",
+    "level": "BACKWARD_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "stay.events",
+    "version": 1,
+    "against": "-",
+    "level": "FULL_TRANSITIVE",
+    "compatible": true,
+    "messages": []
+  },
+  {
+    "topic": "stay.events",
+    "version": 1,
+    "against": "live subject",
+    "level": "registry setting",
+    "compatible": true,
+    "messages": []
+  }
+]

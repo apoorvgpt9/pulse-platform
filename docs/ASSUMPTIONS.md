@@ -8,14 +8,14 @@ Format: **A-NN. Assumption.** *Why.* *How to change it.*
 
 B1 says: replay a realistic day at 10× its peak rate; the p99 latency from a pre-auth request event to a decision event must stay within budget. The plan's target is "p99 < 1 s for the automated path at 10× peak on a 4-core, 16 GB machine". Before building anything, Phase 0 measured the parts (see [spikes.md](spikes.md#micro-benchmarks-rule-18)) to check that target is feasible.
 
-**What "10× peak" means, in numbers.** The `dev` profile has 40,000 pre-auths and 4,000,000 stay events per day. The rate profile ([`config/rates/dev.yaml`](../config/rates/dev.yaml), Phase 1) puts the busiest hour (Monday mid-morning) at **2.5× the daily average**. So:
+**What "10× peak" means, in numbers.** The `dev` profile has 40,000 pre-auths and 4,000,000 stay events per day. Its daily curve ([`config/rates/dev.yaml`](../config/rates/dev.yaml)) puts the busiest hour (Monday mid-morning) at **2.537× the average hour** (computed by `pulse generate rates`, output in [`_generated/generator/rates-dev.json`](_generated/generator/rates-dev.json); the Phase 0 estimate was 2.5). So:
 
-| | Daily average | Peak (2.5×) | **10× peak (B1)** |
+| | Daily average | Peak (2.537×) | **10× peak (B1)** |
 |---|---|---|---|
-| `preauth.requested` | 0.46 /s | 1.16 /s | **11.6 /s** |
-| `stay.events` | 46 /s | 116 /s | **1,157 /s** |
+| `preauth.requested` | 0.463 /s | 1.175 /s | **11.75 /s** |
+| `stay.events` | 46.3 /s | 117.5 /s | **1,174.6 /s** |
 
-That is about 1,200 input events per second, roughly 0.4% of the measured Python producer rate and well inside what one Flink TaskManager handled in the latency probe.
+B1 generates this as `pulse generate kafka --profile dev --intensity 10 --flat-peak`: every hour held at the peak hour's rate, ten times over, with event times on the wall clock (not a compressed timeline). That is about 1,190 input events per second, roughly 0.4% of the measured Python producer rate and well inside what one Flink TaskManager handled in the latency probe.
 
 **The path and its budget.** "Automated path" = a request that is decided by rules and the model without a human. Latency is measured from the request's `ingest_time` (when Kafka accepted it) to the moment the decision is readable by a `read_committed` consumer of `decisions`.
 

@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "ReviewerAction",
+  "namespace": "io.pulse.events",
+  "doc": "A human reviewer acts on a pending case. expected_version implements optimistic concurrency: the first action at a version wins. Key: member_token.",
+  "fields": [
+    {"name": "action_id", "type": "string"},
+    {"name": "request_id", "type": "string"},
+    {"name": "member_token", "type": "string"},
+    {"name": "reviewer_id", "type": "string"},
+    {"name": "action", "type": {"type": "enum", "name": "ReviewAction", "symbols": ["APPROVE", "REJECT", "ESCALATE"]}},
+    {"name": "approved_amount_paise", "type": ["null", "long"], "default": null},
+    {"name": "expected_version", "type": "int"},
+    {"name": "event_time", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "trace_id", "type": "string"}
+  ]
+}

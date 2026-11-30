@@ -1,0 +1,110 @@
+{
+  "type": "record",
+  "name": "PreauthRequested",
+  "namespace": "io.pulse.events",
+  "doc": "A cashless pre-authorisation request from a hospital system. Key: member_token. Personal data is tokenised at the producer (HMAC); this record holds no plaintext identity.",
+  "fields": [
+    {
+      "name": "event_id",
+      "type": "string",
+      "doc": "Unique id of this message. A retry storm re-sends the same event_id."
+    },
+    {
+      "name": "request_id",
+      "type": "string",
+      "doc": "Business key: one pre-auth request. Duplicates share it; exactly one final decision per request_id."
+    },
+    {
+      "name": "admission_id",
+      "type": "string"
+    },
+    {
+      "name": "request_type",
+      "type": {
+        "type": "enum",
+        "name": "RequestType",
+        "symbols": [
+          "INITIAL",
+          "ENHANCEMENT",
+          "DISCHARGE"
+        ]
+      }
+    },
+    {
+      "name": "member_token",
+      "type": "string",
+      "doc": "HMAC-SHA256 token of the member id."
+    },
+    {
+      "name": "policy_id",
+      "type": "string"
+    },
+    {
+      "name": "hospital_id",
+      "type": "string"
+    },
+    {
+      "name": "doctor_id",
+      "type": "string"
+    },
+    {
+      "name": "diagnosis_code",
+      "type": "string",
+      "doc": "Synthetic ICD-10-like code."
+    },
+    {
+      "name": "procedure_code",
+      "type": "string"
+    },
+    {
+      "name": "room_category",
+      "type": {
+        "type": "enum",
+        "name": "RoomCategory",
+        "symbols": [
+          "GENERAL",
+          "SEMI_PRIVATE",
+          "PRIVATE",
+          "SUITE",
+          "ICU"
+        ]
+      }
+    },
+    {
+      "name": "estimated_cost_inr",
+      "type": "double",
+      "doc": "B5 v3 (breaking): renamed and retyped, no default."
+    },
+    {
+      "name": "contact_phone_token",
+      "type": "string",
+      "doc": "HMAC token of the phone number given at admission (ring features)."
+    },
+    {
+      "name": "contact_address_token",
+      "type": "string"
+    },
+    {
+      "name": "event_time",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Set by the hospital system; its clock may be skewed by up to +/-5 minutes."
+    },
+    {
+      "name": "trace_id",
+      "type": "string",
+      "doc": "W3C trace id; also carried in the traceparent Kafka header."
+    },
+    {
+      "name": "preauth_form_version",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null,
+      "doc": "B5 v2: the hospital's form version. Optional with a null default, so old and new readers both work (FULL_TRANSITIVE)."
+    }
+  ]
+}

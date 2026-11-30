@@ -97,6 +97,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "ANN", "PLR", "N802", "PLC0415", "PT018", "PLW1510"]  # lazy importorskip imports; explicit returncode checks
 "tools/**" = ["S603", "S607", "T201", "S310"]
+"src/pulse/**/cli*.py" = ["B008", "PLR0917", "PLC0415"]  # typer idioms: Option() defaults, many params, lazy imports
 
 [tool.mypy]
 python_version = "3.12"
@@ -109,9 +110,13 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = [
   "confluent_kafka.*", "fastavro.*", "lightgbm.*", "shap.*", "sklearn.*", "pyiceberg.*",
-  "mlflow.*", "feast.*", "duckdb.*", "matplotlib.*", "valkey.*", "psycopg_pool.*", "scipy.*",
+  "mlflow.*", "feast.*", "duckdb.*", "matplotlib.*", "valkey.*", "psycopg_pool.*", "scipy.*", "pyarrow.*",
 ]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["confluent_kafka", "confluent_kafka.*"]
+implicit_reexport = true  # its admin package re-exports NewTopic etc. without __all__
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

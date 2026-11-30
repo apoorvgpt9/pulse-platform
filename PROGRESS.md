@@ -5,13 +5,15 @@
 
 ## Current phase
 
-**Phase 1: requirement conflicts ADR + domain + generator** (Phase 0 done 2026-11-30)
+**Phase 3: CDC and the temporal policy join** (Phases 0-2 done 2026-11-30)
 
 ## Next action
 
-Phase 1: write docs/adr/0001-requirement-conflicts.md, then the deterministic generator
-(src/pulse/generator/) with file and Kafka modes; DoD = same seed -> identical multiset (test) and
-10x dev peak held (chart).
+Phase 3 integration: add kafka-connect to Tier A (process-compose entry exists), apply policy_admin DDL,
+register Debezium connector (infra/local/connect/debezium-policy.json), submit TemporalPolicyJob
+(flink/jobs/temporal-policy, unit tests green), replay generated files (src/pulse/replay/files.py),
+compare latest revision per request with src/pulse/replay/reference.py::temporal_reference.
+Then ADR 0017 (Debezium) + phase-03 notes.
 
 ## How to resume Tier A after a reset
 
@@ -35,9 +37,9 @@ Phase 1: write docs/adr/0001-requirement-conflicts.md, then the deterministic ge
 | Phase | Title | Status | Verified by |
 |---|---|---|---|
 | 0 | Scaffold, probes, compatibility matrix, budgets | **done** | `make lint typecheck test`; `make spikes` (7/7 pass) |
-| 1 | Requirement conflicts ADR + domain + generator | pending | |
-| 2 | Streaming backbone and stream contracts | pending | |
-| 3 | CDC and the temporal policy join | pending | |
+| 1 | Requirement conflicts ADR + domain + generator | **done** | determinism + property tests; `pulse generate kafka --profile dev --intensity 10 --flat-peak` 1,168 msg/s (98.5% nominal), chart |
+| 2 | Streaming backbone and stream contracts | **done** | `make test` (contract 38), `make schemas-check` 33/33, B5 v3 fixture fails the gate |
+| 3 | CDC and the temporal policy join | in progress | TemporalPolicyFunctionTest 8/8 |
 | 4 | Flink feature jobs | pending | |
 | 5 | Decision service, exactly once | pending | |
 | 6 | ML lifecycle and responsible AI | pending | |
@@ -78,6 +80,11 @@ Phase 1: write docs/adr/0001-requirement-conflicts.md, then the deterministic ge
 - Spikes 1-7 pass: `.venv/bin/pytest tests/integration/spikes` (results in docs/_generated/spikes/*.json).
 - Micro-benchmarks: `tests/load/micro_bench.py {kafka-throughput,kafka-latency,flink-latency}` -> docs/_generated/bench/.
 - Images: `tools/check_images.sh` -> 34/34 OK.
+- Phase 1: `pytest tests/unit/generator tests/property` (determinism, invariants, bitemporal restatement);
+  10x dev peak live run -> docs/_generated/generator/kafka-dev-10x-peak.json (+ chart); max rate 17,189 msg/s
+  (kafka-dev-max-rate.json, single process).
+- Phase 2: `make schemas-check` 33/33; `pytest tests/contract` 38 (incl. registry evolution tests);
+  `pulse schemas register` -> 11 subjects, global BACKWARD_TRANSITIVE.
 
 ## Blockers
 
@@ -87,7 +94,10 @@ Phase 1: write docs/adr/0001-requirement-conflicts.md, then the deterministic ge
 
 Apicurio (ADR 0002), Lakekeeper on RustFS (0003), version matrix (0004), mirrors + kind patches (0005),
 resource budget + Tier B profiles (0006). B1 budget: p99 < 1000 ms, design 700 ms (ASSUMPTIONS.md §1).
-Planned ADR numbering 0007-0030 is listed in docs/adr/README.md.
+Planned ADR numbering 0007-0030 is listed in docs/adr/README.md. Written so far: 0001-0007, 0010,
+0021, 0030. Generator memory at 10x dev peak: 1.95 GB RSS (census ~1.06 M patients), warm-up ~250 s.
+Apicurio: legacy id mode OFF (content ids, Confluent semantics); registry + topics were reset once after
+fixing that (2026-11-30 06:2x).
 
 ## Long-running jobs
 

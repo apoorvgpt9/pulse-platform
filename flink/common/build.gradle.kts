@@ -43,4 +43,12 @@ val generateAvro by tasks.registering(JavaExec::class) {
 }
 
 sourceSets["main"].java.srcDir(generatedAvro)
+
+// The contracts travel inside every job jar: /avro/<topic>/vN.avsc (AvroCodec.bundled).
+tasks.named<ProcessResources>("processResources") {
+    from(schemaRoot) {
+        include("**/*.avsc")
+        into("avro")
+    }
+}
 tasks.named("compileJava") { dependsOn(generateAvro) }

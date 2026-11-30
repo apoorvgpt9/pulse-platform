@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "StayEvent",
+  "namespace": "io.pulse.events",
+  "doc": "Something that happened during an admitted patient's stay (the high-volume stream). Key: member_token.",
+  "fields": [
+    {"name": "event_id", "type": "string"},
+    {"name": "admission_id", "type": "string"},
+    {"name": "member_token", "type": "string"},
+    {"name": "hospital_id", "type": "string"},
+    {"name": "event_type", "type": {"type": "enum", "name": "StayEventType", "symbols": ["ROOM_TRANSFER", "INTERIM_BILL", "PHARMACY_DISPENSE", "OT_LOG", "DISCHARGE_INTENT", "VITALS"]}},
+    {"name": "amount_paise", "type": "long", "default": 0, "doc": "Bill or dispense amount; 0 when not applicable."},
+    {"name": "room_category", "type": ["null", "string"], "default": null, "doc": "New room (a RoomCategory symbol) for ROOM_TRANSFER; null otherwise. A string, not the enum, so this schema stays self-contained."},
+    {"name": "event_time", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "trace_id", "type": "string"}
+  ]
+}

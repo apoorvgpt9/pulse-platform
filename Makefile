@@ -88,9 +88,15 @@ local-up: ## Start every Tier A service under process-compose (detached)
 local-down: ## Stop Tier A
 	-$(PC) down
 
+PROFILE ?= fast
+DAYS ?= 1
 .PHONY: generate
-generate: ## Generate a synthetic day to files (PROFILE=fast|dev, SEED=n)
-	$(call todo,1)
+generate: ## Generate synthetic days to Parquet files (PROFILE=fast|dev DAYS=n SEED=n)
+	$(ROOT)/.venv/bin/pulse generate files --profile $(PROFILE) --days $(DAYS) $(if $(SEED),--seed $(SEED)) --out .data/generated/$(PROFILE)-$(DAYS)d
+
+.PHONY: topics
+topics: ## Create/align Kafka topics from config/topics.yaml (Tier A: replication 1)
+	$(ROOT)/.venv/bin/pulse topics apply --replication 1
 
 .PHONY: build-flink
 build-flink: ## Build the Flink job jars
@@ -139,9 +145,10 @@ demo-fast: ## B3, B4, B5, B7 at Tier A (< 15 min); B1/B2/B5 reduced if kind exis
 demo: ## Full demo in resumable stages of <= 90 min
 	$(call todo,16)
 
+REGISTRY_URL ?= http://localhost:8081/apis/ccompat/v7
 .PHONY: schemas-check
-schemas-check: ## Compatibility of every changed schema against the registry (B5 gate)
-	$(call todo,2)
+schemas-check: ## Every schema version vs all earlier ones, BACKWARD_ and FULL_TRANSITIVE, in a registry (B5 gate)
+	$(PY) tools/schemas_check.py --registry $(REGISTRY_URL) --json docs/_generated/schemas-check.json
 
 ## ---------------------------------------------------------------- docs and IaC
 .PHONY: docs-snippets
