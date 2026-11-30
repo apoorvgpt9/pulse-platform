@@ -1,6 +1,6 @@
 # 19. Performance and capacity (measured)
 
-> **In one sentence:** every PULSE performance number is measured on this 4-vCPU, 16 GB machine or labelled as a projection: the hop budgets come from micro-benchmarks, B1 holds p99 at 174 ms at 10× the dev peak, the stress ramp finds the knee, the autoscalers were watched acting, and the national cost is a dated estimate.
+> **In one sentence:** every PULSE performance number is measured on this 4-vCPU, 16 GB machine or labelled as a projection: the hop budgets come from micro-benchmarks, B1 holds p99 at 174 ms at 10× the dev peak, the stress ramp finds the knee at 60× (p99 over 1 s), the autoscalers were watched acting, and the national cost is a dated estimate.
 
 ## In one picture
 
@@ -77,9 +77,23 @@ sequenceDiagram
   K->>S: replicas 2 after 5 min of low lag (t = 627 s)
 ```
 
-<!-- stress-results -->
+**The stress ramp** (`make stress`, `docs/_generated/stress/stress-knee.json`). B1's world replayed at 1x, 2x, 3x, 4x, 6x and 8x B1's rate for 90 s each (10x to 80x the dev peak), the whole decision path running; latency from each request's broker timestamp to its decision's, the first 15 s of each step excluded:
 
-**The national profile (projection, never executed).** 20,000 hospitals, 400,000 pre-auths and 40 million stay events a day. Its *peak* input (40.4 million messages a day × the hourly peak 1.85 × the weekday peak 1.3, about 1,110 messages a second) is about the rate B1 sustained here at p99 174 ms. What grows tenfold is **state**, not rate: 20 million members' policies in the temporal join and features in Valkey (about 10 GB online). The Tier C sizing (`infra/terraform/aws/national.tfvars`) therefore adds memory and headroom rather than many more cores.
+| Step | Offered msg/s | Achieved msg/s | Requests | p50 ms | p99 ms | Kept up | Within budget |
+|---|---|---|---|---|---|---|---|
+| 10x dev peak | 1,160 | 1,160 | 1,061 | 88 | 184 | yes | yes |
+| 20x dev peak | 2,321 | 2,325 | 2,157 | 104 | 243 | yes | yes |
+| 30x dev peak | 3,482 | 3,720 | 3,390 | 152 | 434 | yes | yes |
+| 40x dev peak | 4,642 | 4,686 | 4,265 | 195 | 705 | yes | yes |
+| 60x dev peak | 6,963 | 7,052 | 6,343 | 382 | 1,236 | yes | **no** |
+| 80x dev peak | 9,284 | 9,323 | 8,541 | 1,769 | 4,101 | yes | **no** |
+
+The knee is at **60x the dev peak**: the first step that broke the latency budget; the last good step was 40x. The generator sent 2,543,928 messages. In the top steps it ran up to 3.3 s behind its own schedule (p99), producing in bursts, yet every step's achieved rate met the offered rate; since latency is measured from the broker's timestamp, the generator's own lateness is not counted in it. All of this runs on one 4-vCPU machine: Kafka, Flink, Postgres, Valkey, the registry, the decision service and the generator share the same cores.
+
+![Stress ramp: throughput vs latency](../_generated/charts/stress-throughput-vs-latency.png)
+
+
+**The national profile (projection, never executed).** 20,000 hospitals, 400,000 pre-auths and 40 million stay events a day. Its *peak* input (40.4 million messages a day × the hourly peak 1.85 × the weekday peak 1.3, about 1,110 messages a second) is about the rate B1 sustained here at p99 174 ms. What grows tenfold is **state**, not rate: 20 million members' policies in the temporal join and features in Valkey (about 10 GB online). The national peak is about a quarter of the last step that held the budget on this one 4-vCPU machine (4,686 messages a second at 40x the dev peak), with every component sharing those cores. The Tier C sizing (`infra/terraform/aws/national.tfvars`) therefore adds memory and headroom rather than many more cores. That is a projection from Tier A measurements, not a measured national run.
 
 ![national on AWS: monthly estimate](../_generated/charts/cost-national-estimate.png)
 
@@ -94,6 +108,7 @@ The estimate (`tools/cost_model.py`, `docs/_generated/cost/national-estimate.jso
 | KEDA scale-out reaction | 22 s from resume to 4 ready replicas | `keda-autoscaling.json` |
 | drain rate, 4 replicas | ~210 decisions/s | `keda-autoscaling.json` |
 | Flink autoscaler | 2 rescaling decisions under load | `flink-autoscaler-events.json` |
+| the knee (Tier A, one machine) | p99 breaks 1,000 ms at 60x the dev peak (7,052 msg/s); 40x (4,686 msg/s) holds at p99 705 ms | `docs/_generated/stress/stress-knee.json` |
 | national, monthly | ~2,533 USD (estimate) | `docs/_generated/cost/` |
 
 ## Why this way

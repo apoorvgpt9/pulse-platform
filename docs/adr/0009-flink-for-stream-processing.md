@@ -35,3 +35,8 @@ Measured on this machine in Phase 0 (`docs/_generated/bench/`): a trivial Kafka 
 ## What would change this
 
 A measured B1 budget miss attributable to Flink's per-hop latency (then scoring inside Flink, ADR 0024), or a managed-service target that does not run Flink.
+
+## Addendum (Phase 13, measured 2026-11-30)
+
+- **Parallelism.** Tier A runs each job at a fixed parallelism on one 4-vCPU machine. The stress ramp holds p99 under 1 s up to 40x the dev peak (4,686 msg/s, p99 705 ms), and the knee is at 60x (7,052 msg/s, p99 1,236 ms); `docs/_generated/stress/stress-knee.json`. At that point every component shares the same four cores, so the limit is the machine, not Flink's parallelism.
+- **The autoscaler at Tier B** raised `request-features` vertices from 2 to 4 and 2 to 6 under B2 and B5 load (`docs/_generated/kind/flink-autoscaler-events.json`). Its rescale is a stop-with-savepoint and resubmit, which is a consumer restart: freeze it during a schema rollout (B5 at Tier B, ASSUMPTIONS A-15).

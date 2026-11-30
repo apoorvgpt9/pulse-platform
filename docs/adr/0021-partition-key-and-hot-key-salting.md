@@ -31,3 +31,7 @@ S3 requires that, for every member, decisions are processed in event-time order.
 ## What would change this
 
 Phase 13 measuring a different knee, or a member-level hot key (a single member with extreme volume would indicate fraud, and is detected rather than balanced).
+
+## Addendum (Phase 13, measured 2026-11-30)
+
+**Partition count: 12 is kept.** The stress ramp's knee (60x the dev peak) comes from CPU on one machine, not from partitions: every step kept up with its offered input, and all 25,777 requests were decided. Twelve partitions leave room for the 4 decision-service replicas KEDA scales to and for Flink parallelism up to 12. The national peak (about 1,110 msg/s) is about a quarter of the rate that held the budget on one machine, so national needs more memory for state, not more partitions (chapter 19). Revisit if a hot hospital shows subtask skew; the salting of hospital aggregates is unchanged.

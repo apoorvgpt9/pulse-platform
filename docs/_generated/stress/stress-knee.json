@@ -1,0 +1,127 @@
+{
+  "steps": [
+    {
+      "multiple_of_b1": 1.0,
+      "x_dev_peak": 10,
+      "offered_msgs_per_s": 1160.5,
+      "achieved_msgs_per_s": 1160.5,
+      "requests": 1061,
+      "undecided": 0,
+      "latency_ms": {
+        "p50": 88.0,
+        "p95": 143.0,
+        "p99": 184.0,
+        "count": 884
+      },
+      "input_kept_up": true,
+      "within_budget": true
+    },
+    {
+      "multiple_of_b1": 2.0,
+      "x_dev_peak": 20,
+      "offered_msgs_per_s": 2321.0,
+      "achieved_msgs_per_s": 2324.6,
+      "requests": 2157,
+      "undecided": 0,
+      "latency_ms": {
+        "p50": 104.0,
+        "p95": 191.0,
+        "p99": 243.0,
+        "count": 1791
+      },
+      "input_kept_up": true,
+      "within_budget": true
+    },
+    {
+      "multiple_of_b1": 3.0,
+      "x_dev_peak": 30,
+      "offered_msgs_per_s": 3481.5,
+      "achieved_msgs_per_s": 3720.1,
+      "requests": 3390,
+      "undecided": 0,
+      "latency_ms": {
+        "p50": 152.0,
+        "p95": 324.0,
+        "p99": 434.0,
+        "count": 2734
+      },
+      "input_kept_up": true,
+      "within_budget": true
+    },
+    {
+      "multiple_of_b1": 4.0,
+      "x_dev_peak": 40,
+      "offered_msgs_per_s": 4642.0,
+      "achieved_msgs_per_s": 4686.0,
+      "requests": 4265,
+      "undecided": 0,
+      "latency_ms": {
+        "p50": 195.0,
+        "p95": 399.0,
+        "p99": 705.0,
+        "count": 3563
+      },
+      "input_kept_up": true,
+      "within_budget": true
+    },
+    {
+      "multiple_of_b1": 6.0,
+      "x_dev_peak": 60,
+      "offered_msgs_per_s": 6963.0,
+      "achieved_msgs_per_s": 7051.8,
+      "requests": 6343,
+      "undecided": 0,
+      "latency_ms": {
+        "p50": 382.0,
+        "p95": 919.0,
+        "p99": 1236.0,
+        "count": 5190
+      },
+      "input_kept_up": true,
+      "within_budget": false
+    },
+    {
+      "multiple_of_b1": 8.0,
+      "x_dev_peak": 80,
+      "offered_msgs_per_s": 9284.0,
+      "achieved_msgs_per_s": 9322.8,
+      "requests": 8541,
+      "undecided": 0,
+      "latency_ms": {
+        "p50": 1769.0,
+        "p95": 3393.0,
+        "p99": 4101.0,
+        "count": 7064
+      },
+      "input_kept_up": true,
+      "within_budget": false
+    }
+  ],
+  "step_seconds": 90.0,
+  "budget_p99_ms": 1000.0,
+  "settle_seconds": 15.0,
+  "knee": {
+    "x_dev_peak": 60,
+    "limit": "latency budget",
+    "last_good_x_dev_peak": 40
+  },
+  "generator": {
+    "sent": {
+      "provider.status": 94,
+      "stay.events": 2517416,
+      "preauth.requested": 26418
+    },
+    "rate_per_s": 4706.6,
+    "behind_schedule_p99_ms": 3282.5,
+    "behind_schedule_count": 1557529,
+    "elapsed_s": 540.5
+  },
+  "decided": 25777,
+  "enriched": 25777,
+  "seed_rows": {
+    "policy_versions": 942697,
+    "member_versions": 1999999
+  },
+  "machine": "4 vCPU / 16 GB (docs/environment.md), Tier A, everything on one host",
+  "result": "KNEE FOUND"
+}
