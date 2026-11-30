@@ -1,6 +1,9 @@
 // Shared code for every PULSE Flink job: Avro contracts (generated from ../schemas/avro),
 // registry-aware serde, watermark strategies, feature-definition loading and OpenTelemetry helpers.
-val avroTools: Configuration by configurations.creating
+
+// The SpecificRecord generator (src/avroCodegen) runs on avro-compiler alone. It is a build tool:
+// its source set is never part of a job jar.
+val avroCodegen: SourceSet by sourceSets.creating
 
 dependencies {
     compileOnlyApi(libs.flink.streaming.java)       // provided by the Flink cluster at runtime
@@ -25,7 +28,7 @@ dependencies {
     testRuntimeOnly(libs.log4j.slf4j.impl)
     testRuntimeOnly(libs.log4j.core)
 
-    avroTools("org.apache.avro:avro-tools:${libs.versions.avro.get()}")
+    "avroCodegenImplementation"(libs.avro.compiler)
 }
 
 // Avro SpecificRecord generation. The list of *reader* schemas (one version per record) lives in
@@ -35,16 +38,16 @@ val readerList = file("${schemaRoot}/reader-schemas.txt")
 val generatedAvro = layout.buildDirectory.dir("generated/avro")
 
 val generateAvro by tasks.registering(JavaExec::class) {
-    description = "Generate Java classes from the reader Avro schemas."
+    description = "Generate Java classes from the reader Avro schemas (avro-compiler, strings as String)."
     inputs.dir(schemaRoot).optional()
     outputs.dir(generatedAvro)
-    classpath = avroTools
-    mainClass.set("org.apache.avro.tool.Main")
+    classpath = avroCodegen.runtimeClasspath
+    mainClass.set("io.pulse.flink.codegen.AvroCodegen")
     onlyIf { readerList.exists() }
     doFirst {
         val files = readerList.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
             .map { "${schemaRoot}/$it" }
-        args = listOf("compile", "-string", "schema") + files + listOf(generatedAvro.get().asFile.absolutePath)
+        args = listOf(generatedAvro.get().asFile.absolutePath) + files
     }
 }
 

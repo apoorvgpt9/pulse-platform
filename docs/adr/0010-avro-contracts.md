@@ -10,7 +10,7 @@ B5 demands schema evolution with no downtime: a producer moves to v2 under load 
 
 ## Decision
 
-- **Avro**, one schema file per version in `schemas/avro/<topic>/vN.avsc`, the source of truth. Java classes are generated from a reader list (`schemas/avro/reader-schemas.txt`); Python uses the files directly.
+- **Avro**, one schema file per version in `schemas/avro/<topic>/vN.avsc`, the source of truth. The Flink jobs read and write `GenericRecord`s against the schema files bundled in each job jar (`AvroCodec.bundled`); the build can also generate SpecificRecord classes with avro-compiler from an optional reader list (`schemas/avro/reader-schemas.txt`, one version per record), which no job needs so far. Python uses the files directly.
 - **Confluent wire format** (magic byte, 4-byte schema id) against Apicurio's Confluent-compatible API (ADR 0002), subject naming `<topic>-value`.
 - The registry's global rule is **BACKWARD_TRANSITIVE**; the CI gate (`tools/schemas_check.py`, `make schemas-check`) additionally requires **FULL_TRANSITIVE** across the whole history, because producers upgrade first (ADR 0001 C11). The gate uses the all-versions endpoint.
 - Time is `timestamp-millis` in schemas, read as integer epoch milliseconds in Python (logical types stripped on the read path).
