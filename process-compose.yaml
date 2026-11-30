@@ -143,3 +143,44 @@ processes:
     availability:
       restart: on_failure
       backoff_seconds: 5
+
+  # ---------------------------------------------------------------- Phase 5 services (started by demos/tests)
+  hospital-notifier:
+    disabled: true   # `process-compose process start hospital-notifier`
+    command: .venv/bin/pulse outbox notifier --port 8095
+    depends_on:
+      postgres:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8095
+        path: /health
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
+  decision-service:
+    disabled: true   # needs a champion model: `pulse ml bootstrap`
+    command: .venv/bin/pulse decide run --instance local-0
+    environment:
+      - MLFLOW_DISABLE_AGENT_HINT=1
+    depends_on:
+      kafka:
+        condition: process_healthy
+      postgres:
+        condition: process_healthy
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  outbox-relay:
+    disabled: true
+    command: .venv/bin/pulse outbox relay --endpoint http://127.0.0.1:8095/notifications
+    depends_on:
+      postgres:
+        condition: process_healthy
+    availability:
+      restart: on_failure
+      backoff_seconds: 2

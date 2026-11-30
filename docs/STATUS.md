@@ -5,7 +5,7 @@
 **Tiers:** A = native processes (process-compose) · B = kind multi-node · C = two regions / cloud.
 **Classes:** **Verified (A/B/C)** = ran and its tests passed at that tier · **Validated only** = written and statically checked, not executed · **Designed only** = a document or config, no running code.
 
-_Last updated: Phase 4 (2026-11-30)._
+_Last updated: Phase 5 (2026-11-30)._
 
 | Component | Class | Evidence |
 |---|---|---|
@@ -30,6 +30,11 @@ _Last updated: Phase 4 (2026-11-30)._
 | Materialised window features with allowed lateness, side output, corrections, salting, sessions (Flink `WindowFeaturesJob`) | Verified (A) | B3/S2: bounded run equals batch for all 5 window features (0 missing/extra/wrong); live run: every published window exact (`b3-windows-vs-batch.json`); MiniCluster test, 3 seeds |
 | Savepoint -> new jar -> restore (window features) | Verified (A) | `tests/integration/test_features_upgrade.py`: carried-over windows equal batch over all events, new window equals batch after the savepoint (`savepoint-upgrade-restore.json`) |
 | Valkey online store writes (`fv:*`, `fw:*`) | Verified (A) | written by both jobs in the Tier A runs; read paths come with the explain API (Phase 9) |
+| Hard rules (`config/rules/core.yaml`), equal to the generator's ground truth | Verified (unit) | `tests/unit/decision/test_rules.py`: every request's eligibility equals `expected_rule_outcome`; catalog mirror |
+| Bootstrap LightGBM fraud model, deterministic training and scoring, TreeSHAP | Verified (A) | same dataset + seed -> same SHA-256; S7: 2,023/2,023 logged decisions re-score bit for bit (`docs/_generated/phase5/`) |
+| Decision service: Kafka transactions + Postgres upsert + outbox (effectively once) | Verified (A) | `tests/integration/test_decisions.py`: S1 2,270/2,270, S5 replay creates nothing, kill -9 after PG commit / after produce / after Kafka commit all exact |
+| Outbox relay + hospital notifier simulator (idempotent receipt) | Verified (A) | relay crash after 25 deliveries: 2,295 deliveries, 2,270 stored once |
+| Model registry in MLflow with approval gate | Designed only | Phase 6 (file-based model store used until then) |
 | Feast over the PULSE feature definitions | Designed only | ADR 0012; spike 5 proved Feast with Valkey; views generated in Phase 7 |
 | Everything in Phases 3–18 not listed above | not started | — |
 

@@ -5,18 +5,16 @@
 
 ## Current phase
 
-**Phase 5: Decision service, exactly once** (Phases 0-4 done 2026-11-30)
+**Phase 6: ML lifecycle and responsible AI** (Phases 0-5 done 2026-11-30)
 
 ## Next action
 
-Phase 5 (decision service, exactly once): config/rules/core.yaml (hard rules aligned with the generator's
-expected_rule_outcome), bootstrap LightGBM model (deterministic, trained on offline features of a generated
-dataset; MLflow at Tier A needs adding to process-compose), Python decision service consuming
-preauth.enriched (read_committed) with Kafka transactions + send_offsets_to_transaction, Postgres upsert
-keyed (request_id, decision_version) storing input coordinates + transactional outbox, explanation record
-(features, versions, rules, SHAP top-k via LightGBM pred_contrib, trace id), outbox relay + hospital
-notifier simulator with idempotent receipt; S1, S5, S7 + in-process kill-mid-batch test. ADRs 0008, 0013,
-0024, 0028. Then the request-features job reads real decisions (replace the Phase 4 stand-in fixture).
+Phase 6 (ML lifecycle): MLflow server at Tier A (process-compose; Postgres backend `mlflow` DB, artifacts on
+RustFS or local), training on the offline store with point-in-time joins and label delay (labels 30-90 days
+late; ADR 0026), evaluation (ROC/PR, precision at review capacity, calibration), approval gate (model card,
+fairness FPR gap across age band / gender / city with threshold, minimum performance), shadow challenger,
+drift (PSI per feature, score drift), delayed-label tracking; DoD: reproducible training (same hash) and the
+gate blocks a planted unfair model. ADRs 0014, 0026. The decision service then loads the champion from MLflow.
 
 ## How to resume Tier A after a reset
 
@@ -44,7 +42,7 @@ notifier simulator with idempotent receipt; S1, S5, S7 + in-process kill-mid-bat
 | 2 | Streaming backbone and stream contracts | **done** | `make test` (contract 38), `make schemas-check` 33/33, B5 v3 fixture fails the gate |
 | 3 | CDC and the temporal policy join | **done** | `pytest tests/integration/test_temporal_join.py` 0/4,487 mismatches; planted corrections 5/5; unit 8/8 |
 | 4 | Flink feature jobs | **done** | `pytest tests/integration/test_features.py` (B3/S2 PASS, 4,487/4,487 vectors = offline), `test_features_upgrade.py` PASS; JUnit 22 incl. MiniCluster x3 |
-| 5 | Decision service, exactly once | pending | |
+| 5 | Decision service, exactly once | **done** | `pytest tests/integration/test_decisions.py` 4/4 (S1, S5, S7, notifications, kill -9 at 3 points); unit rules = ground truth |
 | 6 | ML lifecycle and responsible AI | pending | |
 | 7 | Iceberg history, offline store, replay, backfill | pending | |
 | 8 | Human review queue and SLA timers | pending | |
@@ -94,6 +92,11 @@ notifier simulator with idempotent receipt; S1, S5, S7 + in-process kill-mid-bat
   published windows exact, request vectors = offline PIT reference, 0 late visibility exceptions);
   `pytest tests/integration/test_features_upgrade.py` (savepoint -> new jar -> restore exact);
   `cd flink && ./gradlew :jobs:features:test` 22/22; `make lint typecheck test` green.
+
+- Phase 5: `pytest tests/integration/test_decisions.py` (S1 2,270/2,270; S5 replay: 0 new; S7 2,023/2,023
+  bit-identical; notifications 2,270 stored / 2,295 delivered; kill after_pg_commit/after_produce/
+  after_kafka_commit exact); `pytest tests/unit/decision`. Champion pulse-fraud v1 sha256 785ab824...
+  (.data/models; `pulse ml bootstrap` regenerates the same bytes).
 
 ## Blockers
 

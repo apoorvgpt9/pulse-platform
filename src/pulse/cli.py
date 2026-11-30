@@ -20,6 +20,12 @@ from pulse.common.cli_schemas import app as schemas_app  # noqa: E402
 
 app.add_typer(schemas_app, name="schemas")
 
+from pulse.decision.cli import decide_app, ml_app, outbox_app  # noqa: E402
+
+app.add_typer(decide_app, name="decide")
+app.add_typer(outbox_app, name="outbox")
+app.add_typer(ml_app, name="ml")
+
 
 @app.command()
 def version() -> None:

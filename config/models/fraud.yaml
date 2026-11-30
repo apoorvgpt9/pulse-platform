@@ -1,0 +1,37 @@
+# The bootstrap fraud model (Phase 5; Phase 6 governs it through MLflow with an approval gate).
+# Features: a subset of config/features/core.yaml. Decision-derived features (approval rates) are left out of
+# the bootstrap model: offline there are no decisions yet, so including them would be training/serving skew.
+name: pulse-fraud
+features:
+  - member_admissions_30d
+  - member_admissions_90d
+  - member_admissions_365d
+  - member_requests_24h
+  - member_open_stays_elsewhere
+  - member_days_since_policy_start
+  - member_days_since_coverage
+  - request_estimate_inr
+  - request_type_code
+  - request_room_over_cap
+  - request_estimate_to_si_remaining
+  - request_interim_bills_so_far
+  - request_billed_so_far_inr
+  - request_enhancements_so_far
+  - hospital_requests_24h
+  - hospital_avg_estimate_proc_24h_inr
+  - request_estimate_to_city_median
+  - hospital_peer_deviation_24h
+  - ring_phone_other_members_90d
+  - ring_address_other_members_90d
+params:
+  objective: binary
+  learning_rate: 0.05
+  num_leaves: 15
+  min_data_in_leaf: 20
+  feature_fraction: 1.0
+  bagging_fraction: 1.0
+  seed: 20261130
+rounds: 200
+holdout_fraction: 0.25
+training_profile: fast
+training_days: 14

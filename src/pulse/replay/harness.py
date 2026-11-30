@@ -184,6 +184,14 @@ def debezium_remove_all(prefix: str, slot_prefix: str, connect: str = "http://lo
         time.sleep(1)
 
 
+def reset_consumer_group(group: str, topic: str) -> None:
+    """Forget a consumer group's committed offsets (the next run starts from the earliest offset): a replay."""
+    del topic  # the whole group is deleted; it must have no active members
+    admin = _admin()  # keep a reference: a collected AdminClient never resolves its futures
+    for f in admin.delete_consumer_groups([group]).values():
+        f.result(timeout=60)
+
+
 def group_lag(group: str, topic: str) -> int:
     """Records not yet committed by a consumer group (Flink commits its offsets on checkpoints)."""
     admin = _admin()

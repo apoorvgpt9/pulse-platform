@@ -159,7 +159,7 @@ PLAN_WEIGHTS: tuple[float, ...] = (0.30, 0.40, 0.22, 0.08)
 ROOM_CAPS: tuple[Room, ...] = (Room.GENERAL, Room.SEMI_PRIVATE, Room.PRIVATE, Room.SUITE)
 ROOM_CAP_WEIGHTS: tuple[float, ...] = (0.25, 0.40, 0.25, 0.10)
 
-INITIAL_WAITING_DAYS = 30  # synthetic parameter (config/rules/eligibility.yaml mirrors it)
+INITIAL_WAITING_DAYS = 30  # synthetic parameter (config/rules/core.yaml mirrors it)
 PED_WAITING_MONTHS = 36  # synthetic parameter
 
 
