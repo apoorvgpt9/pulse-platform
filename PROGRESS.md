@@ -5,17 +5,26 @@
 
 ## Current phase
 
-**Phase 7: Iceberg history, offline store, replay and backfill** (Phases 0-6 done 2026-11-30)
+**Phases 7 (finishing), 8 (testing), 9 (code drafted)** (Phases 0-6 done 2026-11-30)
 
 ## Next action
 
-Phase 7 (B4): Flink Iceberg sink job (all topics -> ice.raw.events (topic, partition, offset, ingest_time,
-key, value bytes), exactly once via checkpoint commits) + maintenance job (rewrite data files, expire
-snapshots); offline store reader (pyiceberg -> AvroSerde -> records with coordinates); Kappa backfill job
-(same RequestFeatures code, IcebergSource bounded, no watermarks -> exact PIT) into ice.features.request_vectors
-(new feature version); tests/acceptance/test_b4.py: offline PIT from Iceberg == logged vectors (exact +
-sketch tolerance), backfill == logged, S7 re-scoring from Iceberg, challenger trained on offline-store
-features, shadow comparison, no duplicate Iceberg rows. ADR 0015 (+ ADR 0001 C1 reference).
+1. Phase 7: B4 at 30 days ran (2026-11-30 09:45-10:12): lake exactly once (5 topics), backfill = logged
+   61,051/61,051, S7 54,686/54,686, 0 late visibility exceptions, challenger gate PASS; ONLY failure: the Python
+   offline reference showed 810+604 skews. Root cause = the reference's pruning compared event time with
+   ingest time (invalid when simulated dates run past the wall clock). Fixed in src/pulse/features/offline.py
+   (event-time index) + tests/unit/features/test_offline_reference.py (property test vs brute force).
+   Re-check of the recorded run: scratchpad b4/recheck.py -> .data/logs/b4-recheck.log. Then re-run the full
+   B4 test (27 min, nothing else CPU-heavy alongside) to regenerate docs/_generated/b4/b4-online-offline.json.
+2. Phase 8: sla-timers JUnit 7/7 green; Tier A test tests/integration/test_review_sla.py (log
+   .data/logs/test-review-sla.log) -> docs/_generated/phase8/review-sla.json. ADR 0023 written (IRDAI
+   circular verified: IRDAI/HLT/CIR/PRO/84/5/2024 para 15(b) 1 h, 16(a) 3 h).
+3. Phase 9: ClickHouse config (infra/local/clickhouse, tools/local/clickhouse.sh, process-compose entry
+   `clickhouse`, disabled by default), DDL src/pulse/analytics/clickhouse.sql, queries store.py, charts.py,
+   explain module src/pulse/explain/, `pulse explain`, GET /api/explain/{id}; B7 test
+   tests/acceptance/test_b7_explain.py (needs `process-compose project update -f process-compose.yaml` then
+   `process-compose process start clickhouse`). ADR 0016 written.
+4. Commit + push after each phase's evidence exists (Phase 7 commit pending).
 
 ## How to resume Tier A after a reset
 
@@ -45,9 +54,9 @@ features, shadow comparison, no duplicate Iceberg rows. ADR 0015 (+ ADR 0001 C1 
 | 4 | Flink feature jobs | **done** | `pytest tests/integration/test_features.py` (B3/S2 PASS, 4,487/4,487 vectors = offline), `test_features_upgrade.py` PASS; JUnit 22 incl. MiniCluster x3 |
 | 5 | Decision service, exactly once | **done** | `pytest tests/integration/test_decisions.py` 4/4 (S1, S5, S7, notifications, kill -9 at 3 points); unit rules = ground truth |
 | 6 | ML lifecycle and responsible AI | **done** | `pytest tests/integration/test_ml_lifecycle.py` 3/3 (same SHA-256 twice; planted unfair blocked; shadow/drift/delayed labels); unit 9 |
-| 7 | Iceberg history, offline store, replay, backfill | pending | |
-| 8 | Human review queue and SLA timers | pending | |
-| 9 | Real-time analytics and the explain API | pending | |
+| 7 | Iceberg history, offline store, replay, backfill | in progress | B4 30 d: all but the offline reference (fixed; re-run pending) |
+| 8 | Human review queue and SLA timers | in progress | JUnit 7/7; Tier A test running |
+| 9 | Real-time analytics and the explain API | code drafted | |
 | 10 | Observability and SLOs | pending | |
 | 11 | Kubernetes platform and GitOps | pending | |
 | 12 | Chaos and schema evolution under load | pending | |
@@ -122,4 +131,6 @@ fixing that (2026-11-30 06:2x).
 
 ## Long-running jobs
 
-(none; Tier A integration tests take 4-8 min each and reset their own topics)
+- 2026-11-30 09:4x `pytest tests/acceptance/test_b4_online_offline.py` (30 days, paced 3,000x; ~25 min; log
+  .data/logs/test-b4.log). The 2-day smoke passed (PULSE_B4_DAYS=2). Phase 7 code: flink/jobs/iceberg-sink
+  (IcebergSinkJob, FeatureBackfillJob, IcebergMaintenance, Lake), src/pulse/offline/lake.py.

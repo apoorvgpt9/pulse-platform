@@ -41,7 +41,8 @@ ROOT = Path(__file__).resolve().parents[2]
 GENERATED = ROOT / "docs" / "_generated" / "phase5"
 PULSE = [sys.executable, "-m", "pulse.cli"]
 TOPICS = ["preauth.requested", "provider.status", "policy.changes", "stay.events", "decisions", "preauth.validated",
-          "policy.corrections", "preauth.enriched", "preauth.requested.dlq", "preauth.enriched.dlq"]  # fmt: skip
+          "policy.corrections", "preauth.enriched", "preauth.requested.dlq", "preauth.enriched.dlq",
+          "reviewer.actions", "sla.actions"]  # fmt: skip
 
 
 def _pulse(*args: str, env: dict[str, str] | None = None, timeout: float = 600) -> subprocess.CompletedProcess[str]:

@@ -51,11 +51,34 @@ class IngestWatermarksTest {
   void caughtUpPartitionAdvancesWithTheWallClock() {
     IngestWatermarks<String> g = gen(true);
     Out out = new Out();
-    g.onEvent("a", 990_000L, out); // ingested 11 s ago (+1 s lag)
+    g.onEvent("a", wall[0] - 100 + 1000, out); // ingested 100 ms ago (+1 s lag): fresh, caught up
     activity.advanceTime(java.time.Duration.ofMillis(600));
     wall[0] += 600;
     g.onPeriodicEmit(out);
     // complete up to now - 250 ms, in the visibility domain (+ lag)
+    assertThat(out.last()).isEqualTo(wall[0] - 250 + 1000 - 1);
+  }
+
+  @Test
+  void aPartitionWorkingThroughABacklogIsNotAdvanced() {
+    IngestWatermarks<String> g = gen(true);
+    Out out = new Out();
+    g.onEvent("a", 990_000L, out); // ingested 11 s before it was read: a backlog
+    activity.advanceTime(java.time.Duration.ofMillis(600));
+    wall[0] += 600;
+    g.onPeriodicEmit(out);
+    assertThat(out.last()).as("waits for its own records").isEqualTo(989_999L);
+  }
+
+  @Test
+  void anEmptyPartitionAdvancesAfterALongerSilence() {
+    IngestWatermarks<String> g = gen(true);
+    Out out = new Out();
+    activity.advanceTime(java.time.Duration.ofMillis(600));
+    g.onPeriodicEmit(out);
+    assertThat(out.marks).isEmpty();
+    activity.advanceTime(java.time.Duration.ofMillis(IngestWatermarks.NEVER_SEEN_IDLE_MS));
+    g.onPeriodicEmit(out);
     assertThat(out.last()).isEqualTo(wall[0] - 250 + 1000 - 1);
   }
 

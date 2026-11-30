@@ -20,6 +20,9 @@ dependencies {
     testRuntimeOnly(libs.log4j.core)
 }
 
+// the plain jar gets a classifier so it never overwrites the deployable (shadow) jar of the same name
+tasks.jar { archiveClassifier.set("plain") }
+
 tasks.shadowJar {
     archiveClassifier.set("")
     mergeServiceFiles()

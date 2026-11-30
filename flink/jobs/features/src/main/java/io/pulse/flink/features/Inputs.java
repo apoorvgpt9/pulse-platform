@@ -71,25 +71,33 @@ public final class Inputs {
 
     @Override
     public void deserialize(ConsumerRecord<byte[], byte[]> rec, Collector<In> out) {
+      out.collect(decode(rec.key(), rec.value(), rec.partition(), rec.offset(), rec.timestamp()));
+    }
+
+    /**
+     * One record with its Kafka coordinates, from Kafka or from the Iceberg history (where the
+     * coordinates and the ingest time are the recorded ones, ADR 0001 C1).
+     */
+    public In decode(byte[] key, byte[] value, int partition, long offset, long ingestTime) {
       In e = new In();
       e.src = src;
-      e.ingest = rec.timestamp();
-      e.partition = rec.partition();
-      e.offset = rec.offset();
+      e.ingest = ingestTime;
+      e.partition = partition;
+      e.offset = offset;
       e.visibleAt = e.ingest + lagMs;
       e.rank = rank;
       try {
-        decode(codec.decode(rec.value()), e);
+        decode(codec.decode(value), e);
         if (keepRaw) {
-          e.raw = rec.value();
+          e.raw = value;
         }
       } catch (RuntimeException ex) {
         e.error = ex.getClass().getSimpleName() + ": " + ex.getMessage();
-        e.raw = rec.value();
+        e.raw = value;
         e.eventTime = e.ingest;
-        e.memberToken = rec.key() == null ? null : new String(rec.key(), Kafkas.UTF8);
+        e.memberToken = key == null ? null : new String(key, Kafkas.UTF8);
       }
-      out.collect(e);
+      return e;
     }
 
     private void decode(GenericRecord g, In e) {

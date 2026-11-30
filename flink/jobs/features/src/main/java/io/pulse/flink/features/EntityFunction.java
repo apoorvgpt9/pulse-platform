@@ -40,6 +40,7 @@ public class EntityFunction extends KeyedProcessFunction<String, In, Part> {
   private final List<Feature> defs;
   private final long retentionMs; // longest window + slack (0 = keep for the TTL)
   private final Duration ttl;
+  private final boolean dedupeInputs;
 
   private transient ListState<In> inputs;
   private transient MapState<Long, List<In>> waiting;
@@ -47,6 +48,16 @@ public class EntityFunction extends KeyedProcessFunction<String, In, Part> {
   private transient Counter lateCounter;
 
   public EntityFunction(FeatureSet fs, String entity) {
+    this(fs, entity, false);
+  }
+
+  /**
+   * @param dedupeInputs collapse duplicate copies of a validated request among the visible inputs,
+   *     keeping the lowest (partition, offset): what the live job's upstream de-duplication keeps,
+   *     made order-independent for the backfill, which reads history in no particular order
+   */
+  public EntityFunction(FeatureSet fs, String entity, boolean dedupeInputs) {
+    this.dedupeInputs = dedupeInputs;
     this.entity = entity;
     this.defs = fs.featuresOf(entity);
     long longest = 0;
@@ -149,11 +160,33 @@ public class EntityFunction extends KeyedProcessFunction<String, In, Part> {
       }
       inputs.update(keep);
     }
+    if (dedupeInputs) {
+      visible = firstCopies(visible);
+    }
     Double[] values = new Double[defs.size()];
     for (int i = 0; i < defs.size(); i++) {
       values[i] = PitFeatures.eval(defs.get(i), q, visible);
     }
     Integer late = lateSeen.value();
-    return Part.of(q.requestId, entity, values, late == null ? 0 : late);
+    return Part.of(q, entity, values, late == null ? 0 : late);
+  }
+
+  static List<In> firstCopies(List<In> visible) {
+    java.util.Map<String, In> first = new java.util.HashMap<>();
+    List<In> out = new ArrayList<>();
+    for (In x : visible) {
+      if (x.src != In.VALIDATED) {
+        out.add(x);
+        continue;
+      }
+      In prev = first.get(x.requestId);
+      if (prev == null
+          || x.partition < prev.partition
+          || (x.partition == prev.partition && x.offset < prev.offset)) {
+        first.put(x.requestId, x);
+      }
+    }
+    out.addAll(first.values());
+    return out;
   }
 }

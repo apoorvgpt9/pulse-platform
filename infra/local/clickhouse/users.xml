@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!-- Tier A users. LOCAL-ONLY development credentials (docs/ASSUMPTIONS.md A-11), bound to 127.0.0.1. -->
+<clickhouse>
+    <profiles>
+        <default>
+            <max_memory_usage>629145600</max_memory_usage>
+            <max_threads>2</max_threads>
+        </default>
+    </profiles>
+    <users>
+        <default>
+            <password></password>
+            <networks><ip>127.0.0.1</ip><ip>::1</ip></networks>
+            <profile>default</profile>
+            <quota>default</quota>
+            <access_management>0</access_management>
+        </default>
+        <pulse>
+            <password>pulse-local</password>
+            <networks><ip>127.0.0.1</ip><ip>::1</ip></networks>
+            <profile>default</profile>
+            <quota>default</quota>
+        </pulse>
+    </users>
+    <quotas><default/></quotas>
+</clickhouse>

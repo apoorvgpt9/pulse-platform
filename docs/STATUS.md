@@ -5,7 +5,7 @@
 **Tiers:** A = native processes (process-compose) · B = kind multi-node · C = two regions / cloud.
 **Classes:** **Verified (A/B/C)** = ran and its tests passed at that tier · **Validated only** = written and statically checked, not executed · **Designed only** = a document or config, no running code.
 
-_Last updated: Phase 6 (2026-11-30)._
+_Last updated: Phase 8 (2026-11-30)._
 
 | Component | Class | Evidence |
 |---|---|---|
@@ -39,14 +39,27 @@ _Last updated: Phase 6 (2026-11-30)._
 | Evaluation + approval gate (performance, calibration, fairness at two operating points) + model card | Verified (A) | champion ROC AUC 0.837, lift 6.6 at capacity; planted unfair model blocked (gender FPR gap 0.138) and refused both aliases (`docs/_generated/ml/`) |
 | Shadow challenger on live traffic | Verified (A) | 2,024 scored decisions carry both scores; agreement 99.85 % at the PEND threshold |
 | Drift (PSI per feature and score) and delayed-label performance tracking | Verified (A) | computed on a 1-day Tier A run and simulated as-of dates (`shadow-drift-delayed-labels.json`) |
-| Training on the Iceberg offline store | Designed only | Phase 7 (B4); Phase 6 trains on the offline reference over generated files |
-| Feast over the PULSE feature definitions | Designed only | ADR 0012; spike 5 proved Feast with Valkey; views generated in Phase 7 |
-| Everything in Phases 3–18 not listed above | not started | — |
+| Iceberg history: Flink sink of every topic into `raw.events`, exactly once | Verified (A) | B4 30 days: 5 topics, every committed Kafka record once with its coordinates (62,563 / 102,508 / 61,051 / 61,051 / 61,051 rows) |
+| Kappa backfill: the live feature code over Iceberg into a new feature table | Verified (A) | B4: 61,051 backfilled vectors = logged vectors, 0 differences |
+| Offline point-in-time reference over the lake = logged vectors (S4) | Verified (A) | B4 run of 2026-11-30 09:45: zero skew after fixing the reference's pruning (see Shortcuts); full re-run pending, then `docs/_generated/b4/` |
+| Re-scoring from logged vectors (S7) at 30 days | Verified (A) | B4: 54,686 / 54,686 bit-identical |
+| Training on the Iceberg offline store + shadow comparison | Verified (A) | B4: challenger gate PASS (ROC AUC 0.829), agreement with the champion 99.87 % at the PEND threshold |
+| Iceberg maintenance (compaction, snapshot expiry) | Validated only | `IcebergMaintenance` compiled; run against the lake after the B4 re-run |
+| Feast over the PULSE feature definitions | Designed only | ADR 0012; spike 5 proved Feast with Valkey; the thin registry is used instead (cut candidate 4) |
+| SLA timers (Flink, processing time on recorded deadlines) | Verified (A) | `SlaFunctionTest` 7/7 (fake clock); `tests/integration/test_review_sla.py`: 109 auto-approved, 5 to supervisor, 0 early, 25/25 lost to reviewers |
+| Review API + page, first action wins (optimistic version), reviewer.actions relay | Verified (A) | race 40/40: one 200 + one 409 each, one final decision by the winner; late reviewer 409 names the timer (`docs/_generated/phase8/review-sla.json`) |
+| ClickHouse analytics, explain API (B7) | Validated only | code, DDL and the B7 test written (Phase 9); not yet run |
+| Everything in Phases 10–18 not listed above | not started | — |
 
 ## Shortcuts (rule 4)
 - **Per-hospital salt counts** (ADR 0021): every hospital is salted with the window's fixed `salt: 4`; a salt count chosen per hospital from its volume is designed only. Upgrade when Phase 13 shows a hot key.
 - **City median sketch built per request** (ADR 0001 C6): the t-digest is built from the visible raw values in the window at each request (deterministic, exact parity of insertion order), not maintained as daily digests; memory grows with the window's values (about 4 k per city x procedure at dev scale). Upgrade to settled daily digests at national scale.
 - **`hospital_approval_rate_1h` untested end to end**: with the 30 s decision visibility lag, a paced replay at 1,200x (30 s = 10 simulated hours) never has a decision inside the last hour, so the Tier A run logs it as null for every request (unit-tested; exercised at live speed in Phase 13).
+
+- **Offline reference pruning** (found by B4 at 30 days): the Python reference pruned by visibility time, assuming
+  ingest >= event time - 5 min; a compressed replay with simulated dates past the wall clock breaks that, and it
+  reported 810 + 604 false skews. Now it prunes in event time (property test against brute force). The online job
+  and the backfill were right all along (0 backfill differences).
 
 ## Cuts (PLAN.md §12)
 _None yet._

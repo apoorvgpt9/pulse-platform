@@ -575,6 +575,22 @@ spec:
       - Describe
       host: '*'
     - resource:
+        type: topic
+        name: preauth.validated
+        patternType: literal
+      operations:
+      - Read
+      - Describe
+      host: '*'
+    - resource:
+        type: topic
+        name: preauth.enriched
+        patternType: literal
+      operations:
+      - Read
+      - Describe
+      host: '*'
+    - resource:
         type: group
         name: clickhouse-decisions
         patternType: literal

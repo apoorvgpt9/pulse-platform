@@ -26,6 +26,14 @@ app.add_typer(decide_app, name="decide")
 app.add_typer(outbox_app, name="outbox")
 app.add_typer(ml_app, name="ml")
 
+from pulse.review.cli import review_app  # noqa: E402
+
+app.add_typer(review_app, name="review")
+
+from pulse.explain.cli import explain_command  # noqa: E402
+
+app.command("explain")(explain_command)
+
 
 @app.command()
 def version() -> None:

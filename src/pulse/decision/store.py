@@ -25,7 +25,7 @@ def init_db(dsn: str) -> None:
 def reset(dsn: str) -> None:
     """Empty the decision tables (tests and demos only)."""
     with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("TRUNCATE decisions, outbox, hospital_inbox")
+        conn.execute("TRUNCATE decisions, outbox, hospital_inbox, review_cases, review_actions")
 
 
 @dataclass(frozen=True)
@@ -45,20 +45,28 @@ class DecisionStore:
         return self.conn.transaction()
 
     def by_input(self, topic: str, partition: int, offset: int) -> Stored | None:
+        """The decision an input record produced, if any (one input produces at most one decision: a request
+        its automated decision v0, a reviewer or SLA action the final decision v1)."""
         row = self.conn.execute(
             "SELECT decision_id, record, published FROM decisions"
-            " WHERE input_topic = %s AND input_partition = %s AND input_offset = %s AND decision_version = 0",
+            " WHERE input_topic = %s AND input_partition = %s AND input_offset = %s",
             (topic, partition, offset),
         ).fetchone()
         return None if row is None else Stored(row[0], bytes(row[1]), bool(row[2]))
 
-    def has_decision(self, request_id: str) -> bool:
+    def has_decision(self, request_id: str, version: int = 0) -> bool:
         return (
             self.conn.execute(
-                "SELECT 1 FROM decisions WHERE request_id = %s AND decision_version = 0", (request_id,)
+                "SELECT 1 FROM decisions WHERE request_id = %s AND decision_version = %s", (request_id, version)
             ).fetchone()
             is not None
         )
+
+    def record(self, request_id: str, version: int) -> bytes | None:
+        row = self.conn.execute(
+            "SELECT record FROM decisions WHERE request_id = %s AND decision_version = %s", (request_id, version)
+        ).fetchone()
+        return None if row is None else bytes(row[0])
 
     def insert(self, d: dict[str, Any], record: bytes, explanation: dict[str, Any], outbox: dict[str, Any]) -> bool:
         """Insert a decision and its outbox row; False if the decision already existed (nothing written)."""

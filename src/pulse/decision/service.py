@@ -11,6 +11,11 @@ One batch is one unit of work:
    (``send_offsets_to_transaction``);
 4. mark the decisions published.
 
+The same batch also carries the review queue's inputs (Phase 8, ADR 0023): ``reviewer.actions`` (an action the
+review API already applied with its optimistic version check) and ``sla.actions`` (an SLA timer firing, applied
+here only while the case is undecided). A deciding action produces the request's final decision, version 1; a
+PEND decision opens the request's review case in the same Postgres transaction.
+
 A crash before 2 commits redoes everything; between 2 and 3 the batch is re-read and the stored decisions are
 re-emitted byte for byte (their first transaction never committed, because the offsets would have committed
 with it); after 3 the offsets are committed and the batch is never re-read. A deliberate replay (offsets
@@ -35,11 +40,14 @@ from pulse.common.kafka import consumer_config, producer_config
 from pulse.decision import rules as rules_mod
 from pulse.decision.model import SCORER_VERSION, ModelStore, Scorer
 from pulse.decision.store import DecisionStore
+from pulse.review import store as review_store
 
 log = structlog.get_logger("pulse.decision")
 INPUT = "preauth.enriched"
+REVIEWER = "reviewer.actions"
+SLA = "sla.actions"
+INPUTS = (INPUT, REVIEWER, SLA)
 OUTPUT = "decisions"
-SLA_MS = {"INITIAL": 60 * 60_000, "ENHANCEMENT": 60 * 60_000, "DISCHARGE": 180 * 60_000}  # PLAN.md §4.2
 
 
 class CrashPlan:
@@ -67,6 +75,12 @@ class Stats:
     duplicates_skipped: int = 0
     replay_skipped: int = 0
     reconciled: int = 0
+    cases_opened: int = 0
+    final_by_reviewer: int = 0
+    final_by_sla: int = 0
+    sla_applied: int = 0
+    sla_lost: int = 0
+    review_ignored: int = 0
     outcomes: dict[str, int] = field(default_factory=dict)
 
 
@@ -78,6 +92,8 @@ class DecisionService:
         self.enriched = AvroSerde(reg, INPUT, load_schema(INPUT))
         self.validated = AvroSerde(reg, "preauth.validated", load_schema("preauth.validated"))
         self.out = AvroSerde(reg, OUTPUT, load_schema(OUTPUT))
+        self.reviewer = AvroSerde(reg, REVIEWER, load_schema(REVIEWER))
+        self.sla = AvroSerde(reg, SLA, load_schema(SLA))
         self.rules = rules_mod.load()
         self.scorer, self.challenger = load_models(model_source)
         self.db = DecisionStore(cfg["postgres"]["pulse_dsn"])
@@ -97,7 +113,10 @@ class DecisionService:
         self.stats = Stats()
 
     # ------------------------------------------------------------------ the decision itself
-    def decide(self, rec: dict[str, Any], msg: Message) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    def decide(self, rec: dict[str, Any], msg: Message) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any],
+                                                                 dict[str, Any] | None]:  # fmt: skip
+        """The automated decision (version 0), its explanation, its notification, and for a PEND the facts its
+        review case needs."""
         v = self.validated.deserialize(rec["validated"])
         ro = rules_mod.evaluate(self.rules, v)
         vector = {f["name"]: f["value"] for f in rec["features"]}
@@ -139,7 +158,7 @@ class DecisionService:
             else None, "flags": [],
             "input_topic": msg.topic(), "input_partition": msg.partition(), "input_offset": msg.offset(),
             "request_event_time": int(rec["event_time"]), "request_ingest_time": request_ingest, "decided_at": now,
-            "sla_deadline": request_ingest + SLA_MS.get(str(v["request_type"]), SLA_MS["INITIAL"]),
+            "sla_deadline": self.rules.sla_deadline_ms(str(v["request_type"]), request_ingest),
             "trace_id": rec["trace_id"],
         }  # fmt: skip
         explanation = {
@@ -157,7 +176,121 @@ class DecisionService:
             "outcome": outcome, "approved_amount_paise": d["approved_amount_paise"], "reason_codes": reasons,
             "decided_at": now,
         }  # fmt: skip
+        case = None
+        if outcome == "PEND":
+            case = {
+                "estimated_cost_paise": int(v["estimated_cost_paise"]),
+                "approvable_amount_paise": ro.approved_amount_paise,
+                # never auto-approve what the model flagged (ADR 0028); the SLA timer job applies the same rule
+                "high_risk": "ML_HIGH_RISK" in reasons
+                or (score is not None and score >= self.rules.auto_approve_max_score),
+            }
+        return d, explanation, outbox, case
+
+    def final(self, v0: dict[str, Any], msg: Message, *, outcome: str, amount: int | None, decided_by: str,
+              reason: str, flags: list[str], resolution: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any],
+                                                                                   dict[str, Any]]:  # fmt: skip
+        """The final decision (version 1) that resolves a PEND decision ``v0``: the logged features, score and
+        model of v0 are kept (they informed the human or the timer), and the input is the action record."""
+        now = int(time.time() * 1000)
+        rid = str(v0["request_id"])
+        flags = list(flags)
+        if v0["sla_deadline"] is not None and now > int(v0["sla_deadline"]):
+            flags.append("SLA_BREACHED")
+        d = dict(v0)
+        d.update({
+            "decision_id": f"D-{rid}-1", "decision_version": 1, "outcome": outcome, "is_final": True,
+            "approved_amount_paise": amount if outcome == "APPROVE" else None,
+            "reason_codes": [reason, *v0["reason_codes"]], "decided_by": decided_by, "flags": flags,
+            "input_topic": msg.topic(), "input_partition": msg.partition(), "input_offset": msg.offset(),
+            "decided_at": now,
+        })  # fmt: skip
+        explanation = {
+            "request_id": rid, "trace_id": v0["trace_id"], "resolves": v0["decision_id"],
+            "decided_by": decided_by, "reason": reason, "flags": flags, "resolution": resolution,
+            "input": {"topic": msg.topic(), "partition": msg.partition(), "offset": msg.offset()},
+        }  # fmt: skip
+        outbox = {
+            "notification_id": f"N-{rid}-1", "request_id": rid, "hospital_id": v0["hospital_id"],
+            "outcome": outcome, "approved_amount_paise": d["approved_amount_paise"], "reason_codes": d["reason_codes"],
+            "decided_at": now,
+        }  # fmt: skip
         return d, explanation, outbox
+
+    def _insert(self, d: dict[str, Any], explanation: dict[str, Any], outbox: dict[str, Any],
+                out: list[tuple[bytes, bytes, str]]) -> bool:  # fmt: skip
+        value = self.out.serialize(d)
+        if not self.db.insert(d, value, explanation, outbox):
+            return False
+        out.append((str(d["member_token"]).encode(), value, d["decision_id"]))
+        self.stats.decided += 1
+        self.stats.outcomes[d["outcome"]] = self.stats.outcomes.get(d["outcome"], 0) + 1
+        return True
+
+    def _request(self, m: Message, out: list[tuple[bytes, bytes, str]]) -> None:
+        rec = self.enriched.deserialize(m.value() or b"")
+        if self.db.has_decision(str(rec["request_id"])):
+            self.stats.duplicates_skipped += 1  # an upstream duplicate at another offset
+            return
+        d, explanation, outbox, case = self.decide(rec, m)
+        if self._insert(d, explanation, outbox, out) and case is not None:
+            review_store.open_case(self.db.conn, d, **case)
+            self.stats.cases_opened += 1
+
+    def _reviewer_action(self, m: Message, out: list[tuple[bytes, bytes, str]]) -> None:
+        a = self.reviewer.deserialize(m.value() or b"")
+        rid = str(a["request_id"])
+        if a["action"] not in review_store.FINAL_ACTIONS:  # ESCALATE: the API already moved the case
+            self.stats.review_ignored += 1
+            return
+        if self.db.has_decision(rid, 1):
+            self.stats.duplicates_skipped += 1  # the relay published it again (at least once)
+            return
+        if review_store.winning_action(self.db.conn, rid) != a["action_id"]:
+            # defence in depth: the API publishes only actions that won; anything else changes nothing
+            log.warning("reviewer action is not the case's winning action; ignored", request_id=rid,
+                        action_id=a["action_id"])  # fmt: skip
+            self.stats.review_ignored += 1
+            return
+        v0 = self._pending(rid)
+        if v0 is None:
+            self.stats.review_ignored += 1
+            return
+        d, explanation, outbox = self.final(
+            v0, m, outcome=str(a["action"]), amount=a["approved_amount_paise"], decided_by="REVIEWER",
+            reason=f"REVIEWER_{'APPROVED' if a['action'] == 'APPROVE' else 'REJECTED'}", flags=[],
+            resolution={"action_id": a["action_id"], "reviewer_id": a["reviewer_id"],
+                        "expected_version": a["expected_version"], "acted_at": a["event_time"]},
+        )  # fmt: skip
+        if self._insert(d, explanation, outbox, out):
+            self.stats.final_by_reviewer += 1
+
+    def _sla_action(self, m: Message, out: list[tuple[bytes, bytes, str]]) -> None:
+        a = self.sla.deserialize(m.value() or b"")
+        rid = str(a["request_id"])
+        res = review_store.apply_sla_action(self.db.conn, a, int(time.time() * 1000))
+        if not isinstance(res, review_store.Applied):
+            self.stats.sla_lost += 1  # a reviewer acted first (or the request has no case): nothing to do
+            return
+        self.stats.sla_applied += 1
+        if res.status != "DECIDED":
+            return  # ESCALATE (priority) or SUPERVISOR (hand-off): the case stays undecided
+        c = review_store.case(self.db.conn, rid)
+        v0 = self._pending(rid)
+        if c is None or v0 is None:
+            return
+        d, explanation, outbox = self.final(
+            v0, m, outcome="APPROVE", amount=c["final_amount_paise"], decided_by="SLA_TIMER",
+            reason="SLA_AUTO_APPROVED", flags=["SLA_AUTO_APPROVED"],
+            resolution={"action_id": a["action_id"], "kind": a["kind"], "deadline": a["deadline"],
+                        "fired_at": a["fired_at"]},
+        )  # fmt: skip
+        if self._insert(d, explanation, outbox, out):
+            self.stats.final_by_sla += 1
+
+    def _pending(self, request_id: str) -> dict[str, Any] | None:
+        raw = self.db.record(request_id, 0)
+        return None if raw is None else self.out.deserialize(raw)
 
     # ------------------------------------------------------------------ one batch, effectively once
     def process(self, msgs: list[Message]) -> None:
@@ -176,16 +309,13 @@ class DecisionService:
                         out.append((m.key() or b"", stored.record, stored.decision_id))
                         self.stats.reemitted += 1
                     continue
-                rec = self.enriched.deserialize(m.value() or b"")
-                if self.db.has_decision(str(rec["request_id"])):
-                    self.stats.duplicates_skipped += 1  # an upstream duplicate at another offset
-                    continue
-                d, explanation, outbox = self.decide(rec, m)
-                value = self.out.serialize(d)
-                if self.db.insert(d, value, explanation, outbox):
-                    out.append((str(d["member_token"]).encode(), value, d["decision_id"]))
-                    self.stats.decided += 1
-                    self.stats.outcomes[d["outcome"]] = self.stats.outcomes.get(d["outcome"], 0) + 1
+                topic = m.topic()
+                if topic == INPUT:
+                    self._request(m, out)
+                elif topic == REVIEWER:
+                    self._reviewer_action(m, out)
+                elif topic == SLA:
+                    self._sla_action(m, out)
         self.crash.hit("after_pg_commit")
         for key, value, _id in out:
             self.producer.produce(OUTPUT, key=key, value=value)
@@ -207,8 +337,11 @@ class DecisionService:
         A crash after the Kafka commit but before the published flag leaves such rows. Offsets and decisions
         commit in one Kafka transaction, so an input below the committed offset had its decision committed
         (first time or re-emitted); its row only lacks the flag."""
-        md = self.consumer.list_topics(INPUT, timeout=10).topics[INPUT]
-        committed = self.consumer.committed([TopicPartition(INPUT, p) for p in md.partitions], timeout=10)
+        tps = []
+        for topic in INPUTS:
+            md = self.consumer.list_topics(topic, timeout=10).topics[topic]
+            tps += [TopicPartition(topic, p) for p in md.partitions]
+        committed = self.consumer.committed(tps, timeout=10)
         fixed = 0
         with self.db.transaction():
             for tp in committed:
@@ -216,14 +349,14 @@ class DecisionService:
                     fixed += self.db.conn.execute(
                         "UPDATE decisions SET published = true WHERE NOT published AND input_topic = %s"
                         " AND input_partition = %s AND input_offset < %s",
-                        (INPUT, tp.partition, tp.offset),
+                        (tp.topic, tp.partition, tp.offset),
                     ).rowcount
         return fixed
 
     def run(self, idle_exit_s: float | None = None, max_batch: int = 200) -> Stats:
         self.producer.init_transactions()  # fences a crashed predecessor with the same transactional.id
         self.stats.reconciled = self.reconcile()
-        self.consumer.subscribe([INPUT])
+        self.consumer.subscribe(list(INPUTS))
         idle_since = time.monotonic()
         started = time.monotonic()
         try:

@@ -18,6 +18,8 @@ public class Enriched {
   public List<Boolean> exact;
   public int lateVisibilityExceptions;
   public String traceId;
+  public int partition; // the validated record's coordinates (which copy, for the backfill)
+  public long offset;
 
   public Enriched() {}
 }

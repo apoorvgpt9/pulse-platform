@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!-- Tier A ClickHouse (single node, native binary). Real-time analytics over decisions and stay.events (ADR 0016).
+     Memory cap from docs/ASSUMPTIONS.md (1,200 MiB). Ports: HTTP 8123, native 9124 (9000 is RustFS). -->
+<clickhouse>
+    <logger>
+        <level>warning</level>
+        <console>true</console>
+    </logger>
+    <http_port>8123</http_port>
+    <tcp_port>9124</tcp_port>
+    <listen_host>127.0.0.1</listen_host>
+    <path>./.data/clickhouse/</path>
+    <tmp_path>./.data/clickhouse/tmp/</tmp_path>
+    <user_files_path>./.data/clickhouse/user_files/</user_files_path>
+    <format_schema_path>./.data/clickhouse/format_schemas/</format_schema_path>
+    <max_server_memory_usage>1258291200</max_server_memory_usage>
+    <mark_cache_size>134217728</mark_cache_size>
+    <uncompressed_cache_size>0</uncompressed_cache_size>
+    <max_concurrent_queries>50</max_concurrent_queries>
+    <background_pool_size>4</background_pool_size>
+    <background_schedule_pool_size>8</background_schedule_pool_size>
+    <user_directories>
+        <users_xml><path>users.xml</path></users_xml>
+    </user_directories>
+    <!-- librdkafka settings for every Kafka engine table: decisions is written in transactions -->
+    <kafka>
+        <isolation_level>read_committed</isolation_level>
+        <auto_offset_reset>earliest</auto_offset_reset>
+    </kafka>
+    <!-- no system log tables at Tier A: they grow without bound and cost background merges -->
+    <query_log remove="1"/>
+    <query_thread_log remove="1"/>
+    <part_log remove="1"/>
+    <trace_log remove="1"/>
+    <metric_log remove="1"/>
+    <asynchronous_metric_log remove="1"/>
+    <latency_log remove="1"/>
+    <processors_profile_log remove="1"/>
+    <text_log remove="1"/>
+    <error_log remove="1"/>
+    <query_metric_log remove="1"/>
+    <opentelemetry_span_log remove="1"/>
+    <session_log remove="1"/>
+    <backup_log remove="1"/>
+    <blob_storage_log remove="1"/>
+    <s3queue_log remove="1"/>
+    <asynchronous_insert_log remove="1"/>
+    <crash_log remove="1"/>
+    <zookeeper_log remove="1"/>
+    <filesystem_cache_log remove="1"/>
+    <filesystem_read_prefetches_log remove="1"/>
+    <transactions_info_log remove="1"/>
+</clickhouse>

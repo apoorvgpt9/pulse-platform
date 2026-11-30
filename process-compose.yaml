@@ -185,6 +185,44 @@ processes:
       restart: on_failure
       backoff_seconds: 2
 
+  # ---------------------------------------------------------------- Phase 9 analytics (started by demos/tests)
+  clickhouse:
+    disabled: true   # `process-compose process start clickhouse` (1.2 GiB cap: only when analytics are needed)
+    command: tools/local/clickhouse.sh
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8123
+        path: /ping
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+    shutdown:
+      signal: 15
+      timeout_seconds: 30
+
+  # ---------------------------------------------------------------- Phase 8 (started by demos/tests)
+  review-api:
+    disabled: true   # `process-compose process start review-api`; the page is at http://127.0.0.1:8096/
+    command: .venv/bin/pulse review serve --port 8096
+    depends_on:
+      postgres:
+        condition: process_healthy
+      kafka:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8096
+        path: /health
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
   mlflow:
     command: tools/local/mlflow.sh
     depends_on:

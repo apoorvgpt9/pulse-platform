@@ -19,15 +19,15 @@ Numbers are reserved up front so cross-references stay stable; a row without a l
 | [0012](0012-feast-with-thin-feature-registry.md) | Feast with a thin in-house feature registry | 4 |
 | [0013](0013-postgres-decision-store-and-outbox.md) | Postgres decision store with a transactional outbox | 5 |
 | [0014](0014-lightgbm-mlflow-shap.md) | LightGBM, MLflow and SHAP | 6 |
-| 0015 | Iceberg on S3 as the offline store and history | 7 |
-| 0016 | ClickHouse for real-time analytics | 9 |
+| [0015](0015-iceberg-offline-store-and-history.md) | Iceberg on S3 as the offline store and history | 7 |
+| [0016](0016-clickhouse-real-time-analytics.md) | ClickHouse for real-time analytics, fed by its own Kafka consumers | 9 |
 | [0017](0017-debezium-cdc-and-the-temporal-join.md) | Debezium for CDC | 3 |
 | 0018 | OpenTelemetry to Tempo, Loki, Prometheus, Grafana | 10 |
 | 0019 | kind, Helm, Argo CD app-of-apps, KEDA, Chaos Mesh, cert-manager | 11 |
 | 0020 | Security on streams | 11 |
 | [0021](0021-partition-key-and-hot-key-salting.md) | Partition key and hot-key salting | 2 |
 | [0022](0022-allowed-lateness-and-corrections.md) | Allowed lateness and the correction policy | 4 |
-| 0023 | Event-time vs processing-time timers | 8 |
+| [0023](0023-review-queue-and-sla-timers.md) | SLA timers in processing time on recorded deadlines; first review action wins | 8 |
 | [0024](0024-scoring-in-the-decision-service.md) | Scoring location: service vs embedded in Flink | 5 |
 | [0025](0025-feature-definitions-single-source-of-truth.md) | Feature definitions as a single source of truth | 4 |
 | [0026](0026-label-delay-and-leakage-policy.md) | Label delay and leakage policy | 6 |

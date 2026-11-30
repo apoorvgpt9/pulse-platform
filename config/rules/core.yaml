@@ -56,3 +56,10 @@ procedures:                       # code: specific waiting (months), sub-limit (
   PR-CHEMO: {specific_waiting_months: 0}
   PR-MEDAS: {specific_waiting_months: 0}
 rooms: [GENERAL, SEMI_PRIVATE, PRIVATE, SUITE, ICU]   # ordered by cost; ICU is never 'over cap'
+
+sla:                              # PLAN.md §4.2: cashless 60 min, discharge 180 min from the request (synthetic)
+  deadline_minutes: {INITIAL: 60, ENHANCEMENT: 60, DISCHARGE: 180}
+  escalate_before_deadline_minutes: 20    # 40 minutes into a 60-minute SLA
+  act_before_deadline_minutes: 5          # 55 minutes into a 60-minute SLA
+  auto_approve_max_score: 0.5             # at the act point: auto-approve (flagged) only cases pended for amounts,
+                                          # never a high-risk score; those go to a supervisor (ADR 0028)

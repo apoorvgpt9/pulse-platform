@@ -23,6 +23,10 @@ flink:
   rest: http://localhost:8090
 mlflow:
   tracking_uri: http://localhost:5000
+clickhouse:
+  url: http://127.0.0.1:8123
+  user: pulse
+  password: pulse-local
 tokeniser:
   member_key: pulse-local-member-key-not-a-secret
   contact_key: pulse-local-contact-key-not-a-secret

@@ -7,7 +7,11 @@ jobmanager:
     port: 6123
   memory:
     process:
-      size: 1024m
+      size: 1280m
+    # every job submission loads the job jar's classes in the JobManager; the Iceberg jar alone is ~137 MB, and
+    # a session that submits many jobs (tests, demos) exhausted the 256 MB default (OutOfMemoryError: Metaspace)
+    jvm-metaspace:
+      size: 512m
   execution:
     failover-strategy: region
 taskmanager:
@@ -19,6 +23,10 @@ taskmanager:
       size: 3072m
     managed:
       fraction: 0.35
+    # many job submissions per TaskManager lifetime (tests, demos; the Iceberg jar is ~137 MB) exhausted the
+    # 256 MB default: OutOfMemoryError: Metaspace, fatal exit 239 (Phase 7)
+    jvm-metaspace:
+      size: 512m
 parallelism:
   default: 2
 rest:

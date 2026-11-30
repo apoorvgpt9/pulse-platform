@@ -124,3 +124,34 @@ def write_report(cand: Candidate, version: str | None, label: str) -> Path:
                                "rows_validation": cand.card["training_data"]["rows_validation"],
                                "features": cand.card["features"]}, indent=2, default=str) + "\n")  # fmt: skip
     return out
+
+
+def train_on_vectors(vectors: dict[str, dict[str, Any]], labels: dict[str, Any], times: dict[str, int],
+                     attrs: dict[str, dict[str, str]], cfg: dict[str, Any] | None = None, *,
+                     note: str = "") -> Candidate:  # fmt: skip
+    """A candidate trained on given point-in-time vectors (e.g. read back from the offline store) with labels
+    from the label policy; same fit, evaluation and gate as ``train_candidate``."""
+    c = dict(cfg or bootstrap.model_config())
+    feats = list(c["features"])
+    ids = sorted((rid for rid in vectors if labels.get(rid) is not None and labels[rid].value is not None),
+                 key=lambda r: (times[r], r))  # fmt: skip
+    x = np.array([[np.nan if vectors[r].get(f) is None else float(vectors[r][f]) for f in feats] for r in ids],
+                 dtype=np.float64)  # fmt: skip
+    y = np.array([labels[r].value for r in ids], dtype=np.int32)
+    reasons: dict[str, int] = {}
+    for lab in labels.values():
+        reasons[lab.reason] = reasons.get(lab.reason, 0) + 1
+    frame = train.Frame(ids, x, y, np.array([times[r] for r in ids]),
+                        {a: [attrs[r][a] for r in ids] for a in ("member_age_band", "member_gender", "hospital_city")},
+                        feats, reasons)  # fmt: skip
+    tr, va = train.split(frame, float(c["training"]["validation_fraction"]))
+    text = train.fit(frame, tr, c)
+    sha = train.sha256_text(text)
+    scores = train.predict(text, frame.x[va])
+    metrics = train.evaluate(scores, frame.y[va], {a: [v[i] for i in va] for a, v in frame.attrs.items()}, c)
+    passed, why = train.gate(metrics, c)
+    reference = train.reference_distribution(frame, tr, train.predict(text, frame.x[tr]))
+    card = train.model_card(name=str(c["governed_name"]), sha256=sha, frame=frame, train_idx=tr, val_idx=va,
+                            metrics=metrics, passed=passed, reasons=why, dataset=Path("offline-store"), cfg=c,
+                            note=note)  # fmt: skip
+    return Candidate(str(c["governed_name"]), text, sha, metrics, passed, why, card, reference, c["params"])

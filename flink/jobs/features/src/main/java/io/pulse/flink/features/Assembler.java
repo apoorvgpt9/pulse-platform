@@ -120,6 +120,8 @@ public class Assembler extends KeyedProcessFunction<String, Part, Enriched> {
     }
     e.lateVisibilityExceptions = late;
     e.traceId = r.traceId;
+    e.partition = r.partition;
+    e.offset = r.offset;
     return e;
   }
 }

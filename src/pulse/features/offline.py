@@ -190,17 +190,40 @@ class Reference:
 
 
 def _reach(fs: FeatureSet, ent: str) -> int | None:
-    """How far back, in visibility order, an entity's windows can reach (None: everything).
+    """How far back, in *event time*, an entity's windows can reach (None: unbounded, everything visible).
 
-    An input with event time >= t - w was ingested no earlier than t - w - 5 min (the clock skew bound), so
-    inputs visible before t - w - 10 min cannot be in any window ending at t. Pure speed-up: same results."""
+    Only a speed-up: an input with event time before t - w is in no window ending at t, whenever it was
+    ingested. (Phase 7 lesson: an earlier version pruned in *visibility* order, assuming ingest >= event time
+    - 5 min. That holds live, but not in a compressed replay whose simulated dates run past the wall clock,
+    where records are ingested before their event time; it pruned real inputs and reported false skew.)"""
     defs = [f for f in fs.features if f.entity == ent]
     if any(f.window_ms == 0 or f.agg == "open_stays" for f in defs):
         return None
-    return max(f.window_ms for f in defs) + 600_000
+    return max(f.window_ms for f in defs)
+
+
+class _EventTimeIndex:
+    """Per (entity, key): the visible inputs so far, kept sorted by event time (requests come in visibility
+    order, so the visible prefix of each group only grows)."""
+
+    def __init__(self) -> None:
+        self.inserted: dict[tuple[str, str], int] = defaultdict(int)
+        self.by_time: dict[tuple[str, str], tuple[list[tuple[int, int]], list[Rec]]] = {}
+
+    def since(self, gid: tuple[str, str], group: list[Rec], cut: int, t_min: int) -> list[Rec]:
+        tk, recs = self.by_time.setdefault(gid, ([], []))
+        for i in range(self.inserted[gid], cut):
+            pos = bisect.bisect_left(tk, (group[i].event_time, i))
+            tk.insert(pos, (group[i].event_time, i))
+            recs.insert(pos, group[i])
+        self.inserted[gid] = max(self.inserted[gid], cut)
+        return recs[bisect.bisect_left(tk, (t_min, -1)) :]
 
 
 def compute(fs: FeatureSet, validated: list[Rec], stays: list[Rec], decisions: list[Rec]) -> Reference:
+    """Every request's vector. Requests are evaluated in visibility order; per entity key, the inputs visible so
+    far are kept sorted by event time, so a window is a slice (the result does not depend on the order of the
+    inputs inside it: every aggregation is a count, an integer sum, a set or a sorted list)."""
     requests = dedupe_requests(validated)
     groups: dict[str, dict[str, list[Rec]]] = {}
     for ent in entities(fs):
@@ -216,20 +239,19 @@ def compute(fs: FeatureSet, validated: list[Rec], stays: list[Rec], decisions: l
         groups[ent] = g
     keys = {ent: {k: [x.vis_key() for x in lst] for k, lst in g.items()} for ent, g in groups.items()}
     reach = {ent: _reach(fs, ent) for ent in entities(fs)}
+    window = _EventTimeIndex()
     vectors: dict[str, dict[str, float | None]] = {}
     sketches: dict[str, dict[str, list[int]]] = {}
-    for q in requests:
+    for q in sorted(requests, key=lambda r: (r.ingest, r.rank, r.partition, r.offset)):
         by_name: dict[str, float | None] = {}
         approx: dict[str, list[int]] = {}
         for ent in entities(fs):
             k = entity_key(ent, q)
             group = groups[ent].get(k, []) if k is not None else []
             gk = keys[ent].get(k, []) if k is not None else []
-            # visible inputs: a prefix of the group sorted by visibility key
-            cut = bisect.bisect_left(gk, (q.ingest, q.rank, q.partition, q.offset))
+            cut = bisect.bisect_left(gk, (q.ingest, q.rank, q.partition, q.offset))  # visible: a prefix
             r = reach[ent]
-            lo = 0 if r is None else bisect.bisect_left(gk, (q.event_time - r,))
-            visible = group[lo:cut]
+            visible = group[:cut] if r is None or k is None else window.since((ent, k), group, cut, q.event_time - r)
             for f in fs.features:
                 if f.entity != ent:
                     continue

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -20,12 +21,15 @@ from pulse.replay.files import load_policy_seed, replay
 ROOT = Path(__file__).resolve().parents[3]
 PIPELINE_TOPICS = ["preauth.requested", "provider.status", "policy.changes", "stay.events", "decisions",
                    "preauth.validated", "policy.corrections", "preauth.enriched", "features.updates",
-                   "preauth.requested.dlq", "stay.events.dlq", "preauth.enriched.dlq"]  # fmt: skip
+                   "preauth.requested.dlq", "stay.events.dlq", "preauth.enriched.dlq", "reviewer.actions",
+                   "sla.actions"]  # fmt: skip
 
 
-def run_until_enriched(data: Path, *, speed: float = 1200.0, window_job: bool = False, cancel: bool = True,
+def run_until_enriched(data: Path, *, speed: float | None = 1200.0, window_job: bool = False, cancel: bool = True,
                        streams: tuple[str, ...] = ("preauth.requested", "provider.status", "policy.changes",
-                                                   "stay.events")) -> dict[str, Any]:  # fmt: skip
+                                                   "stay.events"),
+                       before_replay: Callable[[str], None] | None = None) -> dict[str, Any]:  # fmt: skip
+    """``before_replay(run_id)`` runs once the jobs are up (e.g. start the decision service alongside)."""
     cfg = profile()
     topics.apply(cfg["kafka"]["bootstrap"], replication=1)
     flink = harness.Flink()
@@ -58,6 +62,8 @@ def run_until_enriched(data: Path, *, speed: float = 1200.0, window_job: bool = 
         if time.monotonic() - t0 > 900:
             raise TimeoutError("Flink did not absorb the policy snapshot")
         time.sleep(2)
+    if before_replay is not None:
+        before_replay(rid)
     t1 = time.monotonic()
     stats = replay(data, speed=speed, streams=streams)
     harness.wait_quiet(["preauth.validated", "preauth.enriched"], idle_s=15)

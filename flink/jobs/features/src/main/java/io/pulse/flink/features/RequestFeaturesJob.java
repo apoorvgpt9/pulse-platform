@@ -81,34 +81,7 @@ public final class RequestFeaturesJob {
         .sinkTo(Kafka.dlqSink(s, "preauth.enriched.dlq"))
         .uid("rf-dlq-decisions");
 
-    DataStream<In> requests =
-        validated
-            .keyBy(e -> e.requestId)
-            .process(new Routing.Dedupe(Duration.ofDays(7)))
-            .uid("rf-dedupe")
-            .name("dedupe requests");
-
-    List<DataStream<Part>> parts = new ArrayList<>();
-    parts.add(requests.map(Part::request).uid("rf-request-part").name("request part"));
-    for (String entity : Assembler.entities(fs)) {
-      DataStream<In> in =
-          requests.flatMap(new Routing.ToEntity(fs, entity)).uid("rf-route-req-" + entity);
-      in =
-          in.union(
-              stays.flatMap(new Routing.ToEntity(fs, entity)).uid("rf-route-stay-" + entity),
-              decisions.flatMap(new Routing.ToEntity(fs, entity)).uid("rf-route-dec-" + entity));
-      parts.add(
-          in.keyBy(e -> e.key)
-              .process(new EntityFunction(fs, entity))
-              .uid("rf-entity-" + entity)
-              .name("features: " + entity));
-    }
-    DataStream<Part> all = parts.get(0);
-    for (int i = 1; i < parts.size(); i++) {
-      all = all.union(parts.get(i));
-    }
-    SingleOutputStreamOperator<Enriched> enriched =
-        all.keyBy(p -> p.requestId).process(new Assembler(fs)).uid("rf-assemble").name("assemble");
+    SingleOutputStreamOperator<Enriched> enriched = features(validated, stays, decisions, fs);
 
     enriched
         .sinkTo(
@@ -125,5 +98,62 @@ public final class RequestFeaturesJob {
           .sinkTo(new ValkeySink<>(valkey, new ValkeySink.VectorWriter(), 200))
           .uid("rf-sink-valkey");
     }
+  }
+
+  /**
+   * The feature pipeline itself, independent of where its inputs come from: Kafka (live, this job)
+   * or the Iceberg history (the Kappa-style backfill, FeatureBackfillJob). Same classes, same
+   * operator UIDs, same results (B4).
+   */
+  public static SingleOutputStreamOperator<Enriched> features(
+      DataStream<In> validated, DataStream<In> stays, DataStream<In> decisions, FeatureSet fs) {
+    return features(validated, stays, decisions, fs, false);
+  }
+
+  /**
+   * The feature pipeline, live or backfill.
+   *
+   * @param backfill inputs come from the Iceberg history in no particular order: duplicates are
+   *     resolved inside the pipeline (lowest partition/offset wins) instead of first-come upstream
+   */
+  public static SingleOutputStreamOperator<Enriched> features(
+      DataStream<In> validated,
+      DataStream<In> stays,
+      DataStream<In> decisions,
+      FeatureSet fs,
+      boolean backfill) {
+    DataStream<In> requests =
+        backfill
+            ? validated
+            : validated
+                .keyBy(e -> e.requestId)
+                .process(new Routing.Dedupe(Duration.ofDays(7)))
+                .uid("rf-dedupe")
+                .name("dedupe requests");
+
+    List<DataStream<Part>> parts = new ArrayList<>();
+    parts.add(requests.map(Part::request).uid("rf-request-part").name("request part"));
+    for (String entity : Assembler.entities(fs)) {
+      DataStream<In> in =
+          requests.flatMap(new Routing.ToEntity(fs, entity)).uid("rf-route-req-" + entity);
+      in =
+          in.union(
+              stays.flatMap(new Routing.ToEntity(fs, entity)).uid("rf-route-stay-" + entity),
+              decisions.flatMap(new Routing.ToEntity(fs, entity)).uid("rf-route-dec-" + entity));
+      parts.add(
+          in.keyBy(e -> e.key)
+              .process(new EntityFunction(fs, entity, backfill))
+              .uid("rf-entity-" + entity)
+              .name("features: " + entity));
+    }
+    DataStream<Part> all = parts.get(0);
+    for (int i = 1; i < parts.size(); i++) {
+      all = all.union(parts.get(i));
+    }
+    // one vector per request copy (live: one copy per request after the de-duplication above)
+    return all.keyBy(p -> p.requestId + "|" + p.copy)
+        .process(new Assembler(fs))
+        .uid("rf-assemble")
+        .name("assemble");
   }
 }

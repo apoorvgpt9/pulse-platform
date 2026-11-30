@@ -31,6 +31,15 @@ class RuleSet:
     diagnoses: dict[str, dict[str, bool]]
     procedures: dict[str, dict[str, int]]
     rooms: tuple[str, ...]
+    # SLA timers (Phase 8, ADR 0023)
+    sla_deadline_minutes: dict[str, int] = field(default_factory=lambda: {"INITIAL": 60})
+    sla_escalate_before_minutes: int = 20
+    sla_act_before_minutes: int = 5
+    auto_approve_max_score: float = 0.5
+
+    def sla_deadline_ms(self, request_type: str, ingest_ms: int) -> int:
+        minutes = self.sla_deadline_minutes.get(request_type, self.sla_deadline_minutes["INITIAL"])
+        return ingest_ms + minutes * 60_000
 
     @property
     def id(self) -> str:
@@ -52,6 +61,10 @@ def load(path: Path | None = None) -> RuleSet:
         diagnoses={str(k): {kk: bool(vv) for kk, vv in (v or {}).items()} for k, v in raw["diagnoses"].items()},
         procedures={str(k): {kk: int(vv) for kk, vv in (v or {}).items()} for k, v in raw["procedures"].items()},
         rooms=tuple(raw["rooms"]),
+        sla_deadline_minutes={str(k): int(v) for k, v in raw["sla"]["deadline_minutes"].items()},
+        sla_escalate_before_minutes=int(raw["sla"]["escalate_before_deadline_minutes"]),
+        sla_act_before_minutes=int(raw["sla"]["act_before_deadline_minutes"]),
+        auto_approve_max_score=float(raw["sla"]["auto_approve_max_score"]),
     )
 
 

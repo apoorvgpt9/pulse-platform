@@ -32,7 +32,7 @@ users:
   review-api:
     write: [reviewer.actions]
   clickhouse:
-    read: [decisions, stay.events, preauth.requested]
+    read: [decisions, stay.events, preauth.requested, preauth.validated, preauth.enriched]   # pulse.hops (ADR 0016)
     groups: [clickhouse-decisions, clickhouse-stay, clickhouse-preauth]
   schema-registry:      # Apicurio KafkaSQL storage topic
     read: [_apicurio_registry]

@@ -41,8 +41,8 @@ AS OF was killed for running out of memory when two JVMs ran at once on 15 GB. T
 | Process | Request (expected RSS) | Limit (configured cap) | How the cap is enforced |
 |---|---|---|---|
 | Kafka (broker + controller) | 1.0 GiB | heap 768 MiB, ~1.2 GiB RSS | `KAFKA_HEAP_OPTS` |
-| Flink JobManager | 0.6 GiB | 1,024 MiB | `jobmanager.memory.process.size` |
-| Flink TaskManager | 2.0 GiB | 3,072 MiB | `taskmanager.memory.process.size` |
+| Flink JobManager | 0.6 GiB | 1,280 MiB (raised from 1,024 in Phase 7: Metaspace 512 MiB after an OutOfMemoryError: Metaspace from repeated submissions of the 137 MB Iceberg jar) | `jobmanager.memory.process.size`, `jvm-metaspace.size` |
+| Flink TaskManager | 2.0 GiB | 3,072 MiB (Metaspace raised to 512 MiB inside it in Phase 7, after a fatal OutOfMemoryError: Metaspace from many job submissions per TaskManager lifetime) | `taskmanager.memory.process.size`, `jvm-metaspace.size` |
 | Kafka Connect + Debezium | 0.5 GiB | heap 512 MiB | `KAFKA_HEAP_OPTS` |
 | Apicurio Registry | 0.3 GiB | heap 384 MiB | `-Xmx384m` |
 | Lakekeeper | 0.1 GiB | 256 MiB | (small by design) |
