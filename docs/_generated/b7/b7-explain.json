@@ -1,0 +1,25 @@
+{
+  "failures": {},
+  "final_by": {
+    "REVIEWER": 1,
+    "RULES": 4,
+    "RULES_AND_MODEL": 18,
+    "SLA_TIMER": 4,
+    "none": 3
+  },
+  "from_yesterday": 2249,
+  "hop_ms_median": {
+    "Kafka transaction commit": 16,
+    "request features (Flink)": 16,
+    "rules + model (decision service)": 60,
+    "temporal policy join (Flink)": 11
+  },
+  "pended_in_sample": 8,
+  "pended_still_open": 3,
+  "pended_with_actions": 5,
+  "reproduced_bit_identical": 26,
+  "result": "PASS",
+  "run_seconds": 223.4,
+  "sampled": 30,
+  "with_model": 26
+}

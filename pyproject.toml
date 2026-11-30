@@ -127,4 +127,5 @@ markers = [
   "kind: needs the Tier B kind cluster (make cluster-up)",
   "acceptance: an acceptance demo (B1-B7)",
   "slow: takes more than ~30 s",
+  "load: a load test (needs the machine to itself; rule 16)",
 ]

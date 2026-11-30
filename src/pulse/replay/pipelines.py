@@ -28,8 +28,13 @@ PIPELINE_TOPICS = ["preauth.requested", "provider.status", "policy.changes", "st
 def run_until_enriched(data: Path, *, speed: float | None = 1200.0, window_job: bool = False, cancel: bool = True,
                        streams: tuple[str, ...] = ("preauth.requested", "provider.status", "policy.changes",
                                                    "stay.events"),
-                       before_replay: Callable[[str], None] | None = None) -> dict[str, Any]:  # fmt: skip
-    """``before_replay(run_id)`` runs once the jobs are up (e.g. start the decision service alongside)."""
+                       before_replay: Callable[[str], None] | None = None,
+                       job_args: tuple[str, ...] = (),
+                       produce: Callable[[], dict[str, Any]] | None = None) -> dict[str, Any]:  # fmt: skip
+    """``before_replay(run_id)`` runs once the jobs are up (e.g. start the decision service alongside);
+    ``job_args`` are appended to every Flink job's arguments (e.g. ``--otlp-endpoint``); ``produce`` replaces the
+    file replay with another source of traffic (a live generator window, `pulse.replay.live`). ``data`` must then
+    hold the policy seed of that traffic's world."""
     cfg = profile()
     topics.apply(cfg["kafka"]["bootstrap"], replication=1)
     flink = harness.Flink()
@@ -45,7 +50,7 @@ def run_until_enriched(data: Path, *, speed: float | None = 1200.0, window_job: 
         if time.monotonic() - t0 > 600:
             raise TimeoutError("Debezium snapshot did not complete")
         time.sleep(2)
-    common = ["--start-from", "earliest", "--checkpoint-ms", "5000", "--parallelism", "2"]
+    common = ["--start-from", "earliest", "--checkpoint-ms", "5000", "--parallelism", "2", *job_args]
     jobs = {
         "temporal-policy": flink.submit("temporal-policy", "io.pulse.flink.policy.TemporalPolicyJob",
                                         [*common, "--group", f"flink-temporal-{rid}", "--tx-prefix", f"tp-{rid}",
@@ -65,7 +70,7 @@ def run_until_enriched(data: Path, *, speed: float | None = 1200.0, window_job: 
     if before_replay is not None:
         before_replay(rid)
     t1 = time.monotonic()
-    stats = replay(data, speed=speed, streams=streams)
+    stats = produce() if produce is not None else replay(data, speed=speed, streams=streams)
     harness.wait_quiet(["preauth.validated", "preauth.enriched"], idle_s=15)
     out = {"rid": rid, "jobs": jobs, "replay": stats, "replay_seconds": round(time.monotonic() - t1, 1)}
     if cancel:

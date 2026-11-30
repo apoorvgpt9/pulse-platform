@@ -17,6 +17,7 @@ import structlog
 from confluent_kafka import Producer
 
 from pulse.common.kafka import producer_config
+from pulse.observability.tracing import HEADER, Tracing
 from pulse.review import store
 
 log = structlog.get_logger("pulse.review.relay")
@@ -33,8 +34,12 @@ def relay_once(conn: psycopg.Connection[object], producer: Producer, batch: int 
         if err is not None:
             errors.append(str(err))
 
-    for _action_id, member_token, record in rows:
-        producer.produce(TOPIC, key=member_token.encode(), value=record, on_delivery=ack)
+    for _action_id, member_token, record, trace_id in rows:
+        # the action joins its request's trace (the decision service's "decide.review" span hangs under it)
+        headers: list[tuple[str, str | bytes | None]] | None = (
+            [(HEADER, Tracing.root_header(trace_id).encode())] if len(trace_id) == 32 else None
+        )
+        producer.produce(TOPIC, key=member_token.encode(), value=record, headers=headers, on_delivery=ack)
     left = producer.flush(30)
     if left or errors:
         raise RuntimeError(f"reviewer.actions delivery failed ({left} unacknowledged): {errors[:3]}")

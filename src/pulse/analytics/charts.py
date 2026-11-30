@@ -50,12 +50,16 @@ def _who_decides(ch: ClickHouse) -> dict[str, Any]:
     fig, ax = style.figure(
         "Who made the final decision, by request type",
         "share of requests; Tier A run with compressed SLA timers (act 40 s after the request)",
+        height=4.6,
     )
-    style.hbars(ax, labels, [("automated (rules + model)", share["automated"]), ("reviewer", share["reviewer"]),
-                             ("SLA timer (auto-approved)", share["sla_timer"]),
-                             ("not final yet (supervisor or discharge SLA)", share["undecided"])])  # fmt: skip
+    style.stacked_hbars(ax, labels, [
+        ("automated (rules + model)", share["automated"]), ("reviewer", share["reviewer"]),
+        ("SLA timer (auto-approved)", share["sla_timer"]),
+        ("not final yet (supervisor, or discharge before its SLA)", share["undecided"]),
+    ])  # fmt: skip
+    ax.set_xlim(0, 100)
     ax.set_xlabel("% of requests")
-    style.legend(ax, "lower right")
+    style.legend_below(ax, ncol=2)
     style.save(fig, "analytics-who-decides")
     return {"by_type": rows}
 
@@ -75,7 +79,7 @@ def _scorecards(ch: ClickHouse) -> dict[str, Any]:
     style.hbars(ax, labels, [("auto-approved", [100.0 * float(r["approve"]) for r in rows]),
                              ("flagged high-risk", [100.0 * float(r["flagged"]) for r in rows])])  # fmt: skip
     ax.set_xlabel("% of the hospital's requests (request count in brackets)")
-    style.legend(ax, "lower right")
+    style.legend_below(ax, ncol=2)
     style.save(fig, "analytics-hospital-scorecard")
     return {"hospitals": rows}
 

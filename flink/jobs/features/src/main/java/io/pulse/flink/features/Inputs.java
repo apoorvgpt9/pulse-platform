@@ -5,6 +5,7 @@ import io.pulse.flink.common.DeadLetter;
 import io.pulse.flink.common.FeatureSet;
 import io.pulse.flink.common.IngestWatermarks;
 import io.pulse.flink.common.JobSettings;
+import io.pulse.flink.common.Kafka;
 import io.pulse.flink.common.RawRecord;
 import io.pulse.flink.common.RegistryClient;
 import java.time.Duration;
@@ -71,7 +72,11 @@ public final class Inputs {
 
     @Override
     public void deserialize(ConsumerRecord<byte[], byte[]> rec, Collector<In> out) {
-      out.collect(decode(rec.key(), rec.value(), rec.partition(), rec.offset(), rec.timestamp()));
+      In e = decode(rec.key(), rec.value(), rec.partition(), rec.offset(), rec.timestamp());
+      if (src == In.VALIDATED) {
+        e.traceparent = Kafka.header(rec.headers(), Kafka.TRACEPARENT);
+      }
+      out.collect(e);
     }
 
     /**

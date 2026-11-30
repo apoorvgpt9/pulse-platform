@@ -1,7 +1,9 @@
 package io.pulse.flink.features;
 
+import io.opentelemetry.api.trace.Tracer;
 import io.pulse.flink.common.FeatureSet;
 import io.pulse.flink.common.FeatureSet.Feature;
+import io.pulse.flink.common.Tracing;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,9 +30,17 @@ public class Assembler extends KeyedProcessFunction<String, Part, Enriched> {
   private final int expected;
   private transient MapState<String, Part> parts;
 
+  private final Tracing.Config tracing;
+  private transient Tracer tracer;
+
   public Assembler(FeatureSet fs) {
+    this(fs, Tracing.Config.off());
+  }
+
+  public Assembler(FeatureSet fs, Tracing.Config tracing) {
     this.fs = fs;
     this.expected = entities(fs).size() + 1;
+    this.tracing = tracing;
   }
 
   /** The keyed entities the definitions use (excluding the request itself and derived features). */
@@ -53,6 +63,12 @@ public class Assembler extends KeyedProcessFunction<String, Part, Enriched> {
             .setUpdateType(StateTtlConfig.UpdateType.OnCreateAndWrite)
             .build());
     parts = getRuntimeContext().getMapState(d);
+    tracer = Tracing.acquire(tracing);
+  }
+
+  @Override
+  public void close() {
+    Tracing.release(tracing);
   }
 
   @Override
@@ -70,7 +86,20 @@ public class Assembler extends KeyedProcessFunction<String, Part, Enriched> {
       all.put(e.getKey(), e.getValue());
     }
     parts.clear();
-    out.collect(assemble(fs, all));
+    Enriched e = assemble(fs, all);
+    In r = all.get("request").request;
+    // one span from the validated record's broker time to the vector's emission (a no-op when off)
+    e.traceparent =
+        Tracing.hop(
+            tracer,
+            "request-features",
+            r.traceparent,
+            r.ingest,
+            Map.of(
+                "pulse.request_id", e.requestId,
+                "pulse.feature_set", e.featureSet,
+                "pulse.late_visibility_exceptions", "" + e.lateVisibilityExceptions));
+    out.collect(e);
   }
 
   static Enriched assemble(FeatureSet fs, Map<String, Part> all) {

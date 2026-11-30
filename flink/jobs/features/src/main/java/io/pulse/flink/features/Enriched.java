@@ -18,6 +18,7 @@ public class Enriched {
   public List<Boolean> exact;
   public int lateVisibilityExceptions;
   public String traceId;
+  public String traceparent; // the request-features span, sent as the output's header
   public int partition; // the validated record's coordinates (which copy, for the backfill)
   public long offset;
 

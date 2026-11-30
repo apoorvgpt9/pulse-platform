@@ -66,6 +66,7 @@ public final class Decoders {
       r.eventTime = lng(g, "event_time");
       r.traceId = str(g, "trace_id");
       r.ingestTime = raw.timestamp;
+      r.traceparent = raw.traceparent;
       r.sourcePartition = raw.partition;
       r.sourceOffset = raw.offset;
       if (r.estimatedCostPaise < 0 || r.requestId == null || r.policyId == null) {

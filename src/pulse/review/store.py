@@ -224,14 +224,15 @@ def winning_action(conn: psycopg.Connection[Any], request_id: str) -> str | None
     return None if row is None else row[0]
 
 
-def unpublished_actions(conn: psycopg.Connection[Any], limit: int = 500) -> list[tuple[str, str, bytes]]:
-    """Applied reviewer actions not yet relayed: (action_id, member_token, record)."""
+def unpublished_actions(conn: psycopg.Connection[Any], limit: int = 500) -> list[tuple[str, str, bytes, str]]:
+    """Applied reviewer actions not yet relayed: (action_id, member_token, record, trace_id)."""
     rows = conn.execute(
-        """SELECT a.action_id, c.member_token, a.record FROM review_actions a JOIN review_cases c USING (request_id)
+        """SELECT a.action_id, c.member_token, a.record, c.trace_id FROM review_actions a
+           JOIN review_cases c USING (request_id)
            WHERE a.record IS NOT NULL AND a.published_at IS NULL ORDER BY a.created_at, a.action_id LIMIT %s""",
         (limit,),
     ).fetchall()
-    return [(str(r[0]), str(r[1]), bytes(r[2])) for r in rows]
+    return [(str(r[0]), str(r[1]), bytes(r[2]), str(r[3])) for r in rows]
 
 
 def mark_published(conn: psycopg.Connection[Any], action_ids: list[str]) -> None:

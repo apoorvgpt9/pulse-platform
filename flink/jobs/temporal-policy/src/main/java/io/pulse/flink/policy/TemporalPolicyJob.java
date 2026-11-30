@@ -4,6 +4,7 @@ import io.pulse.flink.common.JobSettings;
 import io.pulse.flink.common.Kafka;
 import io.pulse.flink.common.RawRecord;
 import io.pulse.flink.common.RegistryClient;
+import io.pulse.flink.common.Tracing;
 import java.time.Duration;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.connector.base.DeliveryGuarantee;
@@ -25,6 +26,11 @@ public final class TemporalPolicyJob {
     StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
     env.setParallelism(s.parallelism);
     env.enableCheckpointing(s.checkpointMs);
+    // the decision path: flush network buffers quickly instead of Flink's default 100 ms (measured
+    // in
+    // Phase 9: the join hop's median was 110 ms with the default, the features job's 17 ms with 5
+    // ms)
+    env.setBufferTimeout(s.getLong("buffer-timeout-ms", 5));
     build(env, s);
     env.execute("pulse-temporal-policy");
   }
@@ -83,7 +89,9 @@ public final class TemporalPolicyJob {
         keyedInput
             .keyBy(PolicyEvent::policyId)
             .connect(network)
-            .process(new TemporalPolicyFunction(horizon, wait))
+            .process(
+                new TemporalPolicyFunction(
+                    horizon, wait, Tracing.Config.from(s, "pulse-temporal-policy")))
             .uid("temporal-join")
             .name("temporal join (as of event time)");
 

@@ -30,10 +30,21 @@ def run(
     idle_exit: float = typer.Option(-1.0, help="exit after this many idle seconds (-1: run forever)"),
     max_batch: int = typer.Option(200, help="records per transaction"),
     model_source: str = typer.Option("auto", help="auto | mlflow | file (the bootstrap model)"),
+    metrics_port: int = typer.Option(0, help="serve Prometheus metrics on this port (0: off)"),
 ) -> None:
     """Consume preauth.enriched and produce decisions (Kafka transactions + Postgres upserts)."""
     from pulse.decision.service import DecisionService
 
+    if metrics_port:
+        from prometheus_client import start_http_server
+
+        start_http_server(metrics_port, addr="127.0.0.1")
+
+    import signal
+    import sys
+
+    # SIGTERM (process-compose, Kubernetes, tests) leaves through `finally`: consumer closed, spans flushed
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     svc = DecisionService(instance=instance, group=group, model_source=model_source)
     stats = svc.run(idle_exit_s=None if idle_exit < 0 else idle_exit, max_batch=max_batch)
     typer.echo(json.dumps(stats.__dict__))
@@ -44,9 +55,15 @@ def relay(
     endpoint: str = typer.Option("http://127.0.0.1:8095/notifications"),
     idle_exit: float = typer.Option(-1.0, help="exit after this many idle seconds (-1: run forever)"),
     crash_after: int = typer.Option(0, help="tests: exit after N deliveries without marking the last one"),
+    metrics_port: int = typer.Option(0, help="serve Prometheus metrics on this port (0: off)"),
 ) -> None:
     """Deliver pending outbox rows to the hospital endpoint (at least once, idempotency key per row)."""
     from pulse.outbox.relay import relay as run_relay
+
+    if metrics_port:
+        from prometheus_client import start_http_server
+
+        start_http_server(metrics_port, addr="127.0.0.1")
 
     out = run_relay(profile()["postgres"]["pulse_dsn"], endpoint, idle_exit_s=None if idle_exit < 0 else idle_exit,
                     crash_after=crash_after or None)  # fmt: skip

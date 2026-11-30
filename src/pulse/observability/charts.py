@@ -107,6 +107,27 @@ def legend(ax: Axes, loc: str = "lower right") -> None:
     leg.get_frame().set_facecolor(SURFACE)
 
 
+def legend_below(ax: Axes, ncol: int = 2) -> None:
+    """A legend under the plot area: it can never cover data (use when bars reach every corner)."""
+    leg = ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=ncol, frameon=False, fontsize=9)
+    for text in leg.get_texts():
+        text.set_color(INK)
+
+
+def stacked_hbars(ax: Axes, labels: Sequence[str], series: Sequence[tuple[str, Sequence[float]]]) -> None:
+    """One horizontal bar per label, split into segments (fixed slot order), 2 px surface gaps between them."""
+    left = [0.0] * len(labels)
+    for k, (name, values) in enumerate(series):
+        ax.barh(range(len(labels)), values, left=left, height=0.6, color=SERIES[k], label=name,
+                edgecolor=SURFACE, linewidth=2)  # fmt: skip
+        left = [a + b for a, b in zip(left, values, strict=True)]
+    ax.set_yticks(range(len(labels)))
+    ax.set_yticklabels(labels)
+    ax.invert_yaxis()
+    ax.grid(True, axis="x", color=GRID, linewidth=0.8)
+    ax.grid(False, axis="y")
+
+
 def save(fig: Figure, name: str, meta: dict[str, Any] | None = None) -> Path:
     CHARTS_DIR.mkdir(parents=True, exist_ok=True)
     fig.tight_layout(rect=(0, 0, 1, 0.88))

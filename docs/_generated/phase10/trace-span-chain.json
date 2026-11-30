@@ -1,0 +1,212 @@
+{
+  "result": "PASS",
+  "sampled": 12,
+  "complete_chains": 12,
+  "chain": [
+    "hospital.submit",
+    "temporal-join",
+    "request-features",
+    "decide"
+  ],
+  "median_hop_ms": {
+    "temporal-join": 139.17,
+    "request-features": 14.46,
+    "decide": 67.75
+  },
+  "traces": [
+    {
+      "trace_id": "f1a35dba18e7bf75cd87f526fa94f6c0",
+      "request_id": "R-3989fc0a046b1a70319ea21a",
+      "hop_ms": {
+        "temporal-join": 120.33,
+        "request-features": 13.77,
+        "decide": 847.28
+      },
+      "end_to_end_ms": 992.36,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "8aef1d42df62bc59b86de5fb9c4f610e",
+      "request_id": "R-c9061c195f44e0da4af05a59",
+      "hop_ms": {
+        "temporal-join": 71.38,
+        "request-features": 16.57,
+        "decide": 49.63
+      },
+      "end_to_end_ms": 143.91,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "e4a4b5155409e5351b8d080b9a8955b4",
+      "request_id": "R-693daa58d02eb8a3f933beb8",
+      "hop_ms": {
+        "temporal-join": 160.77,
+        "request-features": 14.19,
+        "decide": 58.97
+      },
+      "end_to_end_ms": 251.73,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "78ca03998a66c0f1f2ca0cd1c30645e6",
+      "request_id": "R-5aac97ff8a9d8a38055077e4",
+      "hop_ms": {
+        "temporal-join": 134.06,
+        "request-features": 57.57,
+        "decide": 77.55
+      },
+      "end_to_end_ms": 276.02,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "59b5b96183ac0c5aebb8acc63f90cc0c",
+      "request_id": "R-80ef13df491d737b6a1422b8",
+      "hop_ms": {
+        "temporal-join": 148.58,
+        "request-features": 44.01,
+        "decide": 108.06
+      },
+      "end_to_end_ms": 309.56,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "a03548940ed1398f3104580f356a5c85",
+      "request_id": "R-cc436cf9b4943fb21f8e4807",
+      "hop_ms": {
+        "temporal-join": 88.87,
+        "request-features": 13.1,
+        "decide": 120.26
+      },
+      "end_to_end_ms": 228.27,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "1cf7e31c95f8b9000de3602fd5005923",
+      "request_id": "R-03d7184f0d8e3d98b508f1aa",
+      "hop_ms": {
+        "temporal-join": 105.09,
+        "request-features": 14.99,
+        "decide": 67.75
+      },
+      "end_to_end_ms": 197.12,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "161d187d6feb0676dc1153432ad84d8f",
+      "request_id": "R-9635d79913ba9fbb6f565859",
+      "hop_ms": {
+        "temporal-join": 183.8,
+        "request-features": 13.96,
+        "decide": 61.1
+      },
+      "end_to_end_ms": 266.73,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "5be2af51752bc4692d02dece68725297",
+      "request_id": "R-b4293792ce99d0081d746c37",
+      "hop_ms": {
+        "temporal-join": 174.37,
+        "request-features": 14.46,
+        "decide": 45.64
+      },
+      "end_to_end_ms": 241.68,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "070bf857e9dd57a6092948b0a48d8707",
+      "request_id": "R-2948833d24a848bb639fe7c1",
+      "hop_ms": {
+        "temporal-join": 139.17,
+        "request-features": 22.97,
+        "decide": 4456.3
+      },
+      "end_to_end_ms": 4625.71,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "113aa162d5e00db8a4112359195748f9",
+      "request_id": "R-6966dff4b6db5c162623e4d8",
+      "hop_ms": {
+        "temporal-join": 65.76,
+        "request-features": 12.06,
+        "decide": 51.83
+      },
+      "end_to_end_ms": 134.96,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    },
+    {
+      "trace_id": "4564b33e0c6498c725b301070c006a76",
+      "request_id": "R-169fefca0dce6edb4cd58260",
+      "hop_ms": {
+        "temporal-join": 156.37,
+        "request-features": 10.44,
+        "decide": 46.91
+      },
+      "end_to_end_ms": 221.27,
+      "services": [
+        "pulse-hospital-gateway",
+        "pulse-temporal-policy",
+        "pulse-request-features",
+        "pulse-decision-service"
+      ]
+    }
+  ],
+  "failures": {},
+  "requests_decided": 2241
+}

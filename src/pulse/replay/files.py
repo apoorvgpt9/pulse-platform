@@ -21,6 +21,7 @@ from pulse.common.avro import AvroSerde, RegistryClient, load_schema
 from pulse.common.config import profile
 from pulse.common.kafka import producer_config
 from pulse.generator.policy_db import PolicyAdminWriter, apply_ddl, copy_rows, reset
+from pulse.observability.tracing import Tracing
 
 AVRO_STREAMS = ("preauth.requested", "stay.events", "provider.status", "investigation.outcomes")
 # Streams the platform itself produces; only test fixtures write files for them (e.g. stand-in decisions
@@ -49,7 +50,10 @@ def load_policy_seed(dirpath: Path, dsn: str) -> dict[str, int]:
     out = {}
     for table in ("policy_versions", "member_versions"):
         f = dirpath / f"{table}_seed.parquet"
-        out[table] = copy_rows(dsn, table, pq.read_table(f).to_pylist()) if f.exists() else 0
+        out[table] = 0
+        if f.exists():  # in batches: the dev world's seed is about 2.9 million rows
+            for b in pq.ParquetFile(f).iter_batches(batch_size=100_000):
+                out[table] += copy_rows(dsn, table, b.to_pylist())
     return out
 
 
@@ -60,6 +64,7 @@ def replay(dirpath: Path, *, speed: float | None = None, streams: tuple[str, ...
     chosen = streams or (*AVRO_STREAMS, "policy.changes")
     sers = {s: AvroSerde(reg, s, load_schema(s)) for s in chosen if s in AVRO_STREAMS + FIXTURE_STREAMS}
     producer = Producer(producer_config("pulse-replay"))
+    tracing = Tracing("pulse-hospital-gateway")  # root span per request when tracing is configured
     writer = PolicyAdminWriter(cfg["postgres"]["policy_admin_dsn"]) if "policy.changes" in chosen else None
     sent: Counter[str] = Counter()
     t_wall0 = time.monotonic()
@@ -78,9 +83,24 @@ def replay(dirpath: Path, *, speed: float | None = None, streams: tuple[str, ...
             writer.insert(str(row["table"]), r)
         else:
             value = {k: v for k, v in row.items() if k not in META}
+            tid = str(value.get("trace_id") or "")
+            headers: list[tuple[str, str | bytes | None]] | None = None
+            if len(tid) == 32:  # as the generator's live sink: W3C trace context in the header (ADR 0018)
+                headers = [
+                    ("traceparent", Tracing.root_header(tid).encode()),
+                    ("pulse-copy", str(row["_copy"]).encode()),
+                ]
+                if stream == "preauth.requested" and int(row["_copy"]) == 0:
+                    now = time.time_ns()
+                    attrs = {
+                        "pulse.request_id": str(value["request_id"]),
+                        "pulse.hospital_id": str(value["hospital_id"]),
+                    }
+                    tracing.root("hospital.submit", tid, now, now + 100_000, attrs)
             while True:
                 try:
-                    producer.produce(stream, key=str(row["_key"]).encode(), value=sers[stream].serialize(value))
+                    producer.produce(stream, key=str(row["_key"]).encode(), value=sers[stream].serialize(value),
+                                     headers=headers)  # fmt: skip
                     break
                 except BufferError:
                     producer.poll(0.01)
@@ -88,6 +108,7 @@ def replay(dirpath: Path, *, speed: float | None = None, streams: tuple[str, ...
                 producer.poll(0)
         sent[stream] += 1
     remaining = producer.flush(60)
+    tracing.shutdown()
     if writer:
         writer.close()
     return {"sent": dict(sent), "unflushed": remaining, "seconds": round(time.monotonic() - t_wall0, 1)}

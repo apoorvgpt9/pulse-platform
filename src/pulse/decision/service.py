@@ -33,6 +33,7 @@ from typing import Any
 
 import structlog
 from confluent_kafka import Consumer, KafkaException, Message, Producer, TopicPartition
+from prometheus_client import Counter, Histogram
 
 from pulse.common.avro import AvroSerde, RegistryClient, load_schema
 from pulse.common.config import profile
@@ -40,6 +41,7 @@ from pulse.common.kafka import consumer_config, producer_config
 from pulse.decision import rules as rules_mod
 from pulse.decision.model import SCORER_VERSION, ModelStore, Scorer
 from pulse.decision.store import DecisionStore
+from pulse.observability.tracing import HEADER, Tracing
 from pulse.review import store as review_store
 
 log = structlog.get_logger("pulse.decision")
@@ -48,6 +50,50 @@ REVIEWER = "reviewer.actions"
 SLA = "sla.actions"
 INPUTS = (INPUT, REVIEWER, SLA)
 OUTPUT = "decisions"
+
+
+# Prometheus metrics (Phase 10; config/slo/decision-path.yaml). Served by `pulse decide run --metrics-port`.
+REQUESTS = Counter("pulse_requests_consumed", "Requests consumed from preauth.enriched")
+DECISIONS = Counter("pulse_decisions", "Decisions made", ["decision_version", "outcome", "decided_by"])
+FINALS = Counter("pulse_final_decisions", "Final decisions, by maker and SLA breach", ["decided_by", "sla_breached"])
+LATENCY = Histogram(
+    "pulse_decision_latency_seconds",
+    "Request ingest (LogAppendTime) to decision",
+    ["decision_version"],
+    buckets=(0.05, 0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 5.0, 10.0, 60.0),
+)
+BATCH = Histogram("pulse_decision_batch_seconds", "One batch: Postgres + Kafka transactions",
+                  buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0))  # fmt: skip
+TX_FAILURES = Counter("pulse_decision_transaction_failures", "Aborted Kafka transactions (batch re-read)")
+
+
+def _observe(d: dict[str, Any]) -> None:
+    version = str(d["decision_version"])
+    DECISIONS.labels(version, str(d["outcome"]), str(d["decided_by"])).inc()
+    if d["decision_version"] == 0:
+        LATENCY.labels(version).observe(max(int(d["decided_at"]) - int(d["request_ingest_time"]), 0) / 1000.0)
+    if d["is_final"]:
+        breached = d["sla_deadline"] is not None and int(d["decided_at"]) > int(d["sla_deadline"])
+        FINALS.labels(str(d["decided_by"]), "true" if breached else "false").inc()
+
+
+@dataclass
+class Out:
+    """A decision record to produce in this batch's transaction, with its trace context."""
+
+    key: bytes
+    value: bytes
+    decision_id: str
+    traceparent: str | None
+    span: Any
+
+
+def _header(m: Message, name: str) -> str | None:
+    for item in m.headers() or []:
+        k, v = item[0], item[1]
+        if k == name and v is not None:
+            return v.decode() if isinstance(v, bytes) else str(v)
+    return None
 
 
 class CrashPlan:
@@ -110,6 +156,7 @@ class DecisionService:
         self.producer = Producer(producer_config(f"decision-service-{instance}", f"decision-service-{instance}",
                                                  **{"transaction.timeout.ms": 10_000, "linger.ms": 1}))  # fmt: skip
         self.crash = crash or CrashPlan(os.environ.get("PULSE_CRASH_AT"))
+        self.tracing = Tracing("pulse-decision-service")
         self.stats = Stats()
 
     # ------------------------------------------------------------------ the decision itself
@@ -217,27 +264,37 @@ class DecisionService:
         }  # fmt: skip
         return d, explanation, outbox
 
-    def _insert(self, d: dict[str, Any], explanation: dict[str, Any], outbox: dict[str, Any],
-                out: list[tuple[bytes, bytes, str]]) -> bool:  # fmt: skip
+    def _insert(self, d: dict[str, Any], explanation: dict[str, Any], outbox: dict[str, Any], out: list[Out], *,
+                m: Message, span_name: str = "decide") -> bool:  # fmt: skip
         value = self.out.serialize(d)
         if not self.db.insert(d, value, explanation, outbox):
             return False
-        out.append((str(d["member_token"]).encode(), value, d["decision_id"]))
+        # one span from the input's broker time to the Kafka commit of this batch (ended in process())
+        parent = _header(m, HEADER)
+        ts = m.timestamp()[1]
+        span = self.tracing.start(span_name, parent, int(ts) * 1_000_000, {
+            "pulse.request_id": str(d["request_id"]), "pulse.decision_version": int(d["decision_version"]),
+            "pulse.outcome": str(d["outcome"]), "pulse.decided_by": str(d["decided_by"]),
+            "messaging.source": str(m.topic()), "messaging.kafka.partition": int(m.partition() or 0),
+            "messaging.kafka.offset": int(m.offset() or 0)})  # fmt: skip
+        out.append(Out(str(d["member_token"]).encode(), value, d["decision_id"], self.tracing.header_of(span, parent),
+                       span))  # fmt: skip
+        _observe(d)
         self.stats.decided += 1
         self.stats.outcomes[d["outcome"]] = self.stats.outcomes.get(d["outcome"], 0) + 1
         return True
 
-    def _request(self, m: Message, out: list[tuple[bytes, bytes, str]]) -> None:
+    def _request(self, m: Message, out: list[Out]) -> None:
         rec = self.enriched.deserialize(m.value() or b"")
         if self.db.has_decision(str(rec["request_id"])):
             self.stats.duplicates_skipped += 1  # an upstream duplicate at another offset
             return
         d, explanation, outbox, case = self.decide(rec, m)
-        if self._insert(d, explanation, outbox, out) and case is not None:
+        if self._insert(d, explanation, outbox, out, m=m) and case is not None:
             review_store.open_case(self.db.conn, d, **case)
             self.stats.cases_opened += 1
 
-    def _reviewer_action(self, m: Message, out: list[tuple[bytes, bytes, str]]) -> None:
+    def _reviewer_action(self, m: Message, out: list[Out]) -> None:
         a = self.reviewer.deserialize(m.value() or b"")
         rid = str(a["request_id"])
         if a["action"] not in review_store.FINAL_ACTIONS:  # ESCALATE: the API already moved the case
@@ -262,10 +319,10 @@ class DecisionService:
             resolution={"action_id": a["action_id"], "reviewer_id": a["reviewer_id"],
                         "expected_version": a["expected_version"], "acted_at": a["event_time"]},
         )  # fmt: skip
-        if self._insert(d, explanation, outbox, out):
+        if self._insert(d, explanation, outbox, out, m=m, span_name="decide.review"):
             self.stats.final_by_reviewer += 1
 
-    def _sla_action(self, m: Message, out: list[tuple[bytes, bytes, str]]) -> None:
+    def _sla_action(self, m: Message, out: list[Out]) -> None:
         a = self.sla.deserialize(m.value() or b"")
         rid = str(a["request_id"])
         res = review_store.apply_sla_action(self.db.conn, a, int(time.time() * 1000))
@@ -285,7 +342,7 @@ class DecisionService:
             resolution={"action_id": a["action_id"], "kind": a["kind"], "deadline": a["deadline"],
                         "fired_at": a["fired_at"]},
         )  # fmt: skip
-        if self._insert(d, explanation, outbox, out):
+        if self._insert(d, explanation, outbox, out, m=m, span_name="decide.sla"):
             self.stats.final_by_sla += 1
 
     def _pending(self, request_id: str) -> dict[str, Any] | None:
@@ -298,7 +355,7 @@ class DecisionService:
         if not good:
             return
         self.producer.begin_transaction()
-        out: list[tuple[bytes, bytes, str]] = []  # (key, value, decision id)
+        out: list[Out] = []
         with self.db.transaction():
             for m in good:
                 stored = self.db.by_input(str(m.topic()), int(m.partition() or 0), int(m.offset() or 0))
@@ -306,19 +363,21 @@ class DecisionService:
                     if stored.published:
                         self.stats.replay_skipped += 1  # a deliberate replay: already in the decisions topic
                     else:
-                        out.append((m.key() or b"", stored.record, stored.decision_id))
+                        out.append(Out(m.key() or b"", stored.record, stored.decision_id, _header(m, HEADER), None))
                         self.stats.reemitted += 1
                     continue
                 topic = m.topic()
                 if topic == INPUT:
+                    REQUESTS.inc()
                     self._request(m, out)
                 elif topic == REVIEWER:
                     self._reviewer_action(m, out)
                 elif topic == SLA:
                     self._sla_action(m, out)
         self.crash.hit("after_pg_commit")
-        for key, value, _id in out:
-            self.producer.produce(OUTPUT, key=key, value=value)
+        for o in out:
+            self.producer.produce(OUTPUT, key=o.key, value=o.value,
+                                  headers=[(HEADER, o.traceparent.encode())] if o.traceparent else None)  # fmt: skip
         self.crash.hit("after_produce")
         last: dict[tuple[str, int], int] = {}
         for m in good:
@@ -327,8 +386,11 @@ class DecisionService:
         offsets = [TopicPartition(t, p, o + 1) for (t, p), o in last.items()]
         self.producer.send_offsets_to_transaction(offsets, self.consumer.consumer_group_metadata())
         self.producer.commit_transaction()
+        for o in out:  # the decision is visible to read_committed consumers now
+            if o.span is not None:
+                o.span.end()
         self.crash.hit("after_kafka_commit")
-        self.db.mark_published([i for _k, _v, i in out])
+        self.db.mark_published([o.decision_id for o in out])
         self.stats.batches += 1
 
     def reconcile(self) -> int:
@@ -371,15 +433,18 @@ class DecisionService:
                     continue
                 idle_since = time.monotonic()
                 try:
-                    self.process(msgs)
+                    with BATCH.time():
+                        self.process(msgs)
                 except KafkaException as e:
                     # abortable transaction errors: abort and re-read from the last committed offsets
+                    TX_FAILURES.inc()
                     log.warning("transaction failed; aborting and rewinding", error=str(e))
                     self.producer.abort_transaction()
                     self._rewind()
         finally:
             self.consumer.close()
             self.db.close()
+            self.tracing.shutdown()  # flush the last spans
 
     def _rewind(self) -> None:
         assigned = self.consumer.assignment()

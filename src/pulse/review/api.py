@@ -23,16 +23,19 @@ from typing import Any, Literal
 import psycopg
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
+from prometheus_client import Counter, make_asgi_app
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
 
 from pulse.common.avro import AvroSerde, RegistryClient, load_schema
 from pulse.common.config import profile
+from pulse.explain.api import router as explain_router
 from pulse.review import relay as relay_mod
 from pulse.review import store
 
 PAGE = Path(__file__).with_name("page.html")
+ACTIONS = Counter("pulse_review_actions", "Reviewer actions through the API, by result", ["action", "result"])
 
 
 class ActionIn(BaseModel):
@@ -73,6 +76,7 @@ def create_app(dsn: str | None = None, *, relay: bool = True, pool_size: int = 8
             pool.close()
 
     app = FastAPI(title="PULSE review queue (synthetic data)", lifespan=lifespan)
+    app.mount("/metrics", make_asgi_app())  # Prometheus (Phase 10)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -114,6 +118,8 @@ def create_app(dsn: str | None = None, *, relay: bool = True, pool_size: int = 8
                 )  # fmt: skip
         except psycopg.Error as e:
             raise HTTPException(status_code=503, detail=f"store unavailable: {type(e).__name__}") from e
+        result = "applied" if isinstance(res, store.Applied) else type(res).__name__.lower()
+        ACTIONS.labels(body.action, result).inc()
         if isinstance(res, store.NotFound):
             raise HTTPException(status_code=404, detail="no such case")
         if isinstance(res, store.Conflict):
@@ -125,15 +131,7 @@ def create_app(dsn: str | None = None, *, relay: bool = True, pool_size: int = 8
         return JSONResponse(status_code=200, content={"action_id": res.action_id, "version": res.version,
                                                       "status": res.status, "replayed": res.replayed})  # fmt: skip
 
-    @app.get("/api/explain/{request_id}")
-    def explain(request_id: str, hops: bool = True) -> dict[str, Any]:
-        """B7: the full explanation of a decision (``pulse explain`` prints the same record)."""
-        from pulse.explain.explain import explain as build  # noqa: PLC0415 (loads the model store lazily)
-
-        out = build(request_id, dsn=conn_str, with_hops=hops)
-        if out is None:
-            raise HTTPException(status_code=404, detail="no decision for this request")
-        return out
+    app.include_router(explain_router(conn_str))
 
     @app.get("/", response_class=HTMLResponse)
     def page() -> str:

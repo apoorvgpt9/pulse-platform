@@ -163,7 +163,7 @@ processes:
 
   decision-service:
     disabled: true   # needs a champion model: `pulse ml bootstrap`
-    command: .venv/bin/pulse decide run --instance local-0
+    command: .venv/bin/pulse decide run --instance local-0 --metrics-port 9464
     environment:
       - MLFLOW_DISABLE_AGENT_HINT=1
     depends_on:
@@ -177,7 +177,7 @@ processes:
 
   outbox-relay:
     disabled: true
-    command: .venv/bin/pulse outbox relay --endpoint http://127.0.0.1:8095/notifications
+    command: .venv/bin/pulse outbox relay --endpoint http://127.0.0.1:8095/notifications --metrics-port 9465
     depends_on:
       postgres:
         condition: process_healthy
@@ -203,6 +203,52 @@ processes:
     shutdown:
       signal: 15
       timeout_seconds: 30
+
+  # ---------------------------------------------------------------- Phase 10 observability (optional at Tier A)
+  tempo:
+    disabled: true   # traces: OTLP/HTTP on 4318, API on 3200
+    command: tools/local/tempo.sh
+    readiness_probe:
+      http_get: {host: 127.0.0.1, port: 3200, path: /ready}
+      initial_delay_seconds: 3
+      period_seconds: 2
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+
+  prometheus:
+    disabled: true   # metrics + SLO burn-rate rules (tools/gen_slo_rules.py)
+    command: tools/local/prometheus.sh
+    readiness_probe:
+      http_get: {host: 127.0.0.1, port: 9090, path: /-/ready}
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+
+  grafana:
+    disabled: true   # http://127.0.0.1:3000 (dashboards in infra/local/grafana/dashboards)
+    command: tools/local/grafana.sh
+    depends_on:
+      prometheus:
+        condition: process_healthy
+    readiness_probe:
+      http_get: {host: 127.0.0.1, port: 3000, path: /api/health}
+      initial_delay_seconds: 3
+      period_seconds: 2
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+
+  lag-exporter:
+    disabled: true
+    command: .venv/bin/pulse observe lag --port 9466
+    depends_on:
+      kafka:
+        condition: process_healthy
+    availability:
+      restart: on_failure
 
   # ---------------------------------------------------------------- Phase 8 (started by demos/tests)
   review-api:

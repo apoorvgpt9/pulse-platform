@@ -132,6 +132,14 @@ public final class SlaTimerJob {
       return Kafka.utf8(a.memberToken);
     }
 
+    /** The action joins its request's trace: the root span's id is the trace id's first half. */
+    @Override
+    public String traceparent(SlaAction a) {
+      return a.traceId != null && a.traceId.length() == 32
+          ? "00-" + a.traceId + "-" + a.traceId.substring(0, 16) + "-01"
+          : null;
+    }
+
     @Override
     public byte[] value(SlaAction a) {
       GenericRecord g = new GenericData.Record(codec.schema());

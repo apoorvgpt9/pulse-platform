@@ -21,6 +21,7 @@ public class PreauthRequest {
   public String contactAddressToken;
   public long eventTime;
   public String traceId;
+  public String traceparent; // W3C trace context from the request's Kafka header (Phase 10)
 
   /** Kafka LogAppendTime of the request: the transaction-time clock (ADR 0029). */
   public long ingestTime;

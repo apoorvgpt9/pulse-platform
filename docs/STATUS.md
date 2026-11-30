@@ -5,7 +5,7 @@
 **Tiers:** A = native processes (process-compose) · B = kind multi-node · C = two regions / cloud.
 **Classes:** **Verified (A/B/C)** = ran and its tests passed at that tier · **Validated only** = written and statically checked, not executed · **Designed only** = a document or config, no running code.
 
-_Last updated: Phase 8 (2026-11-30)._
+_Last updated: Phase 10 (2026-11-30)._
 
 | Component | Class | Evidence |
 |---|---|---|
@@ -40,16 +40,19 @@ _Last updated: Phase 8 (2026-11-30)._
 | Shadow challenger on live traffic | Verified (A) | 2,024 scored decisions carry both scores; agreement 99.85 % at the PEND threshold |
 | Drift (PSI per feature and score) and delayed-label performance tracking | Verified (A) | computed on a 1-day Tier A run and simulated as-of dates (`shadow-drift-delayed-labels.json`) |
 | Iceberg history: Flink sink of every topic into `raw.events`, exactly once | Verified (A) | B4 30 days: 5 topics, every committed Kafka record once with its coordinates (62,563 / 102,508 / 61,051 / 61,051 / 61,051 rows) |
-| Kappa backfill: the live feature code over Iceberg into a new feature table | Verified (A) | B4: 61,051 backfilled vectors = logged vectors, 0 differences |
-| Offline point-in-time reference over the lake = logged vectors (S4) | Verified (A) | B4 run of 2026-11-30 09:45: zero skew after fixing the reference's pruning (see Shortcuts); full re-run pending, then `docs/_generated/b4/` |
-| Re-scoring from logged vectors (S7) at 30 days | Verified (A) | B4: 54,686 / 54,686 bit-identical |
-| Training on the Iceberg offline store + shadow comparison | Verified (A) | B4: challenger gate PASS (ROC AUC 0.829), agreement with the champion 99.87 % at the PEND threshold |
-| Iceberg maintenance (compaction, snapshot expiry) | Validated only | `IcebergMaintenance` compiled; run against the lake after the B4 re-run |
+| Kappa backfill: the live feature code over Iceberg into a new feature table | Verified (A) | B4: 61,051 backfilled vectors = logged vectors, 0 differences (212 s for 30 days) |
+| Offline point-in-time reference over the lake = logged vectors (S4) | Verified (A) | **B4 PASS** (2026-11-30 10:47, `docs/_generated/b4/b4-online-offline.json`): 61,051 vectors, 21 exact features 0 skew, sketch and derived within tolerance, 0 late visibility exceptions |
+| Re-scoring from logged vectors (S7) at 30 days | Verified (A) | B4: 54,687 / 54,687 bit-identical |
+| Training on the Iceberg offline store + shadow comparison | Verified (A) | B4: challenger gate PASS (ROC AUC 0.835), agreement with the champion 99.86 % at the PEND threshold |
+| Iceberg maintenance (compaction, snapshot expiry) | Verified (A) | `tests/integration/test_iceberg_maintenance.py` on the B4 lake: 24 data files compacted to 8, 3 snapshots expired to 1, 348,224 rows intact |
 | Feast over the PULSE feature definitions | Designed only | ADR 0012; spike 5 proved Feast with Valkey; the thin registry is used instead (cut candidate 4) |
 | SLA timers (Flink, processing time on recorded deadlines) | Verified (A) | `SlaFunctionTest` 7/7 (fake clock); `tests/integration/test_review_sla.py`: 109 auto-approved, 5 to supervisor, 0 early, 25/25 lost to reviewers |
 | Review API + page, first action wins (optimistic version), reviewer.actions relay | Verified (A) | race 40/40: one 200 + one 409 each, one final decision by the winner; late reviewer 409 names the timer (`docs/_generated/phase8/review-sla.json`) |
-| ClickHouse analytics, explain API (B7) | Validated only | code, DDL and the B7 test written (Phase 9); not yet run |
-| Everything in Phases 10–18 not listed above | not started | — |
+| ClickHouse analytics: Kafka engine (AvroConfluent via the registry) -> ReplacingMergeTree; turnaround, rates, scorecards | Verified (A) | `tests/acceptance/test_b7_explain.py::test_analytics...`: ClickHouse decisions = Postgres (4,680), stay events = Kafka (6,705), 0 decode errors; charts `analytics-*.png` |
+| Explain API and `pulse explain` (B7) | Verified (A) | **B7 PASS**: 30 random decisions from "yesterday": input offsets checked against Kafka, vectors with versions, rules, model hash, SHAP, review case and winning action, 4 hops, trace link; 26/26 re-scored bit for bit (`docs/_generated/b7/`) |
+| Tracing: W3C context in Kafka headers, one span per hop (OTel, Tempo) | Verified (A) | `tests/integration/test_tracing.py`: 12/12 sampled traces show hospital.submit -> temporal-join -> request-features -> decide with correct parents (`docs/_generated/phase10/trace-span-chain.json`) |
+| Prometheus metrics, consumer lag exporter, SLO rules (burn rates), runbooks, Grafana dashboard | Validated only | `make slo-check`: 50 rules pass `promtool`; metrics endpoints implemented; Prometheus/Grafana not yet run against live traffic |
+| Everything in Phases 11–18 not listed above | not started | — |
 
 ## Shortcuts (rule 4)
 - **Per-hospital salt counts** (ADR 0021): every hospital is salted with the window's fixed `salt: 4`; a salt count chosen per hospital from its volume is designed only. Upgrade when Phase 13 shows a hot key.
@@ -60,6 +63,11 @@ _Last updated: Phase 8 (2026-11-30)._
   ingest >= event time - 5 min; a compressed replay with simulated dates past the wall clock breaks that, and it
   reported 810 + 604 false skews. Now it prunes in event time (property test against brute force). The online job
   and the backfill were right all along (0 backfill differences).
+
+- **JobManager metaspace grows with every job submission** (known issue, Phase 9): the REST jar-run executes each
+  job's `main()` inside the JobManager, and some class loaders are not released; at 512 MiB it failed after about
+  60 submissions in one session (exit 239, restarted by process-compose). Mitigation: 1 GiB metaspace and a
+  JobManager restart between long demo stages. Root cause (which class keeps the loader) not yet found.
 
 ## Cuts (PLAN.md §12)
 _None yet._

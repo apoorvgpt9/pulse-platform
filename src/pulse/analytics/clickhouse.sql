@@ -90,7 +90,7 @@ SELECT decision_id, request_id, decision_version, member_token, hospital_id, pol
        is_final, approved_amount_paise, reason_codes, decided_by, fraud_score, model_version, challenger_score, flags,
        input_topic, input_partition, input_offset, request_event_time, request_ingest_time, decided_at, sla_deadline,
        trace_id, _partition AS kafka_partition, _offset AS kafka_offset,
-       fromUnixTimestamp64Milli(_timestamp_ms, 'UTC') AS decision_ingest_time
+       toDateTime64(assumeNotNull(_timestamp_ms), 3, 'UTC') AS decision_ingest_time
 FROM pulse.decisions_queue
 WHERE length(_error) = 0
 ;;
@@ -139,7 +139,7 @@ SETTINGS kafka_broker_list = '{bootstrap}', kafka_topic_list = 'stay.events', ka
 CREATE MATERIALIZED VIEW IF NOT EXISTS pulse.stay_events_mv TO pulse.stay_events AS
 SELECT event_id, admission_id, member_token, hospital_id, event_type, amount_paise, room_category, event_time, trace_id,
        _partition AS kafka_partition, _offset AS kafka_offset,
-       fromUnixTimestamp64Milli(_timestamp_ms, 'UTC') AS ingest_time
+       toDateTime64(assumeNotNull(_timestamp_ms), 3, 'UTC') AS ingest_time
 FROM pulse.stay_events_queue
 WHERE length(_error) = 0
 ;;
@@ -177,7 +177,7 @@ SETTINGS kafka_broker_list = '{bootstrap}', kafka_topic_list = 'preauth.requeste
 ;;
 CREATE MATERIALIZED VIEW IF NOT EXISTS pulse.preauth_hops_mv TO pulse.hops AS
 SELECT _topic AS topic, request_id, revision AS version, _partition AS kafka_partition, _offset AS kafka_offset,
-       fromUnixTimestamp64Milli(_timestamp_ms, 'UTC') AS ingest_time
+       toDateTime64(assumeNotNull(_timestamp_ms), 3, 'UTC') AS ingest_time
 FROM pulse.preauth_queue
 WHERE length(_error) = 0
 ;;

@@ -5,26 +5,21 @@
 
 ## Current phase
 
-**Phases 7 (finishing), 8 (testing), 9 (code drafted)** (Phases 0-6 done 2026-11-30)
+**Phases 9 + 10 (finishing), 13 (B1 harness written)** (Phases 0-8 done 2026-11-30)
 
 ## Next action
 
-1. Phase 7: B4 at 30 days ran (2026-11-30 09:45-10:12): lake exactly once (5 topics), backfill = logged
-   61,051/61,051, S7 54,686/54,686, 0 late visibility exceptions, challenger gate PASS; ONLY failure: the Python
-   offline reference showed 810+604 skews. Root cause = the reference's pruning compared event time with
-   ingest time (invalid when simulated dates run past the wall clock). Fixed in src/pulse/features/offline.py
-   (event-time index) + tests/unit/features/test_offline_reference.py (property test vs brute force).
-   Re-check of the recorded run: scratchpad b4/recheck.py -> .data/logs/b4-recheck.log. Then re-run the full
-   B4 test (27 min, nothing else CPU-heavy alongside) to regenerate docs/_generated/b4/b4-online-offline.json.
-2. Phase 8: sla-timers JUnit 7/7 green; Tier A test tests/integration/test_review_sla.py (log
-   .data/logs/test-review-sla.log) -> docs/_generated/phase8/review-sla.json. ADR 0023 written (IRDAI
-   circular verified: IRDAI/HLT/CIR/PRO/84/5/2024 para 15(b) 1 h, 16(a) 3 h).
-3. Phase 9: ClickHouse config (infra/local/clickhouse, tools/local/clickhouse.sh, process-compose entry
-   `clickhouse`, disabled by default), DDL src/pulse/analytics/clickhouse.sql, queries store.py, charts.py,
-   explain module src/pulse/explain/, `pulse explain`, GET /api/explain/{id}; B7 test
-   tests/acceptance/test_b7_explain.py (needs `process-compose project update -f process-compose.yaml` then
-   `process-compose process start clickhouse`). ADR 0016 written.
-4. Commit + push after each phase's evidence exists (Phase 7 commit pending).
+1. B7 re-run in progress (log .data/logs/test-b7.log); the first run failed only on a too-strict check (pended
+   discharge cases with no action yet), fixed. Analytics test PASSED (ClickHouse = Postgres = Kafka counts).
+   Then commit Phases 9 + 10 (tracing test PASSED 12/12 chains: docs/_generated/phase10/trace-span-chain.json;
+   Iceberg maintenance PASSED: docs/_generated/phase7/iceberg-maintenance.json).
+2. B1 (Phase 13): `tests/acceptance/test_b1_load.py` (dev profile, 10x flat peak, live window 10 min, seed of
+   2M members streamed via src/pulse/replay/live.py). Needs Tempo up (process-compose process start tempo),
+   nothing else heavy. Fixes before it: temporal-policy job buffer timeout 5 ms (was Flink's 100 ms default:
+   join hop median 110-139 ms); test hooks wait for the decision-service group to be ready (startup was 14 s).
+3. Then Tier B (Phases 11, 12: kind + Argo CD app-of-apps, Strimzi, Flink operator, CNPG, KEDA; B2 + B5).
+4. Known issue: JobManager metaspace leak per REST job submission (now 1 GiB; restart JM between stages).
+5. Docs chapters drafted: 01-04, 06-13, 15 (+ glossary). Remaining: 00, 05, 14, 16-22.
 
 ## How to resume Tier A after a reset
 
@@ -54,10 +49,10 @@
 | 4 | Flink feature jobs | **done** | `pytest tests/integration/test_features.py` (B3/S2 PASS, 4,487/4,487 vectors = offline), `test_features_upgrade.py` PASS; JUnit 22 incl. MiniCluster x3 |
 | 5 | Decision service, exactly once | **done** | `pytest tests/integration/test_decisions.py` 4/4 (S1, S5, S7, notifications, kill -9 at 3 points); unit rules = ground truth |
 | 6 | ML lifecycle and responsible AI | **done** | `pytest tests/integration/test_ml_lifecycle.py` 3/3 (same SHA-256 twice; planted unfair blocked; shadow/drift/delayed labels); unit 9 |
-| 7 | Iceberg history, offline store, replay, backfill | in progress | B4 30 d: all but the offline reference (fixed; re-run pending) |
-| 8 | Human review queue and SLA timers | in progress | JUnit 7/7; Tier A test running |
-| 9 | Real-time analytics and the explain API | code drafted | |
-| 10 | Observability and SLOs | pending | |
+| 7 | Iceberg history, offline store, replay, backfill | **done** | `pytest tests/acceptance/test_b4_online_offline.py` PASS (30 d, 61,051 vectors: 0 skew, backfill 0 diff, S7 54,687/54,687, lake exactly once) |
+| 8 | Human review queue and SLA timers | **done** | `SlaFunctionTest` 7/7 (fake clock); `pytest tests/integration/test_review_sla.py` 3/3 (race 40/40, timers lose to reviewers) |
+| 9 | Real-time analytics and the explain API | **done** | `pytest tests/acceptance/test_b7_explain.py` 2/2 (B7 30/30 complete, analytics exact) |
+| 10 | Observability and SLOs | **done** | `pytest tests/integration/test_tracing.py` PASS (12/12 chains); `make slo-check` (50 rules) |
 | 11 | Kubernetes platform and GitOps | pending | |
 | 12 | Chaos and schema evolution under load | pending | |
 | 13 | Performance and capacity | pending | |

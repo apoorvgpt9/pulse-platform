@@ -84,6 +84,11 @@ public final class Encoders {
     public byte[] value(Validated v) {
       return codec.encode(validatedRecord(codec, v));
     }
+
+    @Override
+    public String traceparent(Validated v) {
+      return v.traceparent;
+    }
   }
 
   public static final class CorrectionEncoder implements Kafka.Encoder<Correction> {

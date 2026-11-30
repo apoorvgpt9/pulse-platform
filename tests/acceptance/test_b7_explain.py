@@ -121,6 +121,7 @@ def run(tmp_path_factory: pytest.TempPathFactory) -> Any:
             [sys.executable, "-m", "pulse.cli", "decide", "run", "--group", f"decision-b7-{rid}", "--instance",
              f"b7-{rid}"], cwd=ROOT, env={**os.environ, "MLFLOW_DISABLE_AGENT_HINT": "1"},
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)  # fmt: skip
+        harness.wait_group_ready(f"decision-b7-{rid}")  # model loaded, partitions assigned
 
     t0 = time.monotonic()
     pipe = pipelines.run_until_enriched(data, speed=1200.0, cancel=True, before_replay=start)
@@ -210,11 +211,16 @@ def _check(e: dict[str, Any], feature_names: list[str], requested: AvroSerde, en
             bad.append(f"reproduction failed: {rep}")
     first = e["decisions"][0]
     if first["outcome"] == "PEND":
+        # the review case is always shown; a case still waiting (e.g. a discharge request before its 180-minute
+        # deadline) has no actions yet, which is the true answer. A final decision made by a reviewer or the SLA
+        # timer must show the action that applied.
         review = e["review"]
-        if review is None or not review["actions"]:
-            bad.append("pended without review actions")
-        elif e["final"] is not None and not any(a["result"] == "APPLIED" for a in review["actions"]):
-            bad.append("final decision without an applied action")
+        if review is None:
+            bad.append("pended without its review case")
+        elif e["final"] is not None and e["final"]["version"] == 1:
+            applied = [a for a in review["actions"] if a["result"] == "APPLIED"]
+            if not applied or review["case"]["winning_action_id"] not in {a["action_id"] for a in applied}:
+                bad.append("final decision without its winning action")
     hops = e["latency"]["hops"]
     names = {h["hop"] for h in hops}
     wanted = ("temporal policy join (Flink)", "request features (Flink)", "rules + model (decision service)",
@@ -258,6 +264,8 @@ def test_b7_explain_random_decisions_from_yesterday(run: dict[str, Any]) -> None
     assert json.loads(cli.stdout)["decisions"] == explained[0]["decisions"]
     GENERATED.mkdir(parents=True, exist_ok=True)
     pend_example = next(e for e in explained if e["decisions"][0]["outcome"] == "PEND")
+    # the committed example elides the member's pseudonymous token (an HMAC; secret scanners flag its entropy)
+    pend_example["request"]["member_token"] = "<member token elided in the committed example>"
     (GENERATED / "explanation-example.json").write_text(json.dumps(pend_example, indent=2, default=str) + "\n")
     hop_ms: dict[str, list[int]] = {}
     for e in explained:
@@ -266,6 +274,8 @@ def test_b7_explain_random_decisions_from_yesterday(run: dict[str, Any]) -> None
     report = {
         "result": "PASS" if not failures else "FAIL", "sampled": len(sample), "from_yesterday": len(yesterday),
         "pended_in_sample": sum(1 for e in explained if e["decisions"][0]["outcome"] == "PEND"),
+        "pended_with_actions": sum(1 for e in explained if e["review"] and e["review"]["actions"]),
+        "pended_still_open": sum(1 for e in explained if e["review"] and e["review"]["case"]["status"] == "OPEN"),
         "with_model": sum(1 for e in explained if e["model"] is not None),
         "reproduced_bit_identical": sum(1 for e in explained if e["reproduction"].get("bit_identical")),
         "final_by": dict(Counter((e["final"] or {}).get("decided_by", "none") for e in explained)),

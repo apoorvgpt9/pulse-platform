@@ -35,6 +35,7 @@ public class In {
   public String addressToken;
   public String roomCategory;
   public String traceId;
+  public String traceparent; // W3C trace context from the Kafka header (requests only; Phase 10)
 
   // policy state as of the request's event time (preauth.validated)
   public boolean policyFound;

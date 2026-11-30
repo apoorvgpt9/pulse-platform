@@ -17,8 +17,6 @@
     <mark_cache_size>134217728</mark_cache_size>
     <uncompressed_cache_size>0</uncompressed_cache_size>
     <max_concurrent_queries>50</max_concurrent_queries>
-    <background_pool_size>4</background_pool_size>
-    <background_schedule_pool_size>8</background_schedule_pool_size>
     <user_directories>
         <users_xml><path>users.xml</path></users_xml>
     </user_directories>

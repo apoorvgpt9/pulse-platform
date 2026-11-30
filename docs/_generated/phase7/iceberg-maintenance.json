@@ -1,0 +1,42 @@
+{
+  "before": {
+    "data_files": 8,
+    "snapshots": 3,
+    "rows": 348224,
+    "distinct": 348224,
+    "per_topic": {
+      "decisions": 61051,
+      "preauth.enriched": 61051,
+      "preauth.requested": 62563,
+      "preauth.validated": 61051,
+      "stay.events": 102508
+    },
+    "bytes": 73344542
+  },
+  "after": {
+    "data_files": 8,
+    "snapshots": 1,
+    "rows": 348224,
+    "distinct": 348224,
+    "per_topic": {
+      "decisions": 61051,
+      "preauth.enriched": 61051,
+      "preauth.requested": 62563,
+      "preauth.validated": 61051,
+      "stay.events": 102508
+    },
+    "bytes": 73344542
+  },
+  "job_output": [
+    {
+      "table": "raw.events",
+      "files_before": 8,
+      "files_after": 8,
+      "rewritten": 0,
+      "added": 0,
+      "snapshots_kept": 1,
+      "current_snapshot": 8193500905727578582
+    }
+  ],
+  "result": "PASS"
+}

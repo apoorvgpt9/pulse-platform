@@ -56,6 +56,13 @@ test: ## Unit, property and contract tests (no services needed), Python and Java
 	$(PY) -m pytest -q tests/unit tests/property tests/contract -m "not integration and not kind"
 	$(GRADLE) test
 
+.PHONY: slo-check
+slo-check: ## Regenerate SLO rules + dashboards from config/slo and validate them with promtool (Phase 10)
+	$(PY) tools/gen_slo_rules.py
+	$(PY) tools/gen_dashboards.py
+	@if [ -x .tools/prometheus/promtool ]; then .tools/prometheus/promtool check rules infra/local/prometheus/rules/slo.yaml && .tools/prometheus/promtool check config infra/local/prometheus/prometheus.yml; else echo "promtool missing: tools/fetch.py prometheus"; fi
+	git diff --exit-code -- infra/local/prometheus/rules infra/local/grafana/dashboards
+
 .PHONY: test-property
 test-property: ## Property-based tests only (hypothesis + jqwik-style Java tests)
 	$(PY) -m pytest -q tests/property

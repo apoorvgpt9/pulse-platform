@@ -56,6 +56,22 @@ public final class Kafka {
     byte[] key(T value);
 
     byte[] value(T value);
+
+    /** The W3C traceparent to send in the record's header (Phase 10); null for none. */
+    default String traceparent(T value) {
+      return null;
+    }
+  }
+
+  public static final String TRACEPARENT = "traceparent";
+
+  /** The value of a UTF-8 header, or null. */
+  public static String header(org.apache.kafka.common.header.Headers headers, String name) {
+    if (headers == null) {
+      return null;
+    }
+    org.apache.kafka.common.header.Header h = headers.lastHeader(name);
+    return h == null || h.value() == null ? null : new String(h.value(), StandardCharsets.UTF_8);
   }
 
   public static <T> KafkaSink<T> sink(
@@ -93,7 +109,13 @@ public final class Kafka {
     @Override
     public ProducerRecord<byte[], byte[]> serialize(
         T element, KafkaSinkContext context, Long timestamp) {
-      return new ProducerRecord<>(topic, null, null, enc.key(element), enc.value(element));
+      ProducerRecord<byte[], byte[]> r =
+          new ProducerRecord<>(topic, null, null, enc.key(element), enc.value(element));
+      String tp = enc.traceparent(element);
+      if (tp != null) {
+        r.headers().add(new RecordHeader(TRACEPARENT, utf8(tp)));
+      }
+      return r;
     }
   }
 
@@ -139,6 +161,7 @@ public final class Kafka {
       r.timestamp = rec.timestamp();
       r.key = rec.key();
       r.value = rec.value();
+      r.traceparent = header(rec.headers(), TRACEPARENT);
       out.collect(r);
     }
 

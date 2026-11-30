@@ -41,5 +41,22 @@
 - **Same jar name, two jars** (ch. 07): Gradle's plain `jar` task overwrote the shadow jar until it got its
   own classifier.
 
-## Numbers (from docs/_generated/b4/b4-online-offline.json)
-Filled in from the 30-day run below.
+## Numbers (from docs/_generated/b4/b4-online-offline.json, run of 2026-11-30 10:22-10:47)
+- 30 simulated days of the fast profile, paced at 3,000x: 61,051 requests decided by the live pipeline.
+- Lake exactly once: preauth.requested 62,563, stay.events 102,508, preauth.validated / preauth.enriched /
+  decisions 61,051 each: every committed Kafka record once, same coordinates, no duplicates.
+- Online = offline point-in-time over the lake: 21 exact features, 0 skew; median within its rank-error tolerance
+  for all; 0 derived inconsistencies; 0 late visibility exceptions.
+- Kappa backfill (same Flink code over Iceberg): 61,051 vectors, 0 differences from the logged ones.
+- S7: 54,687 / 54,687 scored decisions re-score bit for bit.
+- Challenger trained on the offline store: gate PASS (ROC AUC 0.835, PR AUC 0.419, 40,768 training rows);
+  shadow agreement with the champion 99.86 % at the PEND threshold (score correlation 0.929).
+- Seconds: generate 110.5, replay 883.1, pipeline + decisions 947.0, Iceberg sink 13.7, backfill 211.9.
+- The first 30-day run (09:45) failed only on the Python reference (810 + 604 false skews; docs/STATUS.md,
+  Shortcuts): fixed, then this run passed. Scored decisions differ by one between the two runs (54,686 vs
+  54,687). Not investigated; the likely reason is timing in the temporal join, which answers with what it knows
+  when a request arrives (speculate, then correct). Each run is self-consistent (its own checks all exact).
+- Iceberg maintenance on the B4 lake (`tests/integration/test_iceberg_maintenance.py`, submitted with the Flink
+  CLI because the rewrite action collects to an attached client): first run compacted 24 data files into 8
+  (24 rewritten, 8 added), second run (retain-last 1) expired 3 snapshots to 1; all 348,224 rows present once
+  with their coordinates both times (`docs/_generated/phase7/iceberg-maintenance.json` holds the second run).

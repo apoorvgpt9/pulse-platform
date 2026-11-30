@@ -15,8 +15,13 @@ from typing import Any
 import httpx
 import psycopg
 import structlog
+from prometheus_client import Gauge, Histogram
 
 log = structlog.get_logger("pulse.outbox")
+# Phase 10 (config/slo/decision-path.yaml, notification-delivery): decision -> hospital acknowledgement
+DELAY = Histogram("pulse_notification_delay_seconds", "Outbox row created (with its decision) to delivered",
+                  buckets=(0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0, 120.0, 300.0))  # fmt: skip
+OLDEST = Gauge("pulse_outbox_oldest_pending_seconds", "Age of the oldest undelivered notification")
 
 
 def relay(dsn: str, endpoint: str, *, batch: int = 100, idle_exit_s: float | None = None,
@@ -29,12 +34,14 @@ def relay(dsn: str, endpoint: str, *, batch: int = 100, idle_exit_s: float | Non
         while True:
             with conn.transaction():
                 rows: list[Any] = conn.execute(
-                    """SELECT notification_id, hospital_id, payload FROM outbox
+                    """SELECT notification_id, hospital_id, payload,
+                              extract(epoch from now() - created_at)::float8 AS age_s FROM outbox
                        WHERE delivered_at IS NULL ORDER BY created_at, notification_id
                        LIMIT %s FOR UPDATE SKIP LOCKED""",
                     (batch,),
                 ).fetchall()
-                for nid, hospital, payload in rows:
+                OLDEST.set(float(rows[0][3]) if rows else 0.0)
+                for nid, hospital, payload, age_s in rows:
                     r = http.post(endpoint, json={"hospital_id": hospital, "payload": payload},
                                   headers={"Idempotency-Key": nid})  # fmt: skip
                     sent += 1
@@ -45,6 +52,7 @@ def relay(dsn: str, endpoint: str, *, batch: int = 100, idle_exit_s: float | Non
                         "UPDATE outbox SET delivered_at = now(), attempts = attempts + 1 WHERE notification_id = %s",
                         (nid,),
                     )
+                    DELAY.observe(float(age_s))
                     delivered += 1
             if rows:
                 idle_since = time.monotonic()

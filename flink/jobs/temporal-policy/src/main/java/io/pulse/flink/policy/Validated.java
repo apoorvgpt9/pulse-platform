@@ -23,6 +23,7 @@ public class Validated {
   public String memberAgeBand;
   public String memberGender;
   public String hospitalNetworkStatus;
+  public String traceparent; // the temporal-join span (revision 0), sent as the output's header
 
   public Validated() {}
 

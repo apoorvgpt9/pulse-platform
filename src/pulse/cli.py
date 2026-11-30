@@ -34,6 +34,10 @@ from pulse.explain.cli import explain_command  # noqa: E402
 
 app.command("explain")(explain_command)
 
+from pulse.observability.cli import observe_app  # noqa: E402
+
+app.add_typer(observe_app, name="observe")
+
 
 @app.command()
 def version() -> None:

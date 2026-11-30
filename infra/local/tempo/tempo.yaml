@@ -1,0 +1,32 @@
+# Tier A Tempo (single binary, local storage): receives OTLP/HTTP spans on 4318, query API on 3200 (ADR 0018).
+target: all
+server:
+  http_listen_address: 127.0.0.1
+  http_listen_port: 3200
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9096
+  log_level: warn
+memberlist:
+  bind_addr: [127.0.0.1]
+  bind_port: 7947
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: "127.0.0.1:4318"
+ingester:
+  trace_idle_period: 5s
+  max_block_duration: 5m
+compactor:
+  compaction:
+    block_retention: 48h
+storage:
+  trace:
+    backend: local
+    wal:
+      path: ./.data/tempo/wal
+    local:
+      path: ./.data/tempo/blocks
+usage_report:
+  reporting_enabled: false

@@ -7,11 +7,13 @@ jobmanager:
     port: 6123
   memory:
     process:
-      size: 1280m
-    # every job submission loads the job jar's classes in the JobManager; the Iceberg jar alone is ~137 MB, and
-    # a session that submits many jobs (tests, demos) exhausted the 256 MB default (OutOfMemoryError: Metaspace)
+      size: 1792m
+    # every job submission loads the job jar's classes in the JobManager (REST jar-run executes main() there);
+    # the Iceberg jar alone is ~137 MB. A session that submits many jobs exhausted 256 MB (Phase 7) and then
+    # 512 MB after ~60 submissions (Phase 9, exit 239): some class loaders are not released (known issue,
+    # docs/STATUS.md). 1 GiB plus a JobManager restart between long demo stages keeps it bounded.
     jvm-metaspace:
-      size: 512m
+      size: 1024m
   execution:
     failover-strategy: region
 taskmanager:

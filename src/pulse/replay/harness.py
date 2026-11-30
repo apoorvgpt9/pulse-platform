@@ -192,6 +192,24 @@ def reset_consumer_group(group: str, topic: str) -> None:
         f.result(timeout=60)
 
 
+def wait_group_ready(group: str, timeout_s: float = 180) -> None:
+    """Wait until a consumer group is Stable with assigned members (e.g. the decision service has loaded its
+    model and joined), so traffic sent afterwards does not measure start-up time."""
+    from confluent_kafka import ConsumerGroupState  # noqa: PLC0415
+
+    admin = _admin()
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            d = admin.describe_consumer_groups([group], request_timeout=10)[group].result(timeout=15)
+            if d.state == ConsumerGroupState.STABLE and any(m.assignment.topic_partitions for m in d.members):
+                return
+        except Exception:  # noqa: S110 (the group may not exist yet)
+            pass
+        time.sleep(1)
+    raise TimeoutError(f"consumer group {group} not ready after {timeout_s}s")
+
+
 def group_lag(group: str, topic: str) -> int:
     """Records not yet committed by a consumer group (Flink commits its offsets on checkpoints)."""
     admin = _admin()

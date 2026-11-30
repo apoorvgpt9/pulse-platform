@@ -4,6 +4,7 @@ import io.pulse.flink.common.FeatureSet;
 import io.pulse.flink.common.JobSettings;
 import io.pulse.flink.common.Kafka;
 import io.pulse.flink.common.RegistryClient;
+import io.pulse.flink.common.Tracing;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,7 +82,14 @@ public final class RequestFeaturesJob {
         .sinkTo(Kafka.dlqSink(s, "preauth.enriched.dlq"))
         .uid("rf-dlq-decisions");
 
-    SingleOutputStreamOperator<Enriched> enriched = features(validated, stays, decisions, fs);
+    SingleOutputStreamOperator<Enriched> enriched =
+        features(
+            validated,
+            stays,
+            decisions,
+            fs,
+            false,
+            Tracing.Config.from(s, "pulse-request-features"));
 
     enriched
         .sinkTo(
@@ -107,7 +115,7 @@ public final class RequestFeaturesJob {
    */
   public static SingleOutputStreamOperator<Enriched> features(
       DataStream<In> validated, DataStream<In> stays, DataStream<In> decisions, FeatureSet fs) {
-    return features(validated, stays, decisions, fs, false);
+    return features(validated, stays, decisions, fs, false, Tracing.Config.off());
   }
 
   /**
@@ -122,6 +130,17 @@ public final class RequestFeaturesJob {
       DataStream<In> decisions,
       FeatureSet fs,
       boolean backfill) {
+    return features(validated, stays, decisions, fs, backfill, Tracing.Config.off());
+  }
+
+  /** The feature pipeline with a span per request ({@code tracing} off for backfills). */
+  public static SingleOutputStreamOperator<Enriched> features(
+      DataStream<In> validated,
+      DataStream<In> stays,
+      DataStream<In> decisions,
+      FeatureSet fs,
+      boolean backfill,
+      Tracing.Config tracing) {
     DataStream<In> requests =
         backfill
             ? validated
@@ -152,7 +171,7 @@ public final class RequestFeaturesJob {
     }
     // one vector per request copy (live: one copy per request after the de-duplication above)
     return all.keyBy(p -> p.requestId + "|" + p.copy)
-        .process(new Assembler(fs))
+        .process(new Assembler(fs, tracing))
         .uid("rf-assemble")
         .name("assemble");
   }

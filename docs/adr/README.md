@@ -22,7 +22,7 @@ Numbers are reserved up front so cross-references stay stable; a row without a l
 | [0015](0015-iceberg-offline-store-and-history.md) | Iceberg on S3 as the offline store and history | 7 |
 | [0016](0016-clickhouse-real-time-analytics.md) | ClickHouse for real-time analytics, fed by its own Kafka consumers | 9 |
 | [0017](0017-debezium-cdc-and-the-temporal-join.md) | Debezium for CDC | 3 |
-| 0018 | OpenTelemetry to Tempo, Loki, Prometheus, Grafana | 10 |
+| [0018](0018-opentelemetry-tempo-prometheus-grafana.md) | OpenTelemetry spans per hop, Prometheus SLO burn-rate alerts, Grafana | 10 |
 | 0019 | kind, Helm, Argo CD app-of-apps, KEDA, Chaos Mesh, cert-manager | 11 |
 | 0020 | Security on streams | 11 |
 | [0021](0021-partition-key-and-hot-key-salting.md) | Partition key and hot-key salting | 2 |

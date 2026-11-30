@@ -153,7 +153,9 @@ class KafkaSink:
     delivery callbacks are served by ``poll(0)`` on every iteration.
     """
 
-    def __init__(self, producer: Any, serialisers: dict[str, Any], topic_map: dict[str, str] | None = None) -> None:
+    def __init__(self, producer: Any, serialisers: dict[str, Any], topic_map: dict[str, str] | None = None,
+                 tracing: Any = None) -> None:  # fmt: skip
+        self.tracing = tracing  # pulse.observability.tracing.Tracing: a root span per request (Phase 10)
         self.offset_ms = 0  # set by rebase(): wall clock minus planned delivery time of the first message
         self.p = producer
         self.ser = serialisers
@@ -191,6 +193,10 @@ class KafkaSink:
         headers = (
             [("traceparent", f"00-{tid}-{tid[:16]}-01".encode()), ("pulse-copy", str(m.copy).encode())] if tid else None
         )
+        if self.tracing is not None and m.stream == "preauth.requested" and m.copy == 0 and len(tid) == 32:
+            now = time.time_ns()
+            self.tracing.root("hospital.submit", tid, now, now + 100_000,
+                              {"pulse.request_id": str(m.value.get("request_id"))})  # fmt: skip
         while True:
             try:
                 self.p.produce(topic, key=m.key.encode(), value=value, headers=headers, on_delivery=self._on_delivery)

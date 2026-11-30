@@ -12,6 +12,7 @@ public class RawRecord {
   public long timestamp; // LogAppendTime = ingest time
   public byte[] key;
   public byte[] value;
+  public String traceparent; // W3C trace context from the record's header (Phase 10), or null
 
   public RawRecord() {}
 }

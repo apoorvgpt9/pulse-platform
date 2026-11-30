@@ -25,7 +25,9 @@ public final class IcebergMaintenance {
     Map<String, String> props = new HashMap<>(Lake.catalog(s));
     props.remove("type");
     props.remove("catalog-type");
-    CatalogLoader loader = CatalogLoader.custom("ice", props, null, RESTCatalog.class.getName());
+    CatalogLoader loader =
+        CatalogLoader.custom(
+            "ice", props, new org.apache.hadoop.conf.Configuration(), RESTCatalog.class.getName());
     String[] tables = s.get("tables", "raw.events,features.request_vectors").split(",");
     long retainMs = s.getLong("retain-hours", 24) * 3_600_000L;
     int retainLast = (int) s.getLong("retain-last", 5);

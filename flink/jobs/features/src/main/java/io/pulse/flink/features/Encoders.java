@@ -31,6 +31,11 @@ public final class Encoders {
     }
 
     @Override
+    public String traceparent(Enriched e) {
+      return e.traceparent;
+    }
+
+    @Override
     public byte[] value(Enriched e) {
       Schema s = codec.schema();
       GenericRecord g = new GenericData.Record(s);

@@ -1,11 +1,11 @@
 {
   "days": 30,
   "seconds": {
-    "generate": 107.9,
-    "replay": 882.9,
-    "pipeline_and_decisions": 948.9,
-    "iceberg_sink": 13.2,
-    "backfill": 235.5
+    "generate": 110.5,
+    "replay": 883.1,
+    "pipeline_and_decisions": 947.0,
+    "iceberg_sink": 13.7,
+    "backfill": 211.9
   },
   "requests": 61051,
   "lake_exactly_once": {
@@ -44,42 +44,8 @@
     "requests_offline": 61051,
     "decisions_logged": 61051,
     "exact_features": 21,
-    "exact_skew": {
-      "hospital_requests_24h": 810,
-      "hospital_avg_estimate_proc_24h_inr": 604
-    },
-    "examples": [
-      {
-        "request_id": "R-c8b19dd5d7950a2d54b2a448",
-        "feature": "hospital_requests_24h",
-        "logged": 51.0,
-        "offline": 0.0
-      },
-      {
-        "request_id": "R-c8b19dd5d7950a2d54b2a448",
-        "feature": "hospital_avg_estimate_proc_24h_inr",
-        "logged": 9032.4,
-        "offline": null
-      },
-      {
-        "request_id": "R-ce13a52759f5111025018292",
-        "feature": "hospital_requests_24h",
-        "logged": 71.0,
-        "offline": 0.0
-      },
-      {
-        "request_id": "R-ce13a52759f5111025018292",
-        "feature": "hospital_avg_estimate_proc_24h_inr",
-        "logged": 41785.075000000004,
-        "offline": null
-      },
-      {
-        "request_id": "R-d2a426930f646ec60b8dd39d",
-        "feature": "hospital_requests_24h",
-        "logged": 36.0,
-        "offline": 0.0
-      }
-    ],
+    "exact_skew": {},
+    "examples": [],
     "sketch_outside_tolerance": 0,
     "derived_inconsistent": 0,
     "late_visibility_exceptions": 0
@@ -90,22 +56,22 @@
     "missing": 0
   },
   "s7_rescoring": {
-    "rescored": 54686,
-    "bit_identical": 54686
+    "rescored": 54687,
+    "bit_identical": 54687
   },
   "challenger_on_offline_store": {
-    "sha256": "18eb5aae4969f8e5d9c2fb2729b4db529a1ed9965ac68da22dcd66521cd14e17",
+    "sha256": "63a7ac5ed06fa1cd56e5134aa6dada59aa25a2b19c81063ff857c56f947a2c1c",
     "gate_passed": true,
     "gate_reasons": [],
-    "roc_auc": 0.8290042650641728,
-    "pr_auc": 0.4005543972164351,
+    "roc_auc": 0.8351291270468867,
+    "pr_auc": 0.41934497632576334,
     "rows_train": 40768,
     "rows_validation": 17472,
     "shadow_vs_champion": {
-      "decisions": 54686,
-      "agreement_at_threshold": 0.998665106242914,
-      "score_correlation": 0.9291706159326151
+      "decisions": 54687,
+      "agreement_at_threshold": 0.9985737012452686,
+      "score_correlation": 0.9288856051542713
     }
   },
-  "result": "FAIL"
+  "result": "PASS"
 }

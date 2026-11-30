@@ -1,5 +1,7 @@
 package io.pulse.flink.policy;
 
+import io.opentelemetry.api.trace.Tracer;
+import io.pulse.flink.common.Tracing;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,8 +55,17 @@ public class TemporalPolicyFunction
   /** One descriptor, TTL included, for both the keyed state and applyToKeyedState. */
   private final MapStateDescriptor<String, Validated> lastEmittedDesc;
 
+  private final Tracing.Config tracing;
+  private transient Tracer tracer;
+
   public TemporalPolicyFunction(Duration correctionHorizon, Duration policyWait) {
+    this(correctionHorizon, policyWait, Tracing.Config.off());
+  }
+
+  public TemporalPolicyFunction(
+      Duration correctionHorizon, Duration policyWait, Tracing.Config tracing) {
     this.policyWait = policyWait;
+    this.tracing = tracing;
     // recent requests are kept only for the correction horizon (state TTL, PLAN.md §8 rule 3)
     StateTtlConfig ttl =
         StateTtlConfig.newBuilder(correctionHorizon)
@@ -83,6 +94,24 @@ public class TemporalPolicyFunction
         getRuntimeContext()
             .getListState(new ListStateDescriptor<>("waiting", PreauthRequest.class));
     waitTimer = getRuntimeContext().getState(new ValueStateDescriptor<>("wait-timer", Types.LONG));
+    tracer = Tracing.acquire(tracing);
+  }
+
+  @Override
+  public void close() {
+    Tracing.release(tracing);
+  }
+
+  /** The first answer for a request: one "temporal-join" span from the request's broker time. */
+  private Validated first(Validated v, PreauthRequest r) {
+    v.traceparent =
+        Tracing.hop(
+            tracer,
+            "temporal-join",
+            r.traceparent,
+            r.ingestTime,
+            Map.of("pulse.request_id", r.requestId, "pulse.policy_found", "" + v.policyFound));
+    return v;
   }
 
   @Override
@@ -125,6 +154,9 @@ public class TemporalPolicyFunction
   private void emit(PreauthRequest r, int revision, ReadOnlyContext ctx, Collector<Validated> out)
       throws Exception {
     Validated v = join(r, revision, ctx.getBroadcastState(PROVIDERS));
+    if (revision == 0) {
+      first(v, r);
+    }
     lastEmitted.put(r.requestId, v);
     out.collect(v);
   }
@@ -267,6 +299,7 @@ public class TemporalPolicyFunction
     v.memberAgeBand = p.memberAgeBand;
     v.memberGender = p.memberGender;
     v.hospitalNetworkStatus = status;
+    v.traceparent = p.traceparent;
     return v;
   }
 
@@ -280,7 +313,7 @@ public class TemporalPolicyFunction
     for (PreauthRequest r : w) {
       // still no policy: decide on what we have (policy_found = false); a correction follows if it
       // arrives later within the horizon
-      Validated v = join(r, 0, ctx.getBroadcastState(PROVIDERS));
+      Validated v = first(join(r, 0, ctx.getBroadcastState(PROVIDERS)), r);
       lastEmitted.put(r.requestId, v);
       out.collect(v);
     }

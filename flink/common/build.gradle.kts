@@ -12,6 +12,12 @@ dependencies {
     api(libs.jackson.databind)
     api(libs.jackson.yaml)
     api(libs.otel.api)
+    // spans per hop (Tracing): the JDK HTTP sender instead of OkHttp (no Kotlin runtime, no extra threads)
+    implementation(libs.otel.sdk)
+    implementation(libs.otel.exporter.otlp) {
+        exclude(group = "io.opentelemetry", module = "opentelemetry-exporter-sender-okhttp")
+    }
+    implementation(libs.otel.exporter.sender.jdk)
 
     testImplementation(libs.flink.streaming.java)
     testImplementation(libs.flink.clients)
