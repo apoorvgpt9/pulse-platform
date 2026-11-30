@@ -79,7 +79,7 @@ packages = ["src/pulse"]
 default-groups = ["dev"]
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py312"
 src = ["src", "tests"]
 extend-exclude = [".tools", "flink", "site"]
@@ -95,14 +95,14 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S", "ANN", "PLR", "N802"]
+"tests/**" = ["S", "ANN", "PLR", "N802", "PLC0415", "PT018", "PLW1510"]  # lazy importorskip imports; explicit returncode checks
 "tools/**" = ["S603", "S607", "T201", "S310"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 mypy_path = ["src"]
-packages = ["pulse"]
+files = ["src/pulse", "tools"]
 warn_unreachable = true
 plugins = ["pydantic.mypy"]
 

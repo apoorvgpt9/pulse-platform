@@ -5,11 +5,21 @@
 
 ## Current phase
 
-**Phase 0: scaffold, probes, compatibility matrix, budgets** (started 2026-11-30)
+**Phase 1: requirement conflicts ADR + domain + generator** (Phase 0 done 2026-11-30)
 
 ## Next action
 
-Finish Phase 0 probes, write docs/environment.md, then compatibility matrix + image check.
+Phase 1: write docs/adr/0001-requirement-conflicts.md, then the deterministic generator
+(src/pulse/generator/) with file and Kafka modes; DoD = same seed -> identical multiset (test) and
+10x dev peak held (chart).
+
+## How to resume Tier A after a reset
+
+1. `nohup dockerd > .data/logs/dockerd.log 2>&1 &` only if Docker is needed (Tier B / spikes 3,6,7).
+2. `make setup` (idempotent), then `make local-up` (process-compose, detached). `polaris` is disabled
+   by default (spike candidate only).
+3. Kind: `make cluster-up` (starts registry mirrors first). The Phase 0 spike cluster was deleted to save
+   memory; mirror caches persist in docker volumes `pulse-mirror-*`.
 
 ## Branch / PR policy
 
@@ -24,7 +34,7 @@ Finish Phase 0 probes, write docs/environment.md, then compatibility matrix + im
 
 | Phase | Title | Status | Verified by |
 |---|---|---|---|
-| 0 | Scaffold, probes, compatibility matrix, budgets | in progress | |
+| 0 | Scaffold, probes, compatibility matrix, budgets | **done** | `make lint typecheck test`; `make spikes` (7/7 pass) |
 | 1 | Requirement conflicts ADR + domain + generator | pending | |
 | 2 | Streaming backbone and stream contracts | pending | |
 | 3 | CDC and the temporal policy join | pending | |
@@ -54,17 +64,30 @@ Finish Phase 0 probes, write docs/environment.md, then compatibility matrix + im
   images themselves; pre-pull on the host and `kind load` (or a local registry).
 - Java: OpenJDK 21.0.13. Python: 3.13 default, **3.12 at /usr/bin/python3.12**; uv present.
 - Node 22, Go present. gh present (proxy-injected token). No kind/kubectl/helm preinstalled.
+- Maven: repo1.maven.org flaky (404s) -> Gradle uses Google's mirror first. GitHub API/release pages
+  blocked, release assets OK. Docker Hub: 100 pulls/h shared. ECR Public: data limit exceeded.
+- kind needs `failCgroupV1: false` + containerd `restrict_oom_score_adj = true` (CAP_SYS_RESOURCE dropped).
+- Port 9000 = RustFS; Apicurio mgmt -> 8781, Lakekeeper metrics -> 9180, Flink REST 8090.
 - Outbound HTTPS via proxy; Maven Central, PyPI, Apache downloads/archive, GitHub API, Docker Hub,
   quay.io, ghcr.io, registry.k8s.io, dl.k8s.io, HashiCorp releases reachable.
   `download.valkey.io` and `builds.clickhouse.com` return 403 (policy).
 
 ## Verified (with command)
 
-(none yet)
+- Phase 0: `make lint typecheck test` green (ruff, Spotless, actionlint, gitleaks; mypy --strict; javac+ErrorProne; pytest 9; JUnit).
+- Spikes 1-7 pass: `.venv/bin/pytest tests/integration/spikes` (results in docs/_generated/spikes/*.json).
+- Micro-benchmarks: `tests/load/micro_bench.py {kafka-throughput,kafka-latency,flink-latency}` -> docs/_generated/bench/.
+- Images: `tools/check_images.sh` -> 34/34 OK.
 
 ## Blockers
 
-(none yet)
+(none)
+
+## Key decisions so far
+
+Apicurio (ADR 0002), Lakekeeper on RustFS (0003), version matrix (0004), mirrors + kind patches (0005),
+resource budget + Tier B profiles (0006). B1 budget: p99 < 1000 ms, design 700 ms (ASSUMPTIONS.md §1).
+Planned ADR numbering 0007-0030 is listed in docs/adr/README.md.
 
 ## Long-running jobs
 

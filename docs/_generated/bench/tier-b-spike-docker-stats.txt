@@ -1,0 +1,10 @@
+pulse-control-plane 1.684GiB / 15.71GiB 14.24%
+pulse-mirror-5011 230.8MiB / 15.71GiB 0.00%
+pulse-mirror-5012 254.5MiB / 15.71GiB 0.00%
+pulse-mirror-5013 24.89MiB / 15.71GiB 0.00%
+pulse-mirror-5014 11.33MiB / 15.71GiB 0.01%
+pulse-mirror-5015 11.82MiB / 15.71GiB 0.00%
+pulse-registry 10.45MiB / 15.71GiB 0.00%
+pulse-worker 860.7MiB / 15.71GiB 9.68%
+pulse-worker2 841.1MiB / 15.71GiB 2.94%
+pulse-worker3 1.037GiB / 15.71GiB 4.44%

@@ -88,6 +88,7 @@ def test_registry_enforces_backward_transitive(
     results["v3_vs_latest_only_compatible"] = client.test_compatibility(
         subject, Schema(json.dumps(V3_NOT_TRANSITIVE), "AVRO")
     )
+
     def all_versions(schema: dict[str, Any]) -> bool | str:
         try:
             return client.test_compatibility_all_versions(subject, Schema(json.dumps(schema), "AVRO"))

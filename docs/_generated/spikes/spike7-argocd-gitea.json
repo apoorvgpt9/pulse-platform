@@ -1,0 +1,15 @@
+{
+  "argocd": "3.6.3 (chart 10.20.0; dex, notifications, applicationset off; valkey cache)",
+  "configmap_data": {
+    "source": "gitea",
+    "synced-by": "argocd"
+  },
+  "health_status": "Healthy",
+  "recorded_at": "2026-11-30T05:00:42Z",
+  "repo": "http://gitea-http.gitea.svc:3000/pulse-admin/pulse-platform.git",
+  "result": "PASS",
+  "seconds_to_synced": 3.7,
+  "spike": "spike7-argocd-gitea",
+  "sync_status": "Synced",
+  "synced_revision": "7eade7eb6820"
+}

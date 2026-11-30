@@ -43,14 +43,15 @@ def _download(url: str, dest: Path, attempts: int = 5) -> None:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=120) as resp, tmp.open("wb") as fh:
                 shutil.copyfileobj(resp, fh, length=1 << 20)
-            tmp.replace(dest)
-            return
         except Exception as exc:  # network errors are retried with backoff
             if attempt == attempts:
                 raise
             wait = 2**attempt
             print(f"  retry {attempt}/{attempts} for {url} in {wait}s ({exc})", file=sys.stderr)
             time.sleep(wait)
+        else:
+            tmp.replace(dest)
+            return
 
 
 def _sha(path: Path, algo: str) -> str:
@@ -70,7 +71,11 @@ def _upstream_checksum(spec: dict[str, str], path: Path) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=60) as resp:
         text = resp.read().decode().strip()
-    # Formats seen: "<hex>", "<hex>  <file>", "<file>: <HEX HEX ...>" (Apache gpg --print-md style).
+    # Formats seen: "<hex>", "<hex>  <file>", "<file>: <HEX HEX ...>" (Apache gpg --print-md style), and
+    # multi-artifact checksum files ("<hex>  <file>" per line), where we pick the line naming our file.
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if len(lines) > 1 and any(path.name in ln for ln in lines) and ":" not in lines[0].split()[0]:
+        text = next(ln for ln in lines if ln.split()[-1].lstrip("*") == path.name)
     token = text.split()[0] if ":" not in text.split()[0] else "".join(text.split(":", 1)[1].split())
     expected = token.lower()
     actual = _sha(path, algo)
@@ -97,7 +102,8 @@ def _unpack(archive: Path, dest: Path, kind: str, strip: int) -> None:
             tf.extractall(staging, filter="data")
     elif kind == "zip":
         with zipfile.ZipFile(archive) as zf:
-            zf.extractall(staging)
+            # zipfile strips absolute paths and ".." components itself; the archive's SHA-256 is pinned too.
+            zf.extractall(staging)  # noqa: S202
     else:
         raise SystemExit(f"unknown unpack kind {kind}")
     src = staging

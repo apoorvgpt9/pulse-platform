@@ -66,7 +66,9 @@ def test_chaos_mesh_pod_kill_taskmanager() -> None:
             "job_states_seen": states,
             "flink_num_restarts_before": restarts_before,
             "flink_num_restarts_after": _flink_job()[1],
-            "chaos_records": [r.get("phase") for r in chaos.get("status", {}).get("experiment", {}).get("containerRecords", [])],
+            "chaos_records": [
+                r.get("phase") for r in chaos.get("status", {}).get("experiment", {}).get("containerRecords", [])
+            ],
             "result": "PASS" if recovered_at else "FAIL",
         },
     )

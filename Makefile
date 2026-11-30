@@ -1,0 +1,167 @@
+# PULSE Makefile. Targets from PLAN.md §10, plus a few helpers. `make help` lists them.
+# Targets that a later phase implements fail loudly with the phase number (never a silent no-op).
+
+SHELL := /bin/bash
+.SHELLFLAGS := -euo pipefail -c
+.DEFAULT_GOAL := help
+
+ROOT       := $(abspath .)
+PY         := $(ROOT)/.venv/bin/python
+UV         := uv
+PC         := $(ROOT)/.tools/process-compose/process-compose
+GRADLE     := cd flink && ./gradlew --no-daemon -q
+KUBECTL    := $(ROOT)/.tools/kubectl/kubectl
+export PULSE_PROFILE ?= local
+export UV_SYSTEM_CERTS := 1
+export KUBECONFIG := $(ROOT)/.data/kubeconfig
+
+define todo
+	@echo "make $@: implemented in Phase $(1) (see PROGRESS.md)"; exit 2
+endef
+
+## ---------------------------------------------------------------- setup and quality
+.PHONY: help
+help: ## List targets
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN{FS=":.*?## "}{printf "  %-16s %s\n", $$1, $$2}'
+
+.PHONY: setup
+setup: ## Install Python deps (uv, Python 3.12), fetch pinned binaries, build the Flink jars
+	$(UV) sync --locked --python /usr/bin/python3.12 --extra feast
+	$(PY) tools/fetch.py
+	tools/local/install-flink-lib.sh >/dev/null
+	$(GRADLE) build -x test
+
+.PHONY: lint
+lint: ## ruff (lint + format check), Spotless (Java format), actionlint, gitleaks
+	$(PY) -m ruff check src tests tools
+	$(PY) -m ruff format --check src tests tools
+	$(GRADLE) spotlessCheck
+	@if [ -x .tools/actionlint/actionlint ] && ls .github/workflows/*.yml >/dev/null 2>&1; then .tools/actionlint/actionlint; fi
+	@# gitleaks: committed history, then uncommitted changes (`dir` mode would read gitignored .tools/.venv)
+	@if [ -x .tools/gitleaks/gitleaks ]; then .tools/gitleaks/gitleaks git . --no-banner --redact --log-level warn && .tools/gitleaks/gitleaks git . --pre-commit --no-banner --redact --log-level warn; fi
+
+.PHONY: format
+format: ## Apply ruff and Spotless formatting
+	$(PY) -m ruff format src tests tools
+	$(PY) -m ruff check --fix src tests tools
+	$(GRADLE) spotlessApply
+
+.PHONY: typecheck
+typecheck: ## mypy --strict (Python) and javac + Error Prone (Java)
+	$(PY) -m mypy
+	$(GRADLE) compileJava compileTestJava
+
+.PHONY: test
+test: ## Unit, property and contract tests (no services needed), Python and Java
+	$(PY) -m pytest -q tests/unit tests/property tests/contract -m "not integration and not kind"
+	$(GRADLE) test
+
+.PHONY: test-property
+test-property: ## Property-based tests only (hypothesis + jqwik-style Java tests)
+	$(PY) -m pytest -q tests/property
+
+.PHONY: test-contract
+test-contract: ## Stream contract tests (schemas, topic config)
+	$(PY) -m pytest -q tests/contract
+
+.PHONY: test-integration
+test-integration: ## Integration tests against Tier A (make local-up first)
+	$(PY) -m pytest -q tests/integration -m "integration and not spike"
+
+.PHONY: spikes
+spikes: ## Phase 0 spikes (Tier A up; spikes 3, 6, 7 also need the kind cluster)
+	$(PY) -m pytest -q tests/integration/spikes
+
+.PHONY: test-chaos
+test-chaos: ## In-process chaos tests (kill mid-batch, crash before commit) at Tier A
+	$(call todo,5)
+
+## ---------------------------------------------------------------- Tier A
+.PHONY: local-up
+local-up: ## Start every Tier A service under process-compose (detached)
+	tools/guard_memory.sh 3000
+	mkdir -p .data/logs
+	$(PC) up -D --tui=false -f process-compose.yaml
+	tools/local/wait-healthy.sh
+
+.PHONY: local-down
+local-down: ## Stop Tier A
+	-$(PC) down
+
+.PHONY: generate
+generate: ## Generate a synthetic day to files (PROFILE=fast|dev, SEED=n)
+	$(call todo,1)
+
+.PHONY: build-flink
+build-flink: ## Build the Flink job jars
+	$(GRADLE) build -x test
+
+## ---------------------------------------------------------------- Tier B / C
+.PHONY: cluster-up
+cluster-up: ## Create the kind cluster and install the platform through Argo CD
+	tools/guard_memory.sh 9000
+	tools/kind/cluster-up.sh
+
+.PHONY: cluster-down
+cluster-down: ## Delete the kind cluster (mirror caches are kept)
+	-$(ROOT)/.tools/kind/kind-linux-amd64 delete cluster --name pulse
+
+.PHONY: e2e-b-smoke
+e2e-b-smoke: ## Small end-to-end smoke test on kind
+	$(call todo,11)
+
+.PHONY: load
+load: ## B1 load: 10x dev peak
+	$(call todo,13)
+
+.PHONY: stress
+stress: ## Ramp until the knee
+	$(call todo,13)
+
+.PHONY: chaos
+chaos: ## Chaos Mesh experiments under load (B2)
+	$(call todo,12)
+
+.PHONY: dr-up
+dr-up: ## Second region + MirrorMaker 2
+	$(call todo,14)
+
+.PHONY: dr-failover
+dr-failover: ## Kill region A and fail over (B6)
+	$(call todo,14)
+
+## ---------------------------------------------------------------- acceptance
+.PHONY: demo-fast
+demo-fast: ## B3, B4, B5, B7 at Tier A (< 15 min); B1/B2/B5 reduced if kind exists
+	$(call todo,16)
+
+.PHONY: demo
+demo: ## Full demo in resumable stages of <= 90 min
+	$(call todo,16)
+
+.PHONY: schemas-check
+schemas-check: ## Compatibility of every changed schema against the registry (B5 gate)
+	$(call todo,2)
+
+## ---------------------------------------------------------------- docs and IaC
+.PHONY: docs-snippets
+docs-snippets: ## Re-capture probes and benchmark summaries into docs/_generated
+	tools/probe_env.sh > docs/_generated/environment-probe.txt
+	tools/check_images.sh > /dev/null || true
+
+.PHONY: docs-check
+docs-check: ## Render every Mermaid block, check links, mkdocs build --strict
+	$(call todo,17)
+
+.PHONY: docs-serve
+docs-serve: ## Serve the docs locally
+	$(PY) -m mkdocs serve
+
+.PHONY: iac-validate
+iac-validate: ## terraform fmt/validate, tflint, checkov, trivy config
+	$(call todo,15)
+
+.PHONY: clean
+clean: ## Remove build outputs and Tier A data (keeps downloaded tools)
+	-$(PC) down 2>/dev/null
+	rm -rf .data flink/build flink/*/build flink/jobs/*/build site .pytest_cache .mypy_cache .ruff_cache
