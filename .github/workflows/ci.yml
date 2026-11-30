@@ -23,8 +23,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - name: Install (locked)
-        run: uv sync --locked --extra feast
+      - name: Install (locked; the docs group too, because tools/docs_check.py is type-checked)
+        run: uv sync --locked --extra feast --group docs
       - name: actionlint (pinned)
         run: |
           uv run python tools/fetch.py actionlint

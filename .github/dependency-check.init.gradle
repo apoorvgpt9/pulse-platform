@@ -10,8 +10,13 @@ rootProject {
     dependencyCheck {
         failBuildOnCVSS = 9.0f
         formats = ["HTML", "JSON"]
-        nvd {
-            apiKey = System.getenv("NVD_API_KEY") ?: ""
+        // an empty key is rejected ("Invalid API Key"): set it only when the secret exists; without one the NVD
+        // download is rate-limited (slower) but works
+        def nvdKey = System.getenv("NVD_API_KEY")
+        if (nvdKey) {
+            nvd {
+                apiKey = nvdKey
+            }
         }
     }
 }

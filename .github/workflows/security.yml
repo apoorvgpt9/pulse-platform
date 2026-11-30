@@ -60,7 +60,9 @@ jobs:
         run: |
           uv run --no-project python tools/fetch.py trivy
           .tools/trivy/trivy fs --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
-          .tools/trivy/trivy config --severity CRITICAL --exit-code 1 infra/gitops infra/images
+          for target in infra/gitops infra/images; do   # trivy config takes exactly one target
+            .tools/trivy/trivy config --severity CRITICAL --exit-code 1 "$target"
+          done
 
   java-dependencies:
     runs-on: ubuntu-24.04
