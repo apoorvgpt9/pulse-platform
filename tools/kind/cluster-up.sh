@@ -11,6 +11,9 @@ sysctl -w fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=1048576
   sudo -n sysctl -w fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=1048576 >/dev/null 2>&1 || true
 docker network inspect kind >/dev/null 2>&1 || docker network create kind --subnet 172.30.0.0/16 --gateway 172.30.0.1 \
   -o com.docker.network.bridge.enable_ip_masquerade=true -o com.docker.network.driver.mtu=1500
+# the pinned cluster tools and the Flink operator chart are not part of `make setup` (default: false in
+# tools.lock.json): fetch them here, checked against their SHA-256 (a no-op when present)
+"$ROOT/.venv/bin/python" "$ROOT/tools/fetch.py" kind kubectl helm flink-operator-chart
 "$ROOT/tools/kind/mirrors.sh"
 mkdir -p "$ROOT/.data"
 sed "s#@@ROOT@@#$ROOT#g" "$ROOT/infra/kind/cluster.yaml.tmpl" > "$ROOT/.data/kind-cluster.yaml"
