@@ -36,19 +36,19 @@ flowchart LR
 
 ```mermaid
 gantt
-  title Watermark timeline: a 14:00-15:00 tumbling window, bound 7 min, allowed lateness 15 min
+  title Watermark timeline, a 14.00-15.00 tumbling window, bound 7 min, allowed lateness 15 min
   dateFormat HH:mm
   axisFormat %H:%M
   section events (by event time)
-  on time 14:10                  :milestone, e1, 14:10, 0m
-  on time 14:52                  :milestone, e2, 14:52, 0m
-  late 14:40 (arrives after W 15:00) :milestone, e3, 14:40, 0m
-  very late 14:20 (after W 15:15) :milestone, e4, 14:20, 0m
+  on time 14.10                  :milestone, e1, 14:10, 0m
+  on time 14.52                  :milestone, e2, 14:52, 0m
+  late 14.40 (arrives after W 15.00) :milestone, e3, 14:40, 0m
+  very late 14.20 (after W 15.15) :milestone, e4, 14:20, 0m
   section watermark
-  W reaches 15:00 (events to 15:07 seen) : w1, 15:00, 1m
-  W reaches 15:15 (window purged)        : w2, 15:15, 1m
+  W reaches 15.00 (events to 15.07 seen) : w1, 15:00, 1m
+  W reaches 15.15 (window purged)        : w2, 15:15, 1m
   section results
-  first result at W=15:00                : r1, 15:00, 2m
+  first result at W=15.00                : r1, 15:00, 2m
   re-fire with the late event (correction) : r2, 15:08, 2m
   side output -> corrector (purged)       : r3, 15:20, 2m
 ```

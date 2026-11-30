@@ -19,7 +19,7 @@ sequenceDiagram
   alt clean and covered
     K-->>H: APPROVE (amount) within seconds
   else not covered
-    K-->>H: REJECT (rule reason; never by the model alone)
+    K-->>H: REJECT (rule reason, never by the model alone)
   else needs a human
     K->>R: PEND: review queue
     R-->>K: approve / reject within the SLA

@@ -55,8 +55,8 @@ sequenceDiagram
 timeline
   title Two clocks for one policy version
   1 Feb : valid_from of the waiver (valid time)
-  3 Mar 09:14 : request event time : joined with version 4
-  3 Mar 16:00 : version 5 recorded (transaction time) : correction published
+  3 Mar 09.14 : request event time : joined with version 4
+  3 Mar 16.00 : version 5 recorded (transaction time) : correction published
 ```
 
 ## See it run

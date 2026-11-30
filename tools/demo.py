@@ -85,6 +85,16 @@ def kind_up() -> bool:
     return r.returncode == 0
 
 
+def ensure_model() -> None:
+    """A fresh checkout has no model: train the deterministic bootstrap model (`pulse ml bootstrap`) first, as
+    the decision service's `auto` source falls back to it when the MLflow registry has no champion."""
+    check = ("from pulse.decision.model import ModelStore; from pulse.ml.config import model_config; "
+             "import sys; sys.exit(0 if ModelStore().champion(str(model_config()['name'])) else 1)")  # fmt: skip
+    if subprocess.run([PY, "-c", check], cwd=ROOT, check=False).returncode != 0:
+        print("== no champion model yet: `pulse ml bootstrap` (deterministic training, a few minutes)", flush=True)
+        subprocess.run([PY, "-m", "pulse.cli", "ml", "bootstrap"], cwd=ROOT, check=True)
+
+
 def load_summary() -> dict[str, dict[str, object]]:
     f = OUT / "summary.json"
     return json.loads(f.read_text()) if f.exists() else {}
@@ -176,6 +186,7 @@ def main() -> int:
             print("kind is up as well: Tier A and Tier B do not fit in memory together (ADR 0006); "
                   "the Tier B stages run in `make demo` when only kind is up")  # fmt: skip
         t0 = time.time()
+        ensure_model()
         for name, env in plan:
             summary[f"fast:{name}"] = run_stage(name, env, "fast")
             save_summary(summary)
@@ -196,6 +207,8 @@ def main() -> int:
         if st.tier == "B" and not b_up:
             print(f"== {st.title}: skipped, the kind cluster is not up")
             continue
+        if st.tier == "A":
+            ensure_model()
         summary[name] = run_stage(name, {}, "full")
         save_summary(summary)
         failed |= summary[name]["result"] == "FAIL"

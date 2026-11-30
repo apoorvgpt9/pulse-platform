@@ -95,6 +95,22 @@ Every pod gets explicit requests and limits from these numbers (enforced by a te
 
 **A-10. No real AWS.** Every process gets explicit local S3 credentials and endpoint, and placeholder `AWS_*` variables from the environment are overridden. *Why:* PLAN.md §1.2 (no cloud credentials) and the Polaris incident in spike 2. *Change:* never; Terraform for AWS is validate-only (Phase 15).
 
-**A-11. Local development credentials are committed, real secrets never are.** Tier A uses fixed, obviously-local values (`pulse-local`, `pulse-local-secret`) listed in `config/profiles/local.yaml`. Tier B generates secrets at `make cluster-up` (Sealed Secrets). Generated passwords (e.g. Gitea's) live in `.data/` (gitignored). *Why:* reproducible local runs without a secrets manager; gitleaks runs in CI. *Change:* `config/profiles/local.yaml`.
+**A-11. Local development credentials are committed, real secrets never are.** Tier A uses fixed, obviously-local values (`pulse-local`, `pulse-local-secret`) listed in `config/profiles/local.yaml`. Tier B generates random secrets in the cluster at `make cluster-up` (`tools/kind/secrets.sh`; Sealed Secrets and External Secrets are not used, a recorded gap). Generated passwords (e.g. Gitea's) live in `.data/` (gitignored). *Why:* reproducible local runs without a secrets manager; gitleaks runs in CI. *Change:* `config/profiles/local.yaml`.
 
 **A-12. Timeboxes are guidance for an agent working at machine speed.** The plan's minutes assume an 18-hour run. Where a phase finishes early the next one starts; where one runs long the cut order in PLAN.md §12 applies and the cut is recorded in `docs/STATUS.md`.
+
+**A-13. B2's network fault is a partition.** PLAN.md asks for 2 s of delay into one broker; this machine's kernel has no `netem` (nor `prio`) qdisc, so Chaos Mesh cannot inject delay, loss or bandwidth limits. B2 partitions the broker from every pod instead (unbounded delay). *Why:* the closest fault this kernel allows; harsher, not weaker. *Change:* on a kernel with netem, `infra/chaos/broker-network-delay.yaml` runs as written.
+
+**A-14. B2's stated recovery time.** Recovered = after the fault's lag peak, every decision-path group at or below 100 records for 6 s; objective 120 s per fault. *Why:* 100 records is about 2 s of B2's input, above the Iceberg sink's checkpoint-paced oscillation (up to about 70). These numbers were fixed while analysing the first passing run, not before it (recorded in STATUS). *Change:* `RECOVERED_RECORDS`, `RECOVERY_SLO_S` in `tests/kind/test_b2_chaos.py`.
+
+**A-15. Autoscaling is frozen during a schema rollout (B5 at Tier B).** The Flink autoscaler's rescale is a stop-with-savepoint and resubmit, i.e. a consumer restart unrelated to the schema; the test puts the two consumer jobs' autoscalers in advisor mode for the window and restores them. *Why:* B5's claim is "no restart caused by the schema change"; a planned operation should not run concurrently. *Change:* `_freeze_autoscaling` in `tests/kind/test_b5_schema_evolution_kind.py`.
+
+**A-16. Host access to Tier B Postgres disables TLS on the kubectl tunnel.** Postgres resets the TCP connection when a TLS session closes, and `kubectl port-forward` exits on any reset (10 of 20 TLS connections failed; 20 of 20 plain ones succeeded). The tunnel itself is TLS (kubectl to API server to kubelet); in-cluster clients keep TLS. *Change:* `tools/kind/host-access.sh`.
+
+**A-17. The national cost estimate.** On-demand list prices from AWS's public price list for ap-south-1 (publication dates recorded), one region, no Savings Plans, no support, no DR region; volumes per message from Tier A measurements; every assumption in `VOLUME` in `tools/cost_model.py`. *Why:* cut 1 keeps a one-page estimate. *Change:* `tools/cost_model.py --refresh`.
+
+**A-18. `make demo-fast` runs reduced settings.** B4 for 3 days instead of 30 (B7 is fixed at 2 days); a stage's evidence goes to `docs/_generated/demo/<stage>/`; the canonical evidence the documentation quotes comes from the full runs and is never overwritten by a demo run. *Why:* the 15-minute budget. *Change:* `FAST` in `tools/demo.py`.
+
+**A-19. The KEDA experiment builds its backlog by pausing autoscaling at 0 replicas.** *Why:* B2's load is too light to exceed the lag target (200 records per replica); a deterministic backlog shows the whole scale-out and scale-in. *Change:* `tests/kind/test_keda_autoscaling.py`.
+
+**A-20. Kafka Connect gets 768 MiB at Tier B** (ADR 0006's budget said 512 MiB): it was OOM-killed at 512 MiB while Debezium streamed a 147k-row policy seed. *Change:* `infra/gitops/platform/connect/connect.yaml`.

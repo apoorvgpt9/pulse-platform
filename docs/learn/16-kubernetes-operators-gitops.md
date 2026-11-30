@@ -38,7 +38,7 @@ Stateful systems make it worse. Restarting a Kafka broker safely means checking 
 
 - **Kubernetes** runs containers in **pods** on **nodes** and keeps *declared* objects true: a Deployment says "2 replicas", the controller makes it so.
 - A **custom resource** extends the API: `Kafka`, `FlinkSessionJob`, `Cluster` (Postgres). An **operator** is a controller for one: it watches the resource and does what an expert would, in a loop (*reconcile*). Strimzi knows how to roll brokers one at a time; the Flink operator knows to take a savepoint before an upgrade; CloudNativePG knows how to fail over.
-- **Argo CD** is a controller for *Git*: it compares the repository to the cluster (*diff*), applies the difference (*sync*), and, with **self-heal**, reverts manual drift. The **app of apps** pattern makes one Application whose only job is to create the others, so a cluster bootstraps from a single object.
+- **Argo CD** is a controller for *Git*: it compares the repository to the cluster (*diff*), applies the difference (*sync*), and, with **self-heal**, reverts manual drift. The **[app of apps](../glossary.md#app-of-apps)** pattern makes one Application whose only job is to create the others, so a cluster bootstraps from a single object.
 - **Sync waves** order the bootstrap: operators (their custom resource definitions) before the resources that use them.
 
 ```mermaid

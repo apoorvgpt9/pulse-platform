@@ -29,7 +29,7 @@ There is also the law. A member can ask to be forgotten, yet the insurer must ke
 
 - **Authentication** says who a client is; **authorisation** says what it may do. Kafka authenticates with TLS client certificates (mTLS), SASL passwords or (on AWS) IAM, and authorises with **ACLs**: principal × resource (topic, group, transactional id, cluster) × operation (Read, Write, Describe...).
 - **Least privilege**: each principal gets only what its job needs. A consumer needs Read on its topics *and* on its consumer group; an exactly-once producer needs Write on its **transactional-id prefix**.
-- **Pseudonymisation**: replacing an identifier by a token that cannot be reversed without a key. PULSE's tokens are keyed HMAC-SHA256; identity lives only in a vault whose rows are encrypted with a per-member key. **Crypto-shredding** erases a member by destroying that key: every token in every log becomes unlinkable, without rewriting the logs.
+- **Pseudonymisation**: replacing an identifier by a token that cannot be reversed without a key. PULSE's tokens are keyed HMAC-SHA256; identity lives only in a vault whose rows are encrypted with a per-member key. **[Crypto-shredding](../glossary.md#crypto-shredding)** erases a member by destroying that key: every token in every log becomes unlinkable, without rewriting the logs.
 
 ```mermaid
 sequenceDiagram

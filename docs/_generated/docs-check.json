@@ -1,0 +1,42 @@
+{
+  "mermaid_total": 74,
+  "chapters": 21,
+  "adrs": 30,
+  "charts": 16,
+  "chapters_under_3_diagrams": {},
+  "mermaid_per_file": {
+    "README.md": 1,
+    "docs/adr/0001-requirement-conflicts.md": 1,
+    "docs/environment.md": 1,
+    "docs/learn/00-start-here.md": 3,
+    "docs/learn/01-the-business.md": 3,
+    "docs/learn/02-architecture.md": 3,
+    "docs/learn/03-events-and-synthetic-data.md": 3,
+    "docs/learn/04-kafka-from-zero.md": 3,
+    "docs/learn/05-schemas-and-stream-contracts.md": 4,
+    "docs/learn/06-cdc-and-temporal-joins.md": 3,
+    "docs/learn/07-flink-from-zero.md": 4,
+    "docs/learn/08-exactly-once.md": 3,
+    "docs/learn/09-features-online-offline-pit.md": 3,
+    "docs/learn/10-decision-service-and-explanations.md": 3,
+    "docs/learn/11-ml-lifecycle-and-responsible-ai.md": 3,
+    "docs/learn/12-human-review-and-sla-timers.md": 3,
+    "docs/learn/13-streaming-lakehouse-replay-backfill.md": 3,
+    "docs/learn/14-real-time-analytics-clickhouse.md": 3,
+    "docs/learn/15-observability-and-slos.md": 3,
+    "docs/learn/16-kubernetes-operators-gitops.md": 4,
+    "docs/learn/17-security-on-streams.md": 4,
+    "docs/learn/18-chaos-engineering.md": 4,
+    "docs/learn/20-two-region-failover.md": 4,
+    "docs/learn/22-decisions-recap.md": 3,
+    "docs/spikes.md": 1,
+    "docs/versions.md": 1
+  },
+  "problems": [
+    "README.md: broken link docs/learn/21-the-seven-demos.md",
+    "README.md: broken link docs/learn/21-the-seven-demos.md",
+    "README.md: broken link docs/VERIFICATION.md",
+    "mermaid_total: 74 < 80",
+    "chapters: 21 < 23"
+  ]
+}

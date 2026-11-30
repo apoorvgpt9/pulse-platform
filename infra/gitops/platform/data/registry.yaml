@@ -11,6 +11,19 @@ spec:
   template:
     metadata: {labels: {app: registry}}
     spec:
+      # Apicurio initialises its SQL storage once, at start, and does not retry: started before its database
+      # exists (a fresh `make cluster-up`), it stays broken. So: wait for the database first, and let the
+      # liveness probe (management port 9000) restart it if its storage still fails.
+      initContainers:
+        - name: wait-for-database
+          image: ghcr.io/cloudnative-pg/postgresql:16.15
+          command: ["sh", "-c", "until psql -h pulse-pg-rw -U pulse_app -d registry -c 'select 1' >/dev/null 2>&1; do echo waiting for the registry database; sleep 3; done"]
+          env:
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: pulse-pg-app, key: password}}
+          resources:
+            requests: {memory: 16Mi, cpu: 10m}
+            limits: {memory: 64Mi}
       containers:
         - name: registry
           image: quay.io/apicurio/apicurio-registry:3.3.6  # docker.io lacks the 3.3.x tags
@@ -31,6 +44,11 @@ spec:
             httpGet: {path: /apis/ccompat/v7/subjects, port: 8080}
             periodSeconds: 5
             failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /health/live, port: 9000}
+            initialDelaySeconds: 90
+            periodSeconds: 10
+            failureThreshold: 3
 ---
 apiVersion: v1
 kind: Service

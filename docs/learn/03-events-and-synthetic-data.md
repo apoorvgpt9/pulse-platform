@@ -52,7 +52,7 @@ sequenceDiagram
   participant G as Generator
   participant T as Ground truth
   participant K as Kafka
-  G->>T: request R (fraud: ring P-17; expected outcome: PEND)
+  G->>T: request R (fraud ring P-17, expected outcome PEND)
   G->>K: R delivered at 10:00:00 (event time 09:55:12, clock skew)
   Note over G: hospital outage 10:05-16:05
   G->>K: stay events from the outage, delivered 16:05 (event times 10:05-16:05)

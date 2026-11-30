@@ -34,7 +34,7 @@ A cashless pre-auth platform is a dependency of every hospital desk in the count
 
 - **RTO** (recovery time objective): how long the service may be down. **RPO** (recovery point objective): how much recent data may be missing after the switch, here counted in events ([RTO and RPO](../glossary.md#rto-rpo)).
 - **Active–passive**: only one region does the work at a time; the other keeps warm copies of the data. **Active–active** shares the work, and pays for it with conflict resolution on every write.
-- **MirrorMaker 2** copies topics between Kafka clusters with Kafka Connect. Its **checkpoint connector** translates consumer-group offsets from the source cluster's offsets to the target's, so a consumer in B resumes near where A's left off.
+- **[MirrorMaker 2](../glossary.md#mirrormaker2)** copies topics between Kafka clusters with Kafka Connect. Its **checkpoint connector** translates consumer-group offsets from the source cluster's offsets to the target's, so a consumer in B resumes near where A's left off.
 - A **lease with a fencing token**: the holder renews a time-limited claim; every change of holder increments an **epoch**, and work stamped with an old epoch is refused. That stops a "zombie" region that comes back after its lease expired.
 
 ### How it works here (ADR 0027)
@@ -52,7 +52,7 @@ sequenceDiagram
   participant B as Region B decision service
   participant H as Hospital gateway
   A->>L: renew (holder A, epoch 7) every 5 s
-  MM->>MM: replicate topics; translate group offsets
+  MM->>MM: replicate topics, translate group offsets
   Note over A: region A fails
   L->>L: no renewal: expires 20 s later
   B->>L: acquire: holder B, epoch 8

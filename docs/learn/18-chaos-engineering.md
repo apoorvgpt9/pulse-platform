@@ -26,7 +26,7 @@ Chapter 08 argued that every hop is either transactional or idempotent. Argument
 
 ### Concepts first
 
-- **Chaos engineering** is experimentation: state a **hypothesis** about the system's steady state ("no request gets two decisions; lag recovers within two minutes"), inject a realistic fault, and try to disprove the hypothesis.
+- **Chaos engineering** is experimentation (a [chaos experiment](../glossary.md#chaos-experiment)): state a **hypothesis** about the system's steady state ("no request gets two decisions; lag recovers within two minutes"), inject a realistic fault, and try to disprove the hypothesis.
 - Every experiment has a **blast radius** (what it can affect), an **abort condition** (when to stop early) and a **measured result**. Run it under realistic load: an idle system survives almost anything.
 - **Ground truth** turns "it looked fine" into numbers: the generator knows every request it sent, so after the experiment every request must have exactly one decision.
 - **Chaos Mesh** expresses faults as Kubernetes resources: `PodChaos` (kill a pod), `NetworkChaos` (delay, loss, partition), and others, selected by labels.
@@ -80,9 +80,9 @@ sequenceDiagram
   K-->>DS: everything up to T9, at once
 ```
 
-That is the read-committed isolation working as designed: the consumer never sees records that might be rolled back. Correctness holds; the cost is recovery time, and the lever is the transaction timeout (STATUS, Gaps).
+That is the read-committed isolation working as designed ([last stable offset](../glossary.md#lso)): the consumer never sees records that might be rolled back. Correctness holds; the cost is recovery time, and the lever is the transaction timeout (STATUS, Gaps).
 
-**The network fault.** B2 asks for 2 s of network delay on one broker. This machine's kernel has no `netem` qdisc and no `prio` qdisc, so every tc-based Chaos Mesh action fails with "unable to set tcs". The test therefore **partitions** the same broker from every pod (iptables rules on the peers' side): unbounded delay instead of 2 s, a harsher fault, which also covers §8's "partition between a broker and the controller quorum". Two more surprises, both handled in the test:
+**The network fault.** B2 asks for 2 s of network delay on one broker. This machine's kernel has no [`netem`](../glossary.md#netem) qdisc and no `prio` qdisc, so every tc-based Chaos Mesh action fails with "unable to set tcs". The test therefore **partitions** the same broker from every pod (iptables rules on the peers' side): unbounded delay instead of 2 s, a harsher fault, which also covers §8's "partition between a broker and the controller quorum". Two more surprises, both handled in the test:
 
 - Chaos Mesh never ended the partition on its 30 s `duration`, because the selected pod's own record keeps retrying; it was in force for 128 s. The test now ends it itself by pausing the experiment and waiting until every peer's rules are gone.
 - Deleting an experiment whose finalizer is held by a record that cannot apply needs the finalizer cleared, *after* the delete (before it, the controller re-adds it).

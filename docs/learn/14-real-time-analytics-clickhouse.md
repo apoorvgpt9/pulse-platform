@@ -90,7 +90,7 @@ sequenceDiagram
   K->>KE: same record again (a redelivery)
   KE->>MV: decode
   MV->>RMT: insert the duplicate row
-  Note over RMT: background merges keep one row per key;<br/>queries use FINAL, so they see one row now
+  Note over RMT: background merges keep one row per key,<br/>queries use FINAL, so they see one row now
 ```
 
 ## Why this way
