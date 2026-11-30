@@ -3,7 +3,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: preauth-requested
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -22,7 +22,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: stay-events
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -41,7 +41,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: policy-changes
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -60,7 +60,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: provider-status
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -79,7 +79,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: investigation-outcomes
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -98,7 +98,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: reviewer-actions
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -117,7 +117,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: preauth-validated
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -136,7 +136,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: preauth-enriched
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -155,7 +155,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: policy-corrections
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -174,7 +174,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: features-updates
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -193,7 +193,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: decisions
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -212,7 +212,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: sla-actions
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -231,7 +231,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: connect-configs
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -250,7 +250,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: connect-offsets
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -269,7 +269,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: connect-status
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -288,7 +288,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: --debezium-heartbeat-policyadmin
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -307,7 +307,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: preauth-requested-dlq
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -326,7 +326,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: stay-events-dlq
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -345,7 +345,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: reviewer-actions-dlq
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -364,7 +364,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
   name: preauth-enriched-dlq
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:

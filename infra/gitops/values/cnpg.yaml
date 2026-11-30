@@ -1,0 +1,4 @@
+# CloudNativePG operator 1.30.2: the Postgres for decisions, outbox, review and the policy admin database.
+resources:
+  requests: {memory: 192Mi, cpu: 50m}
+  limits: {memory: 256Mi}

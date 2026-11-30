@@ -11,6 +11,7 @@ users:
     read: [preauth.requested, policy.changes, provider.status]
     write: [preauth.validated, policy.corrections, preauth.requested.dlq]
     groups: [flink-temporal]
+    transactional_id_prefixes: [flink-temporal]   # policy.corrections is an exactly-once sink
   flink-features:
     read: [preauth.validated, stay.events, decisions, features.updates]
     write: [preauth.enriched, features.updates, stay.events.dlq]
@@ -38,3 +39,10 @@ users:
     read: [_apicurio_registry]
     write: [_apicurio_registry]
     groups: [apicurio-registry]
+  harness:              # Tier B tests only (B2 / B5 load and ground-truth checks from the host, through the
+                        # external listener); a test principal, not part of a production deployment
+    read: [preauth.requested, stay.events, provider.status, investigation.outcomes, reviewer.actions,
+           preauth.validated, preauth.enriched, features.updates, decisions, sla.actions, policy.corrections,
+           preauth.requested.dlq, stay.events.dlq, preauth.enriched.dlq, reviewer.actions.dlq]
+    write: [preauth.requested, stay.events, provider.status, investigation.outcomes]
+    group_prefixes: [pulse-harness, pulse-lag, pulse-b2, pulse-b5]

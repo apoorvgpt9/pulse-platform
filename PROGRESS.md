@@ -55,7 +55,7 @@
 | 10 | Observability and SLOs | **done** | `pytest tests/integration/test_tracing.py` PASS (12/12 chains); `make slo-check` (50 rules) |
 | 11 | Kubernetes platform and GitOps | pending | |
 | 12 | Chaos and schema evolution under load | pending | |
-| 13 | Performance and capacity | pending | |
+| 13 | Performance and capacity | in progress | B1 PASS at Tier A: p99 174 ms at 10x peak (`pytest tests/acceptance/test_b1_load.py`); ramp/KEDA/cost pending |
 | 14 | Two-region failover | pending | |
 | 15 | Terraform and CI hardening | pending | |
 | 16 | Acceptance and demo | pending | |

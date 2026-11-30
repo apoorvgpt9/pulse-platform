@@ -17,7 +17,7 @@ from pulse.common.topics import desired
 
 ROOT = Path(__file__).resolve().parent.parent
 CLUSTER = "pulse"
-NAMESPACE = "kafka"
+NAMESPACE = "pulse"  # Kafka, Connect, Flink and the services share it: KafkaUser secrets are namespaced
 
 
 def _acl(resource: dict[str, Any], operations: list[str]) -> dict[str, Any]:
@@ -51,6 +51,8 @@ def users() -> list[dict[str, Any]]:
             for t in s.get("write", [])
         ]
         acls += [_acl({"type": "group", "name": g, "patternType": "literal"}, ["Read"]) for g in s.get("groups", [])]
+        acls += [_acl({"type": "group", "name": g, "patternType": "prefix"}, ["Read"])
+                 for g in s.get("group_prefixes", [])]  # fmt: skip
         acls += [
             _acl({"type": "transactionalId", "name": p, "patternType": "prefix"}, ["Write", "Describe"])
             for p in s.get("transactional_id_prefixes", [])

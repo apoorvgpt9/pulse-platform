@@ -1,0 +1,23 @@
+# Runtime dependencies of the PULSE services image (decision service, outbox relay, notifier, review API, lag
+# exporter). A subset of pyproject.toml: no training, notebooks, lakehouse or MLflow server stack (services load
+# models from the file store baked into the image, `--model-source file`). Versions are resolved from uv.lock.
+confluent-kafka
+fastavro
+httpx
+attrs
+cachetools
+pydantic
+pyyaml
+typer
+structlog
+orjson
+psycopg[binary]
+psycopg-pool
+valkey
+numpy
+lightgbm
+fastapi
+uvicorn
+opentelemetry-sdk
+opentelemetry-exporter-otlp-proto-http
+prometheus-client

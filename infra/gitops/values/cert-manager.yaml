@@ -1,0 +1,15 @@
+# cert-manager 1.21.3: a self-signed issuer for PULSE's internal HTTPS endpoints (review API); Kafka's TLS is
+# Strimzi's own CA (ADR 0020).
+crds:
+  enabled: true
+resources:
+  requests: {memory: 64Mi, cpu: 20m}
+  limits: {memory: 128Mi}
+webhook:
+  resources:
+    requests: {memory: 32Mi}
+    limits: {memory: 64Mi}
+cainjector:
+  resources:
+    requests: {memory: 64Mi}
+    limits: {memory: 128Mi}

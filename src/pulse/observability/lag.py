@@ -17,6 +17,7 @@ from confluent_kafka.admin import AdminClient
 from prometheus_client import Gauge, start_http_server
 
 from pulse.common.config import profile
+from pulse.common.kafka import client_base
 
 log = structlog.get_logger("pulse.lag")
 LAG_RECORDS = Gauge("pulse_consumer_lag_records", "End offset minus committed offset", ["group", "topic"])
@@ -55,9 +56,9 @@ def measure(admin: AdminClient, probe: Consumer, pattern: str = DEFAULT_GROUPS) 
 
 def serve(port: int, interval_s: float = 15.0, pattern: str = DEFAULT_GROUPS) -> None:
     cfg = profile()
-    admin = AdminClient({"bootstrap.servers": cfg["kafka"]["bootstrap"]})
-    probe = Consumer({"bootstrap.servers": cfg["kafka"]["bootstrap"], "group.id": "pulse-lag-probe",
-                      "enable.auto.commit": False, "isolation.level": "read_committed"})  # fmt: skip
+    admin = AdminClient(client_base(cfg))
+    probe = Consumer({**client_base(cfg), "group.id": "pulse-lag-probe", "enable.auto.commit": False,
+                      "isolation.level": "read_committed"})  # fmt: skip
     start_http_server(port, addr="127.0.0.1")
     while True:
         try:

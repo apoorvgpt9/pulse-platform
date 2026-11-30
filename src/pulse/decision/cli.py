@@ -88,8 +88,9 @@ def bootstrap(
 ) -> None:
     """Train the deterministic bootstrap fraud model and make it the champion if there is none."""
     from pulse.ml import bootstrap as bs
+    from pulse.ml.config import model_config
 
-    cfg = bs.model_config()
+    cfg = model_config()
     if dataset is None:
         from pulse.generator.engine import Engine, Window
         from pulse.generator.profile import load_profile
@@ -125,8 +126,8 @@ def train_cmd(
 @ml_app.command("promote")
 def promote_cmd(version: str, alias: str = typer.Option("champion")) -> None:
     """Point an alias at a registered version (refused unless its gate passed)."""
-    from pulse.ml import bootstrap
+    from pulse.ml.config import model_config
     from pulse.ml.registry import Registry
 
-    Registry().set_alias(str(bootstrap.model_config()["governed_name"]), alias, version)
+    Registry().set_alias(str(model_config()["governed_name"]), alias, version)
     typer.echo(f"{alias} -> v{version}")

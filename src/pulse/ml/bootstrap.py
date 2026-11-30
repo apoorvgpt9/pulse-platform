@@ -16,19 +16,14 @@ from typing import Any
 import lightgbm as lgb
 import numpy as np
 import pyarrow.parquet as pq
-import yaml
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 from pulse.decision.model import ModelMeta, ModelStore
 from pulse.features import definitions, offline
+from pulse.ml.config import model_config
 from pulse.replay.reference import temporal_reference
 
-MODEL_CONFIG = Path(__file__).resolve().parents[3] / "config" / "models" / "fraud.yaml"
 ANCHOR_MS = 1_793_557_800_000  # 2026-11-02 00:00 IST, the anchor the tests use (a Monday)
-
-
-def model_config(path: Path = MODEL_CONFIG) -> dict[str, Any]:
-    return dict(yaml.safe_load(path.read_text()))
 
 
 Vectors = tuple[list[str], list[dict[str, Any]], list[int], list[int]]

@@ -14,7 +14,8 @@ from typing import Any
 
 import numpy as np
 
-from pulse.ml import bootstrap, train
+from pulse.ml import train
+from pulse.ml.config import model_config
 from pulse.ml.registry import Registry
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -60,7 +61,7 @@ def train_candidate(
 ) -> Candidate:
     """``reuse_frame`` keeps the (deterministic) feature frame in memory between candidates of one process;
     ``False`` recomputes everything from the dataset (what the reproducibility check needs)."""
-    c = dict(cfg or bootstrap.model_config())
+    c = dict(cfg or model_config())
     if params:
         c["params"] = dict(c["params"]) | params
     dataset = train.training_dataset(c)
@@ -131,7 +132,7 @@ def train_on_vectors(vectors: dict[str, dict[str, Any]], labels: dict[str, Any],
                      note: str = "") -> Candidate:  # fmt: skip
     """A candidate trained on given point-in-time vectors (e.g. read back from the offline store) with labels
     from the label policy; same fit, evaluation and gate as ``train_candidate``."""
-    c = dict(cfg or bootstrap.model_config())
+    c = dict(cfg or model_config())
     feats = list(c["features"])
     ids = sorted((rid for rid in vectors if labels.get(rid) is not None and labels[rid].value is not None),
                  key=lambda r: (times[r], r))  # fmt: skip

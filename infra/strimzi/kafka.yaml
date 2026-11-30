@@ -5,7 +5,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: KafkaNodePool
 metadata:
   name: dual-role
-  namespace: kafka
+  namespace: pulse
   labels:
     strimzi.io/cluster: pulse
 spec:
@@ -38,7 +38,7 @@ apiVersion: kafka.strimzi.io/v1
 kind: Kafka
 metadata:
   name: pulse
-  namespace: kafka
+  namespace: pulse
 spec:
   kafka:
     version: 4.3.2
@@ -49,6 +49,21 @@ spec:
         tls: true
         authentication:
           type: tls
+      # Tier B tests only: the host reaches the brokers through node ports (kind node IPs), still mTLS; the
+      # advertised addresses are node IPs, so the host harness disables hostname verification (ADR 0020).
+      - name: external
+        port: 9094
+        type: nodeport
+        tls: true
+        authentication:
+          type: tls
+        configuration:
+          preferredNodePortAddressType: InternalIP
+          bootstrap: {nodePort: 32100}
+          brokers:
+            - {broker: 0, nodePort: 32000}
+            - {broker: 1, nodePort: 32001}
+            - {broker: 2, nodePort: 32002}
     authorization:
       type: simple
       superUsers: []        # no shared superuser: every service has its own principal and ACLs

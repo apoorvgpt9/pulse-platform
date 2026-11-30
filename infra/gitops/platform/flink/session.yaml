@@ -1,0 +1,80 @@
+# One Flink session cluster for the decision path (ADR 0009, 0019): the jobs below are FlinkSessionJob resources.
+# Kafka clients use mTLS: an init container writes client.properties from the flink-jobs KafkaUser secret and the
+# cluster CA, and every job reads it (--kafka-properties-file). Autoscaler on (Phase 13 charts it).
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata: {name: pulse, namespace: pulse}
+spec:
+  image: localhost:5010/pulse/flink:@@TAG@@
+  flinkVersion: v2_0
+  serviceAccount: flink
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "8"
+    state.backend.type: rocksdb
+    state.backend.incremental: "true"
+    execution.checkpointing.interval: 5s
+    execution.checkpointing.dir: file:///flink-data/checkpoints
+    execution.checkpointing.savepoint-dir: file:///flink-data/savepoints
+    restart-strategy.type: exponential-delay
+    jobmanager.memory.jvm-metaspace.size: 512m
+    taskmanager.memory.jvm-metaspace.size: 384m
+    taskmanager.memory.managed.fraction: "0.3"
+    metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+    metrics.reporter.prom.port: "9249"
+    job.autoscaler.enabled: "true"
+  jobManager:
+    resource: {memory: 1280m, cpu: 0.5}
+  taskManager:
+    replicas: 1
+    resource: {memory: 2048m, cpu: 1.5}
+  podTemplate:
+    spec:
+      initContainers:
+        - name: kafka-client-config   # one properties file per job principal (least privilege, ADR 0020)
+          image: localhost:5010/pulse/flink:@@TAG@@
+          command: ["sh", "-c"]
+          args:
+            - |
+              for u in flink-temporal flink-features flink-sla flink-iceberg; do
+                cat > /etc/pulse/client/$u.properties <<EOP
+              security.protocol=SSL
+              ssl.truststore.type=PKCS12
+              ssl.truststore.location=/etc/pulse/kafka-ca/ca.p12
+              ssl.truststore.password=$(cat /etc/pulse/kafka-ca/ca.password)
+              ssl.keystore.type=PKCS12
+              ssl.keystore.location=/etc/pulse/kafka-users/$u/user.p12
+              ssl.keystore.password=$(cat /etc/pulse/kafka-users/$u/user.password)
+              EOP
+              done
+          volumeMounts:
+            - {name: client, mountPath: /etc/pulse/client}
+            - {name: kafka-ca, mountPath: /etc/pulse/kafka-ca}
+            - {name: user-flink-temporal, mountPath: /etc/pulse/kafka-users/flink-temporal}
+            - {name: user-flink-features, mountPath: /etc/pulse/kafka-users/flink-features}
+            - {name: user-flink-sla, mountPath: /etc/pulse/kafka-users/flink-sla}
+            - {name: user-flink-iceberg, mountPath: /etc/pulse/kafka-users/flink-iceberg}
+      containers:
+        - name: flink-main-container
+          volumeMounts:
+            - {name: client, mountPath: /etc/pulse/client}
+            - {name: kafka-ca, mountPath: /etc/pulse/kafka-ca}
+            - {name: user-flink-temporal, mountPath: /etc/pulse/kafka-users/flink-temporal}
+            - {name: user-flink-features, mountPath: /etc/pulse/kafka-users/flink-features}
+            - {name: user-flink-sla, mountPath: /etc/pulse/kafka-users/flink-sla}
+            - {name: user-flink-iceberg, mountPath: /etc/pulse/kafka-users/flink-iceberg}
+            - {name: flink-data, mountPath: /flink-data}
+      volumes:
+        - {name: client, emptyDir: {}}
+        - {name: kafka-ca, secret: {secretName: pulse-cluster-ca-cert}}   # copied from the kafka namespace
+        - {name: user-flink-temporal, secret: {secretName: flink-temporal}}
+        - {name: user-flink-features, secret: {secretName: flink-features}}
+        - {name: user-flink-sla, secret: {secretName: flink-sla}}
+        - {name: user-flink-iceberg, secret: {secretName: flink-iceberg}}
+        - {name: flink-data, persistentVolumeClaim: {claimName: flink-data}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: flink-data, namespace: pulse}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 4Gi}}

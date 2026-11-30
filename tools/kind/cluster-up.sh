@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Create the Tier B kind cluster (idempotent). Platform components are installed by Argo CD afterwards.
+# Tier B from zero (idempotent, PLAN.md Phase 11): kind cluster -> PULSE images -> Gitea + Argo CD -> secrets ->
+# the GitOps repository -> the app-of-apps. Everything after Argo CD is reconciled from Git (ADR 0019).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 export PATH="$ROOT/.tools/kind:$ROOT/.tools/kubectl:$ROOT/.tools/helm:$PATH"
@@ -16,3 +17,30 @@ if ! "$KIND" get clusters 2>/dev/null | grep -qx pulse; then
 fi
 "$KIND" get kubeconfig --name pulse > "$ROOT/.data/kubeconfig"
 echo "export KUBECONFIG=$ROOT/.data/kubeconfig"
+export KUBECONFIG="$ROOT/.data/kubeconfig"
+K="$ROOT/.tools/kubectl/kubectl"
+H="$ROOT/.tools/helm/helm"
+[ "${PULSE_SKIP_IMAGES:-0}" = "1" ] || "$ROOT/tools/images/build.sh"
+
+# Gitea (in-cluster Git server) and its admin account
+"$K" apply -f "$ROOT/infra/kind/gitea/gitea.yaml" >/dev/null
+"$K" -n gitea rollout status deploy/gitea --timeout=300s >/dev/null
+[ -f "$ROOT/.data/gitea-admin.pw" ] || python3 -c "import secrets; print(secrets.token_urlsafe(18))" > "$ROOT/.data/gitea-admin.pw"
+chmod 600 "$ROOT/.data/gitea-admin.pw"
+"$K" -n gitea exec deploy/gitea -- gitea admin user create --admin --username pulse-admin \
+  --password "$(cat "$ROOT/.data/gitea-admin.pw")" --email pulse-admin@pulse.invalid --must-change-password=false \
+  >/dev/null 2>&1 || true
+
+# Argo CD (Phase 0 spike 7 settings: no dex/notifications/applicationset, Valkey as its cache)
+"$H" repo add argo https://argoproj.github.io/argo-helm >/dev/null 2>&1 || true
+"$H" upgrade --install argocd argo/argo-cd --version 10.20.0 -n argocd --create-namespace \
+  --set dex.enabled=false --set notifications.enabled=false --set applicationSet.replicas=0 \
+  --set redis.image.repository=valkey/valkey --set redis.image.tag=9.2.1 \
+  --set 'configs.params.server\.insecure=true' --set controller.resources.limits.memory=512Mi \
+  --set repoServer.resources.limits.memory=256Mi --set server.resources.limits.memory=256Mi --wait --timeout 10m >/dev/null
+
+"$ROOT/tools/kind/secrets.sh"
+"$ROOT/tools/kind/gitops-push.sh"
+"$K" apply -f "$ROOT/infra/gitops/root.yaml" >/dev/null
+echo "app-of-apps applied; waiting for the applications to become Synced and Healthy"
+"$ROOT/.venv/bin/python" "$ROOT/tools/kind/wait_apps.py" --timeout "${PULSE_SYNC_TIMEOUT:-1800}"

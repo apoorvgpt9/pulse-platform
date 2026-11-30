@@ -1,0 +1,56 @@
+# Postgres for decisions, outbox, review queue and the policy admin database (CloudNativePG, ADR 0013).
+# Logical replication is on for Debezium (ADR 0017). Passwords: the pulse-pg-app / pulse-pg-policy secrets that
+# tools/kind/secrets.sh generates (never in Git).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pulse-pg
+  namespace: pulse-data
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.15
+  storage:
+    size: 4Gi
+  resources:
+    requests: {memory: 384Mi, cpu: 100m}
+    limits: {memory: 512Mi}
+  postgresql:
+    parameters:
+      wal_level: logical
+      max_replication_slots: "8"
+      max_wal_senders: "8"
+      shared_buffers: 128MB
+      max_connections: "200"
+  bootstrap:
+    initdb:
+      database: pulse
+      owner: pulse_app
+      secret:
+        name: pulse-pg-app
+      postInitSQL:   # roles exist before the managed-role reconciler sets their passwords from secrets
+        - CREATE ROLE policy_admin LOGIN
+        - CREATE ROLE debezium LOGIN REPLICATION
+        - CREATE DATABASE policy_admin OWNER policy_admin
+        - CREATE DATABASE lakekeeper OWNER pulse_app
+  managed:
+    roles:
+      - name: policy_admin
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pulse-pg-policy
+      - name: debezium      # CDC reads through the publication created by policy_admin.sql (ADR 0017)
+        ensure: present
+        login: true
+        replication: true
+        passwordSecret:
+          name: pulse-pg-debezium
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulse-pg-rw-alias
+  namespace: pulse-data
+spec:
+  type: ExternalName
+  externalName: pulse-pg-rw.pulse-data.svc.cluster.local

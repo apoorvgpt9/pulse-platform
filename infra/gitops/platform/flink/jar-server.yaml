@@ -1,0 +1,33 @@
+# Serves the PULSE job jars (baked into the pulse/flink image) over HTTP, so FlinkSessionJob resources can
+# reference them declaratively (the operator downloads jarURI and submits it to the session cluster).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: jar-server, namespace: pulse}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: jar-server}}
+  template:
+    metadata: {labels: {app: jar-server}}
+    spec:
+      initContainers:
+        - name: copy-jars
+          image: localhost:5010/pulse/flink:@@TAG@@
+          command: ["sh", "-c", "cp /opt/flink/usrlib/*.jar /srv/"]
+          volumeMounts: [{name: jars, mountPath: /srv}]
+      containers:
+        - name: httpd
+          image: busybox:1.37.0
+          command: ["httpd", "-f", "-p", "8080", "-h", "/srv"]
+          ports: [{containerPort: 8080}]
+          volumeMounts: [{name: jars, mountPath: /srv}]
+          resources:
+            requests: {memory: 16Mi, cpu: 10m}
+            limits: {memory: 32Mi}
+      volumes: [{name: jars, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: jar-server, namespace: pulse}
+spec:
+  selector: {app: jar-server}
+  ports: [{port: 8080, targetPort: 8080}]

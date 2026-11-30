@@ -52,6 +52,8 @@ _Last updated: Phase 10 (2026-11-30)._
 | Explain API and `pulse explain` (B7) | Verified (A) | **B7 PASS**: 30 random decisions from "yesterday": input offsets checked against Kafka, vectors with versions, rules, model hash, SHAP, review case and winning action, 4 hops, trace link; 26/26 re-scored bit for bit (`docs/_generated/b7/`) |
 | Tracing: W3C context in Kafka headers, one span per hop (OTel, Tempo) | Verified (A) | `tests/integration/test_tracing.py`: 12/12 sampled traces show hospital.submit -> temporal-join -> request-features -> decide with correct parents (`docs/_generated/phase10/trace-span-chain.json`) |
 | Prometheus metrics, consumer lag exporter, SLO rules (burn rates), runbooks, Grafana dashboard | Validated only | `make slo-check`: 50 rules pass `promtool`; metrics endpoints implemented; Prometheus/Grafana not yet run against live traffic |
+| B1: fast decisions under load (10x dev peak, Tier A) | Verified (A) | `tests/acceptance/test_b1_load.py` PASS: 7,123 requests at 1,162 msg/s, p99 174 ms (budget 1,000), per-hop breakdown from 300 traces (`docs/_generated/b1/`) |
+| Stress ramp to the knee; autoscaler and KEDA behaviour charts | not started | Phase 13 (Tier B for the autoscalers) |
 | Everything in Phases 11–18 not listed above | not started | — |
 
 ## Shortcuts (rule 4)

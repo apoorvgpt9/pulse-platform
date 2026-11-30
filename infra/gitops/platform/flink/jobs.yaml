@@ -1,0 +1,50 @@
+# The decision-path jobs as declarative session jobs (ADR 0019). Same jars and arguments as Tier A, with the
+# in-cluster endpoints and the mTLS client properties written by the session's init container.
+---
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkSessionJob
+metadata: {name: temporal-policy, namespace: pulse}
+spec:
+  deploymentName: pulse
+  job:
+    jarURI: http://jar-server.pulse.svc:8080/temporal-policy-0.1.0.jar
+    entryClass: io.pulse.flink.policy.TemporalPolicyJob
+    parallelism: 2
+    upgradeMode: savepoint
+    args: ["--bootstrap", "pulse-kafka-bootstrap.pulse.svc:9093", "--registry", "http://registry.pulse-data.svc:8080/apis/ccompat/v7", "--kafka-properties-file", "/etc/pulse/client/flink-temporal.properties", "--parallelism", "2", "--checkpoint-ms", "5000", "--group", "flink-temporal", "--tx-prefix", "flink-temporal", "--policy-wait-seconds", "20"]
+---
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkSessionJob
+metadata: {name: request-features, namespace: pulse}
+spec:
+  deploymentName: pulse
+  job:
+    jarURI: http://jar-server.pulse.svc:8080/features-0.1.0.jar
+    entryClass: io.pulse.flink.features.RequestFeaturesJob
+    parallelism: 2
+    upgradeMode: savepoint
+    args: ["--bootstrap", "pulse-kafka-bootstrap.pulse.svc:9093", "--registry", "http://registry.pulse-data.svc:8080/apis/ccompat/v7", "--kafka-properties-file", "/etc/pulse/client/flink-features.properties", "--parallelism", "2", "--checkpoint-ms", "5000", "--group", "flink-features", "--valkey", "redis://valkey.pulse-data.svc:6379/0"]
+---
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkSessionJob
+metadata: {name: sla-timers, namespace: pulse}
+spec:
+  deploymentName: pulse
+  job:
+    jarURI: http://jar-server.pulse.svc:8080/sla-timers-0.1.0.jar
+    entryClass: io.pulse.flink.sla.SlaTimerJob
+    parallelism: 2
+    upgradeMode: savepoint
+    args: ["--bootstrap", "pulse-kafka-bootstrap.pulse.svc:9093", "--registry", "http://registry.pulse-data.svc:8080/apis/ccompat/v7", "--kafka-properties-file", "/etc/pulse/client/flink-sla.properties", "--parallelism", "2", "--checkpoint-ms", "5000", "--group", "flink-sla", "--tx-prefix", "flink-sla"]
+---
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkSessionJob
+metadata: {name: iceberg-sink, namespace: pulse}
+spec:
+  deploymentName: pulse
+  job:
+    jarURI: http://jar-server.pulse.svc:8080/iceberg-sink-0.1.0.jar
+    entryClass: io.pulse.flink.iceberg.IcebergSinkJob
+    parallelism: 2
+    upgradeMode: savepoint
+    args: ["--bootstrap", "pulse-kafka-bootstrap.pulse.svc:9093", "--registry", "http://registry.pulse-data.svc:8080/apis/ccompat/v7", "--kafka-properties-file", "/etc/pulse/client/flink-iceberg.properties", "--parallelism", "2", "--checkpoint-ms", "5000", "--group", "flink-iceberg", "--cat.uri", "http://lakekeeper.pulse-data.svc:8181/catalog"]

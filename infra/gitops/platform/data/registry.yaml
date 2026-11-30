@@ -1,0 +1,39 @@
+# Apicurio Registry 3.3.6 (ADR 0002), Confluent-compatible API at /apis/ccompat/v7. Storage: Postgres (the same
+# CNPG cluster; Tier A uses its in-memory/SQL default). Compatibility BACKWARD_TRANSITIVE is set by
+# `pulse schemas register` (Phase 2), run by the bootstrap Job below.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: registry, namespace: pulse-data}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: registry}}
+  template:
+    metadata: {labels: {app: registry}}
+    spec:
+      containers:
+        - name: registry
+          image: apicurio/apicurio-registry:3.3.6
+          env:
+            - {name: APICURIO_STORAGE_KIND, value: sql}
+            - {name: APICURIO_STORAGE_SQL_KIND, value: postgresql}
+            - {name: APICURIO_DATASOURCE_URL, value: "jdbc:postgresql://pulse-pg-rw:5432/pulse"}
+            - {name: APICURIO_DATASOURCE_USERNAME, value: pulse_app}
+            - name: APICURIO_DATASOURCE_PASSWORD
+              valueFrom: {secretKeyRef: {name: pulse-pg-app, key: password}}
+            - {name: APICURIO_CCOMPAT_LEGACY_ID_MODE_ENABLED, value: "false"}
+            - {name: JAVA_OPTS_APPEND, value: "-Xmx320m"}
+          ports: [{containerPort: 8080}]
+          resources:
+            requests: {memory: 384Mi, cpu: 100m}
+            limits: {memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /apis/ccompat/v7/subjects, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 60
+---
+apiVersion: v1
+kind: Service
+metadata: {name: registry, namespace: pulse-data}
+spec:
+  selector: {app: registry}
+  ports: [{port: 8080, targetPort: 8080}]

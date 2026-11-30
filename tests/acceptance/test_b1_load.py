@@ -187,19 +187,30 @@ def test_b1_p99_within_budget_at_10x_peak(run: dict[str, Any]) -> None:
     assert _pct(lat_gated, 99) < BUDGET_P99_MS, report["latency_ms_after_ramp"]
 
 
+def _moving(xs: list[int], w: int = 10) -> list[float]:
+    out, acc = [], 0.0
+    for i, x in enumerate(xs):
+        acc += x
+        if i >= w:
+            acc -= xs[i - w]
+        out.append(acc / min(i + 1, w))
+    return out
+
+
 def _charts(lat: list[float], hops: list[dict[str, float]], gen: dict[str, Any], report: dict[str, Any]) -> None:
     from pulse.observability import charts as style
 
     p50, p99 = _pct(lat, 50), _pct(lat, 99)
     fig, ax = style.figure(
         "B1: request to decision latency at 10x the dev peak",
-        f"{len(lat):,} requests after a {RAMP_S} s ramp, Tier A (4 cores); budget p99 < 1,000 ms",
+        f"{len(lat):,} requests after a {RAMP_S} s ramp, Tier A (4 cores); 10 ms bins",
     )
-    cap = _pct(lat, 99.9)
-    ax.hist([x for x in lat if x <= cap], bins=50, color=style.SERIES[0], edgecolor=style.SURFACE, linewidth=2)
+    top = int(max(lat)) + 10 if lat else 10
+    ax.hist(lat, bins=list(range(0, top + 10, 10)), color=style.SERIES[0], edgecolor=style.SURFACE, linewidth=1)
     style.vreference(ax, p50, f"p50 {p50:.0f} ms", "--")
     style.vreference(ax, p99, f"p99 {p99:.0f} ms", "-")
-    style.vreference(ax, BUDGET_P99_MS, "budget 1,000 ms", ":")
+    style.vreference(ax, BUDGET_P99_MS, "budget: p99 < 1,000 ms", ":")
+    ax.set_xlim(0, BUDGET_P99_MS * 1.05)
     ax.set_xlabel("milliseconds, broker timestamp of the request to broker timestamp of its decision")
     ax.set_ylabel("requests")
     style.legend(ax, "upper right")
@@ -211,18 +222,19 @@ def _charts(lat: list[float], hops: list[dict[str, float]], gen: dict[str, Any],
         style.hbars(ax, HOPS, [("p50", [_pct([s[h] for s in hops], 50) for h in HOPS]),
                                ("p99", [_pct([s[h] for s in hops], 99) for h in HOPS])])  # fmt: skip
         ax.set_xlabel("milliseconds")
-        style.legend(ax, "lower right")
+        style.legend_below(ax, ncol=2)
         style.save(fig, "b1-per-hop")
     req, dec = report["requests_per_s_series"], report["decisions_per_s_series"]
     if req:
         total = gen.get("rate_per_s") or 0
         fig, ax = style.figure(
-            "B1: requests and decisions per second",
+            "B1: requests and decisions per second (10 s moving average)",
             f"broker timestamps; all topics together carried {total:,.0f} msg/s",
         )
-        style.line(ax, list(range(len(req))), req, slot=0, label="requests (preauth.requested)")
-        style.line(ax, list(range(len(dec))), dec, slot=1, label="decisions (decisions, version 0)")
+        style.line(ax, list(range(len(req))), _moving(req), slot=0, label="requests (preauth.requested)")
+        style.line(ax, list(range(len(dec))), _moving(dec), slot=1, label="decisions (decisions, version 0)")
+        ax.set_ylim(0, max(*_moving(req), *_moving(dec)) * 1.3)
         ax.set_xlabel("seconds into the window")
         ax.set_ylabel("per second")
-        style.legend(ax, "lower center")
+        style.legend_below(ax, ncol=2)
         style.save(fig, "b1-throughput")

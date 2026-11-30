@@ -456,9 +456,9 @@ class DecisionService:
 def load_models(source: str = "auto") -> tuple[Scorer, Scorer | None]:
     """The champion (decides) and the challenger (shadow) from the MLflow registry; ``auto`` falls back to the
     Phase 5 bootstrap model in the local store when the registry has no champion or cannot be reached."""
-    from pulse.ml import bootstrap  # noqa: PLC0415 (MLflow is heavy to import; only when needed)
+    from pulse.ml.config import model_config  # noqa: PLC0415 (no training stack in service processes)
 
-    cfg = bootstrap.model_config()
+    cfg = model_config()
     store = ModelStore()
     if source in ("auto", "mlflow"):
         try:

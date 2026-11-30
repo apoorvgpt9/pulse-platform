@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: strimzi-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  sources:
+    - repoURL: http://gitea-http.gitea.svc:3000/pulse-admin/pulse-gitops.git
+      targetRevision: main
+      path: charts/strimzi-kafka-operator
+      helm:
+        releaseName: strimzi-operator
+        valueFiles: [$values/values/strimzi.yaml]
+    - repoURL: http://gitea-http.gitea.svc:3000/pulse-admin/pulse-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pulse
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+    retry: {limit: 10, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}

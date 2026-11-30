@@ -19,13 +19,14 @@ from confluent_kafka.admin import AdminClient, NewTopic
 
 from pulse.common import topics as topic_cfg
 from pulse.common.config import profile
+from pulse.common.kafka import client_base
 
 ROOT = Path(__file__).resolve().parents[3]
 FLINK_JARS = ROOT / "flink" / "jobs"
 
 
 def _admin() -> AdminClient:
-    return AdminClient({"bootstrap.servers": profile()["kafka"]["bootstrap"]})
+    return AdminClient(client_base())
 
 
 def reset_topics(names: Iterable[str], replication: int = 1) -> None:
@@ -217,7 +218,7 @@ def group_lag(group: str, topic: str) -> int:
     tps = [TopicPartition(topic, p) for p in md.partitions]
     res = admin.list_consumer_group_offsets([ConsumerGroupTopicPartitions(group, tps)])
     committed = {tp.partition: tp.offset for tp in res[group].result().topic_partitions}
-    c = Consumer({"bootstrap.servers": profile()["kafka"]["bootstrap"], "group.id": "pulse-harness-probe"})
+    c = Consumer({**client_base(), "group.id": "pulse-harness-probe"})
     lag = 0
     for p in md.partitions:
         _lo, hi = c.get_watermark_offsets(TopicPartition(topic, p), timeout=10)
@@ -252,7 +253,7 @@ def debezium_status(name: str, connect: str = "http://localhost:8083") -> dict[s
 
 # ----------------------------------------------------------------------------- reading results
 def end_offsets(topic: str) -> int:
-    c = Consumer({"bootstrap.servers": profile()["kafka"]["bootstrap"], "group.id": "pulse-harness-probe"})
+    c = Consumer({**client_base(), "group.id": "pulse-harness-probe"})
     md = c.list_topics(topic, timeout=10).topics[topic]
     total = 0
     for p in md.partitions:
@@ -264,7 +265,7 @@ def end_offsets(topic: str) -> int:
 
 def partition_end_offsets(topic: str) -> dict[int, int]:
     """The end offset of every partition (the next offset to be written)."""
-    c = Consumer({"bootstrap.servers": profile()["kafka"]["bootstrap"], "group.id": "pulse-harness-probe"})
+    c = Consumer({**client_base(), "group.id": "pulse-harness-probe"})
     md = c.list_topics(topic, timeout=10).topics[topic]
     out = {p: c.get_watermark_offsets(TopicPartition(topic, p), timeout=10)[1] for p in md.partitions}
     c.close()
@@ -292,7 +293,7 @@ def read_all(
     """Every record currently in the topic (decoded), with its coordinates and timestamp."""
     c = Consumer(
         {
-            "bootstrap.servers": profile()["kafka"]["bootstrap"],
+            **client_base(),
             "group.id": f"pulse-harness-{time.monotonic_ns()}",
             "enable.auto.commit": False,
             "auto.offset.reset": "earliest",

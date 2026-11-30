@@ -33,7 +33,15 @@ def _security(cfg: dict[str, Any]) -> dict[str, str]:
                 "ssl.key.location": k["ssl_key"],
             }
         )
+        if k.get("ssl_endpoint_identification") == "none":  # host-side test harness only (ADR 0020)
+            out["ssl.endpoint.identification.algorithm"] = "none"
     return out
+
+
+def client_base(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Bootstrap servers plus the tier's security settings, for tools that build their own clients."""
+    cfg = cfg or profile()
+    return {"bootstrap.servers": cfg["kafka"]["bootstrap"], **_security(cfg)}
 
 
 def producer_config(client_id: str, transactional_id: str | None = None, **extra: Any) -> dict[str, Any]:
