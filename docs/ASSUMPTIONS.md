@@ -109,7 +109,7 @@ Every pod gets explicit requests and limits from these numbers (enforced by a te
 
 **A-17. The national cost estimate.** On-demand list prices from AWS's public price list for ap-south-1 (publication dates recorded), one region, no Savings Plans, no support, no DR region; volumes per message from Tier A measurements; every assumption in `VOLUME` in `tools/cost_model.py`. *Why:* cut 1 keeps a one-page estimate. *Change:* `tools/cost_model.py --refresh`.
 
-**A-18. `make demo-fast` runs reduced settings.** B4 for 3 days instead of 30 (B7 is fixed at 2 days); a stage's evidence goes to `docs/_generated/demo/<stage>/`; the canonical evidence the documentation quotes comes from the full runs and is never overwritten by a demo run. *Why:* the 15-minute budget. *Change:* `FAST` in `tools/demo.py`.
+**A-18. `make demo-fast` runs reduced settings.** B4 for 2 days instead of 30 (B7 is fixed at 2 days; the first fresh-clone run with 3 days took 16.4 minutes, including the model training that now happens in `make setup`); a stage's evidence goes to `docs/_generated/demo/<stage>/`; the canonical evidence the documentation quotes comes from the full runs and is never overwritten by a demo run. *Why:* the 15-minute budget. *Change:* `FAST` in `tools/demo.py`.
 
 **A-19. The KEDA experiment builds its backlog by pausing autoscaling at 0 replicas.** *Why:* B2's load is too light to exceed the lag target (200 records per replica); a deterministic backlog shows the whole scale-out and scale-in. *Change:* `tests/kind/test_keda_autoscaling.py`.
 

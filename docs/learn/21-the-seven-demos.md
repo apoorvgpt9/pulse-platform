@@ -28,7 +28,7 @@ flowchart LR
 
 | Target | Runs | Time | Needs |
 |---|---|---|---|
-| `make demo-fast` | B3, B4 (3 days), B5, B7 at Tier A | under 15 min | `make local-up` |
+| `make demo-fast` | B3, B4 (2 days), B5, B7 at Tier A | under 15 min | `make local-up` (and `make setup`, which trains the bootstrap model) |
 | `make demo` | every stage, resumable (PASS stages at the current commit are skipped) | stages of 90 min or less | Tier A for A stages, kind for B stages |
 | `tools/demo.py full --stage b4` | one stage | — | its tier |
 
@@ -38,7 +38,7 @@ flowchart LR
 flowchart TB
   S([make demo-fast]) --> H{Tier A healthy?}
   H -->|no| X[stop: make local-up first]
-  H -->|yes| R3[B3] --> R4["B4, PULSE_B4_DAYS=3"] --> R5[B5] --> R7[B7]
+  H -->|yes| R3[B3] --> R4["B4, PULSE_B4_DAYS=2"] --> R5[B5] --> R7[B7]
   R3 & R4 & R5 & R7 --> SNAP["each stage: snapshot docs/_generated,<br/>run pytest, move new evidence to demo/stage,<br/>restore the canonical files"]
   R7 --> SUM[summary.json + summary.md]
 ```
@@ -65,7 +65,7 @@ flowchart TB
 ## B4: online equals offline, and history replays
 
 - **Proves:** the feature vectors logged at decision time equal a point-in-time recomputation over the lake (S4), the Kappa backfill reproduces them, and logged vectors re-score bit for bit (S7), over 30 simulated days.
-- **Run:** `tools/demo.py full --stage b4` (Tier A, about 35 minutes); `make demo-fast` runs 3 days.
+- **Run:** `tools/demo.py full --stage b4` (Tier A, about 35 minutes); `make demo-fast` runs 2 days.
 
 ```mermaid
 sequenceDiagram
@@ -119,8 +119,8 @@ flowchart LR
 
 1. Why do the demos compare against the generator's ground truth instead of against the platform's own outputs?
    <details><summary>Answer</summary>A platform that duplicates or loses data would agree with itself. Only an independent record of what was sent, kept by the generator, can show that every request got exactly one decision.</details>
-2. Why does `make demo-fast` run B4 for 3 days instead of 30?
-   <details><summary>Answer</summary>Time: 30 days take about 35 minutes. Three days exercise every path (late data, corrections, backfill, re-scoring) in a few minutes; the 30-day run is a `make demo` stage.</details>
+2. Why does `make demo-fast` run B4 for 2 days instead of 30?
+   <details><summary>Answer</summary>Time: 30 days take about 35 minutes. Two days exercise every path (late data, corrections, backfill, re-scoring) in a few minutes; the 30-day run is a `make demo` stage.</details>
 3. A reduced demo run passes. Why does the book still quote the full run's numbers?
    <details><summary>Answer</summary>The demo runner writes each run's evidence to `docs/_generated/demo/<stage>/` and restores the canonical evidence, so the numbers in the book always come from the full runs they describe.</details>
 4. What would make B6 "verified"?

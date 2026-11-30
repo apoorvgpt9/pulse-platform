@@ -62,6 +62,18 @@ processes:
       restart: on_failure
       backoff_seconds: 3
 
+  # the registry's global BACKWARD_TRANSITIVE rule and every topic's schema (`pulse schemas register`, idempotent).
+  # Its storage is a Kafka topic, so a fresh clone starts with no rule: without this step the registry accepted
+  # B5's breaking v3 (found by the Phase 18 fresh-clone run). Tier B's bootstrap Job does the same.
+  schemas-bootstrap:
+    command: .venv/bin/pulse schemas register
+    depends_on:
+      schema-registry:
+        condition: process_healthy
+    availability:
+      restart: on_failure
+      max_restarts: 5
+
   valkey:
     command: tools/local/valkey.sh
     readiness_probe:

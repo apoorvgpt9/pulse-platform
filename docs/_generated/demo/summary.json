@@ -1,0 +1,60 @@
+{
+  "fast:b3": {
+    "title": "B3: windows equal batch recomputation",
+    "result": "PASS",
+    "minutes": 4.3,
+    "commit": "109048f",
+    "settings": "default",
+    "mode": "fast",
+    "evidence": "docs/_generated/demo/b3/",
+    "files": [
+      "phase4/b3-windows-vs-batch.json"
+    ],
+    "log": "docs/_generated/demo/b3.log"
+  },
+  "fast:b4": {
+    "title": "B4: online = offline, 30 days, Kappa backfill",
+    "result": "PASS",
+    "minutes": 4.0,
+    "commit": "109048f",
+    "settings": "PULSE_B4_DAYS=3",
+    "mode": "fast",
+    "evidence": "docs/_generated/demo/b4/",
+    "files": [
+      "b4/b4-online-offline.json"
+    ],
+    "log": "docs/_generated/demo/b4.log"
+  },
+  "fast:b5": {
+    "title": "B5: schema evolution with no downtime (Tier A)",
+    "result": "FAIL",
+    "minutes": 2.2,
+    "commit": "109048f",
+    "settings": "default",
+    "mode": "fast",
+    "evidence": "docs/_generated/demo/b5/",
+    "files": [
+      "b5/b5-schema-evolution.json"
+    ],
+    "log": "docs/_generated/demo/b5.log"
+  },
+  "fast:b7": {
+    "title": "B7: explain any decision + exact analytics",
+    "result": "PASS",
+    "minutes": 4.2,
+    "commit": "109048f",
+    "settings": "default",
+    "mode": "fast",
+    "evidence": "docs/_generated/demo/b7/",
+    "files": [
+      "b7/analytics.json",
+      "b7/b7-explain.json",
+      "b7/explanation-example.json",
+      "b7/charts.json",
+      "charts/analytics-decision-path-latency.png",
+      "charts/analytics-hospital-scorecard.png",
+      "charts/analytics-who-decides.png"
+    ],
+    "log": "docs/_generated/demo/b7.log"
+  }
+}

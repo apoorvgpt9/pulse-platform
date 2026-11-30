@@ -1,0 +1,112 @@
+{
+  "latency": {
+    "count": 4362,
+    "p50_ms": 66,
+    "p95_ms": 104,
+    "p99_ms": 142
+  },
+  "scorecards": {
+    "hospitals": [
+      {
+        "approve": 0.7987012987012987,
+        "flagged": 0.022727272727272728,
+        "hospital_id": "H00041",
+        "n": 308
+      },
+      {
+        "approve": 0.8085106382978723,
+        "flagged": 0,
+        "hospital_id": "H00026",
+        "n": 188
+      },
+      {
+        "approve": 0.7857142857142857,
+        "flagged": 0,
+        "hospital_id": "H00015",
+        "n": 168
+      },
+      {
+        "approve": 0.7950310559006211,
+        "flagged": 0.024844720496894408,
+        "hospital_id": "H00043",
+        "n": 161
+      },
+      {
+        "approve": 0.6516129032258065,
+        "flagged": 0.0064516129032258064,
+        "hospital_id": "H00047",
+        "n": 155
+      },
+      {
+        "approve": 0.7549668874172185,
+        "flagged": 0.019867549668874173,
+        "hospital_id": "H00020",
+        "n": 151
+      },
+      {
+        "approve": 0.8108108108108109,
+        "flagged": 0,
+        "hospital_id": "H00008",
+        "n": 148
+      },
+      {
+        "approve": 0.7816901408450704,
+        "flagged": 0,
+        "hospital_id": "H00050",
+        "n": 142
+      },
+      {
+        "approve": 0.855072463768116,
+        "flagged": 0,
+        "hospital_id": "H00013",
+        "n": 138
+      },
+      {
+        "approve": 0.7384615384615385,
+        "flagged": 0.023076923076923078,
+        "hospital_id": "H00042",
+        "n": 130
+      },
+      {
+        "approve": 0.7984496124031008,
+        "flagged": 0.007751937984496124,
+        "hospital_id": "H00031",
+        "n": 129
+      },
+      {
+        "approve": 0.8267716535433071,
+        "flagged": 0,
+        "hospital_id": "H00034",
+        "n": 127
+      }
+    ]
+  },
+  "who_decides": {
+    "by_type": [
+      {
+        "automated": 1553,
+        "n": 1738,
+        "reviewer": 70,
+        "sla_timer": 0,
+        "t": "DISCHARGE",
+        "undecided": 115
+      },
+      {
+        "automated": 494,
+        "n": 548,
+        "reviewer": 14,
+        "sla_timer": 27,
+        "t": "ENHANCEMENT",
+        "undecided": 13
+      },
+      {
+        "automated": 1859,
+        "n": 2076,
+        "reviewer": 68,
+        "sla_timer": 148,
+        "t": "INITIAL",
+        "undecided": 1
+      }
+    ]
+  }
+}

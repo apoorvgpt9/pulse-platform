@@ -1,0 +1,82 @@
+{
+  "days": 3,
+  "seconds": {
+    "generate": 13.6,
+    "replay": 103.4,
+    "pipeline_and_decisions": 173.5,
+    "iceberg_sink": 13.3,
+    "backfill": 14.9
+  },
+  "requests": 6290,
+  "lake_exactly_once": {
+    "preauth.requested": {
+      "kafka_records": 6443,
+      "lake_rows": 6443,
+      "distinct": 6443,
+      "same_coordinates": true
+    },
+    "stay.events": {
+      "kafka_records": 9976,
+      "lake_rows": 9976,
+      "distinct": 9976,
+      "same_coordinates": true
+    },
+    "preauth.validated": {
+      "kafka_records": 6290,
+      "lake_rows": 6290,
+      "distinct": 6290,
+      "same_coordinates": true
+    },
+    "preauth.enriched": {
+      "kafka_records": 6290,
+      "lake_rows": 6290,
+      "distinct": 6290,
+      "same_coordinates": true
+    },
+    "decisions": {
+      "kafka_records": 6290,
+      "lake_rows": 6290,
+      "distinct": 6290,
+      "same_coordinates": true
+    }
+  },
+  "online_vs_offline": {
+    "requests_offline": 6290,
+    "decisions_logged": 6290,
+    "exact_features": 21,
+    "exact_skew": {},
+    "examples": [],
+    "sketch_outside_tolerance": 0,
+    "derived_inconsistent": 0,
+    "late_visibility_exceptions": 0
+  },
+  "backfill_vs_logged": {
+    "vectors": 6290,
+    "differences": {},
+    "missing": 0
+  },
+  "s7_rescoring": {
+    "rescored": 5599,
+    "bit_identical": 5599
+  },
+  "challenger_on_offline_store": {
+    "sha256": "147ed1a2ffda3a75e7c8be4e88ae9bead815579b71a1cc88ecb445f04e74f2a9",
+    "gate_passed": false,
+    "gate_reasons": [
+      "roc_auc 0.660 < 0.75",
+      "pr_auc 0.076 < 0.25",
+      "lift_at_capacity 2.51 < 4.0",
+      "fpr_gap[member_age_band] 0.054 > 0.05 at review_capacity"
+    ],
+    "roc_auc": 0.6602258147292791,
+    "pr_auc": 0.07601168542797407,
+    "rows_train": 3100,
+    "rows_validation": 1329,
+    "shadow_vs_champion": {
+      "decisions": 5599,
+      "agreement_at_threshold": 0.9841043043400607,
+      "score_correlation": 0.3972697760197429
+    }
+  },
+  "result": "PASS"
+}

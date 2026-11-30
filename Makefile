@@ -30,6 +30,7 @@ setup: ## Install Python deps (uv, Python 3.12), fetch pinned binaries, build th
 	$(PY) tools/fetch.py
 	tools/local/install-flink-lib.sh >/dev/null
 	$(GRADLE) build -x test
+	$(PY) tools/demo.py prepare   # the deterministic bootstrap model, if this checkout has none
 
 .PHONY: lint
 lint: ## ruff (lint + format check), Spotless (Java format), actionlint, gitleaks
@@ -162,7 +163,7 @@ dr-validate: ## Validate the B6 manifests (infra/dr) against the live API server
 
 ## ---------------------------------------------------------------- acceptance
 .PHONY: demo-fast
-demo-fast: ## B3, B4 (3 days), B5, B7 at Tier A (< 15 min); needs `make local-up`; writes docs/_generated/demo/
+demo-fast: ## B3, B4 (2 days), B5, B7 at Tier A (< 15 min); needs `make local-up`; writes docs/_generated/demo/
 	$(PY) tools/demo.py fast
 
 .PHONY: demo

@@ -6,7 +6,8 @@ the duration and the git commit in docs/_generated/demo/summary.json (and summar
 (JSON, charts) is moved to docs/_generated/demo/<stage>/: the canonical evidence the documentation cites (for
 example the 30-day B4) is restored afterwards, so a reduced demo run never overwrites it.
 
-    tools/demo.py fast              # B3, B4 (3 days), B5, B7 at Tier A; plus B2 and B5 (reduced) on kind if it is up
+    tools/demo.py fast              # B3, B4 (2 days), B5, B7 at Tier A (< 15 min)
+    tools/demo.py prepare           # train the bootstrap model if there is none (`make setup` runs it)
     tools/demo.py full              # every stage, each <= 90 minutes; resumable: PASS stages at this commit are skipped
     tools/demo.py full --stage b4   # one stage (always re-run)
     tools/demo.py list
@@ -61,7 +62,7 @@ STAGES = {
     ]
 }  # fmt: skip
 # demo-fast: reduced settings, < 15 minutes at Tier A
-FAST = [("b3", {}), ("b4", {"PULSE_B4_DAYS": "3"}), ("b5", {}), ("b7", {})]
+FAST = [("b3", {}), ("b4", {"PULSE_B4_DAYS": "2"}), ("b5", {}), ("b7", {})]
 FAST_KIND = [("b2", {"PULSE_B2_SPEED": "720"}), ("b5-kind", {})]
 FULL = ["b1", "b3", "b4", "b5", "b7", "b2", "b5-kind", "b6"]
 
@@ -215,19 +216,26 @@ def run_stage(name: str, extra_env: dict[str, str], mode: str) -> dict[str, obje
     return result
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["fast", "full", "list", "index"])
-    ap.add_argument("--stage", action="append", help="run only these stages (full mode)")
-    args = ap.parse_args()
-    if args.mode == "list":
+def simple_mode(mode: str) -> int:
+    """The modes that run no stage: list the stages, prepare a fresh checkout, or rewrite the evidence index."""
+    if mode == "list":
         for s in STAGES.values():
             print(f"{s.name:8s} tier {s.tier}  <= {s.budget_min} min  {s.title}")
-        return 0
-    if args.mode == "index":
+    elif mode == "prepare":
+        ensure_model()
+    else:
         write_index()
         print(f"wrote {OUT / 'index.md'}")
-        return 0
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("mode", choices=["fast", "full", "list", "index", "prepare"])
+    ap.add_argument("--stage", action="append", help="run only these stages (full mode)")
+    args = ap.parse_args()
+    if args.mode in ("list", "prepare", "index"):
+        return simple_mode(args.mode)
     summary = load_summary()
     a_up, b_up = tier_a_up(), kind_up()
     if args.mode == "fast":
