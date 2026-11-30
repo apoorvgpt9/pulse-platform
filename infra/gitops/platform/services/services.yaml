@@ -17,8 +17,9 @@ spec:
       containers:
         - name: bootstrap
           image: localhost:5010/pulse/services:@@TAG@@
-          # decision store DDL, policy admin DDL (tables + the publication Debezium reads), Avro subjects
-          command: ["sh", "-c", "python -m pulse.cli decide init-db && python -c 'from pulse.generator.policy_db import apply_ddl; import os; apply_ddl(os.environ[\"PULSE_POSTGRES__POLICY_ADMIN_DSN\"])' && python -m pulse.cli schemas register"]
+          # decision store DDL, policy admin DDL (tables + the publication Debezium reads), Avro subjects, and the
+          # lake: the RustFS bucket and Lakekeeper's `pulse` warehouse (idempotent; the Iceberg sink needs it)
+          command: ["sh", "-c", "python -m pulse.cli decide init-db && python -c 'from pulse.generator.policy_db import apply_ddl; import os; apply_ddl(os.environ[\"PULSE_POSTGRES__POLICY_ADMIN_DSN\"])' && python -m pulse.cli schemas register && python -c 'from pulse.offline import lake; print(lake.init(\"http://lakekeeper.pulse-data.svc:8181\"))'"]
           env:
             - {name: PULSE_PROFILE, value: kind}
             - name: PG_PASSWORD
@@ -27,9 +28,13 @@ spec:
               valueFrom: {secretKeyRef: {name: pulse-pg-policy, key: password}}
             - {name: PULSE_POSTGRES__PULSE_DSN, value: "postgresql://pulse_app:$(PG_PASSWORD)@pulse-pg-rw.pulse-data.svc:5432/pulse"}
             - {name: PULSE_POSTGRES__POLICY_ADMIN_DSN, value: "postgresql://policy_admin:$(PG_POLICY_PASSWORD)@pulse-pg-rw.pulse-data.svc:5432/policy_admin"}
+            - name: PULSE_S3__ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: pulse-s3, key: access-key}}
+            - name: PULSE_S3__SECRET_KEY
+              valueFrom: {secretKeyRef: {name: pulse-s3, key: secret-key}}
           resources:
-            requests: {memory: 128Mi}
-            limits: {memory: 256Mi}
+            requests: {memory: 192Mi}
+            limits: {memory: 384Mi}
 ---
 apiVersion: apps/v1
 kind: StatefulSet
