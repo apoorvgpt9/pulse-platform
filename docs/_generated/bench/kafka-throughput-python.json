@@ -1,0 +1,12 @@
+{
+  "benchmark": "kafka-throughput-python",
+  "recorded_at": "2026-11-30T04:09:44Z",
+  "messages": 300000,
+  "message_bytes": 400,
+  "partitions": 6,
+  "producer_config": "acks=all, idempotent, linger.ms=5, lz4",
+  "producer_msgs_per_s": 301722,
+  "producer_mb_per_s": 120.7,
+  "consumer_msgs_per_s": 993911,
+  "consumer_mb_per_s": 397.6
+}

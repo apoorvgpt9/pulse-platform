@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Tier A schema registry: Apicurio Registry 3.x (Quarkus) with KafkaSQL storage (schemas live in a
+# compacted Kafka topic, like Karapace/Confluent). Confluent-compatible API: /apis/ccompat/v7.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+export QUARKUS_HTTP_PORT="${PULSE_REGISTRY_PORT:-8081}"
+export QUARKUS_HTTP_HOST=localhost
+export APICURIO_STORAGE_KIND=kafkasql
+export APICURIO_KAFKASQL_BOOTSTRAP_SERVERS="${PULSE_KAFKA_BOOTSTRAP:-localhost:9092}"
+export APICURIO_KAFKASQL_TOPIC=_apicurio_registry
+# Confluent-compat: canonicalise on lookup so a re-sent identical schema maps to the same id
+export APICURIO_CCOMPAT_LEGACY_ID_MODE_ENABLED=true
+export APICURIO_REST_DELETION_ARTIFACT_ENABLED=true
+export APICURIO_REST_DELETION_ARTIFACT_VERSION_ENABLED=true
+export APICURIO_REST_DELETION_GROUP_ENABLED=true
+exec java -Xms128m -Xmx384m -XX:+UseSerialGC -jar "$ROOT/.tools/apicurio/quarkus-run.jar"

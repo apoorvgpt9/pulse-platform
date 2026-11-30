@@ -1,0 +1,74 @@
+# Tier A: every PULSE service as a native process, supervised by process-compose.
+# `make local-up` starts it detached; `make local-down` stops it. Memory limits come from the
+# resource budget in docs/ASSUMPTIONS.md (PLAN.md rule 16).
+version: "0.5"
+log_location: .data/logs/process-compose.log
+log_level: info
+
+processes:
+  kafka:
+    command: tools/local/kafka.sh
+    readiness_probe:
+      exec:
+        command: .tools/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092
+      initial_delay_seconds: 5
+      period_seconds: 3
+      timeout_seconds: 20
+      failure_threshold: 40
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+    shutdown:
+      signal: 15
+      timeout_seconds: 30
+
+  flink-jobmanager:
+    command: tools/local/flink.sh jobmanager
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 8090
+        path: /overview
+      initial_delay_seconds: 5
+      period_seconds: 3
+      failure_threshold: 40
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  flink-taskmanager:
+    command: tools/local/flink.sh taskmanager
+    depends_on:
+      flink-jobmanager:
+        condition: process_healthy
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  schema-registry:
+    command: tools/local/apicurio.sh
+    depends_on:
+      kafka:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 8081
+        path: /apis/ccompat/v7/subjects
+      initial_delay_seconds: 5
+      period_seconds: 3
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  valkey:
+    command: tools/local/valkey.sh
+    readiness_probe:
+      exec:
+        command: valkey-cli -p 6379 ping
+      initial_delay_seconds: 1
+      period_seconds: 2
+      failure_threshold: 20
+    availability:
+      restart: on_failure

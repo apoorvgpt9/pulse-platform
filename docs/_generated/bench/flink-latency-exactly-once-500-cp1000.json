@@ -1,0 +1,28 @@
+{
+  "benchmark": "flink-latency-exactly-once-500-cp1000",
+  "recorded_at": "2026-11-30T04:13:13Z",
+  "rate_per_s": 500,
+  "seconds": 30.0,
+  "guarantee": "exactly-once",
+  "checkpoint_ms": 1000,
+  "sent": 15000,
+  "received": 15000,
+  "end_to_end": {
+    "count": 13950,
+    "warmup_excluded_fraction": 0.07,
+    "p50_ms": 539.313,
+    "p95_ms": 989.805,
+    "p99_ms": 1044.437,
+    "max_ms": 1267.039,
+    "mean_ms": 540.438
+  },
+  "producer_to_flink_operator": {
+    "count": 13950,
+    "warmup_excluded_fraction": 0.07,
+    "p50_ms": 1.756,
+    "p95_ms": 5.786,
+    "p99_ms": 12.569,
+    "max_ms": 49.999,
+    "mean_ms": 2.536
+  }
+}

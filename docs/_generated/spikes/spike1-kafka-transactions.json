@@ -1,0 +1,11 @@
+{
+  "ctp_committed_offsets_sum": 117,
+  "ctp_input_seen": 100,
+  "ctp_output_read_committed": 100,
+  "kafka_bootstrap": "localhost:9092",
+  "read_committed_count": 100,
+  "read_uncommitted_count": 150,
+  "recorded_at": "2026-11-30T04:08:00Z",
+  "result": "PASS",
+  "spike": "spike1-kafka-transactions"
+}

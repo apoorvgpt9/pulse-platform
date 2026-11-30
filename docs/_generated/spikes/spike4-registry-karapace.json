@@ -1,0 +1,37 @@
+{
+  "decoded_with_v1_reader": [
+    {
+      "a": "x",
+      "b": 1
+    },
+    {
+      "a": "y",
+      "b": 2
+    }
+  ],
+  "decoded_with_writer_schema": [
+    {
+      "a": "x",
+      "b": 1
+    },
+    {
+      "a": "y",
+      "b": 2,
+      "c": "new"
+    }
+  ],
+  "plain_backward_accepts_v3_not_transitive": true,
+  "recorded_at": "2026-11-30T04:17:38Z",
+  "registry": "karapace",
+  "result": "PASS",
+  "spike": "spike4-registry-karapace",
+  "subject_compatibility": "BACKWARD_TRANSITIVE",
+  "url": "http://localhost:8082",
+  "v1_id": 1,
+  "v2_id": 3,
+  "v3_not_transitive_compatible": "endpoint unsupported (HTTP 404)",
+  "v3_register_http_status": 409,
+  "v3_type_change_compatible": "endpoint unsupported (HTTP 404)",
+  "v3_type_change_vs_latest_compatible": false,
+  "v3_vs_latest_only_compatible": false
+}

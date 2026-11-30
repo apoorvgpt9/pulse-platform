@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+dist/
+build/
+!infra/**/build/
+htmlcov/
+.coverage*
+
+# Java / Gradle
+flink/.gradle/
+flink/**/build/
+flink/.kotlin/
+*.class
+
+# Downloaded tools and runtime state (see tools.lock.json; `make setup` recreates them)
+.tools/
+.run/
+.data/
+
+# Docs build output
+site/
+node_modules/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Secrets never belong in git (gitleaks also enforces this in CI)
+.env
+*.pem
+*.key
+!docs/**/*.key.md
+kubeconfig*

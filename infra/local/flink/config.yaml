@@ -1,0 +1,51 @@
+# Tier A Flink 2.3 standalone session cluster (one JobManager, one TaskManager).
+# ${PULSE_DATA} is substituted by tools/local/flink.sh. Sizes follow the resource budget (docs/ASSUMPTIONS.md).
+jobmanager:
+  bind-host: localhost
+  rpc:
+    address: localhost
+    port: 6123
+  memory:
+    process:
+      size: 1024m
+  execution:
+    failover-strategy: region
+taskmanager:
+  bind-host: localhost
+  host: localhost
+  numberOfTaskSlots: 8
+  memory:
+    process:
+      size: 3072m
+    managed:
+      fraction: 0.35
+parallelism:
+  default: 2
+rest:
+  address: localhost
+  bind-address: localhost
+  port: 8090
+state:
+  backend:
+    type: rocksdb
+    incremental: true
+execution:
+  checkpointing:
+    dir: file://${PULSE_DATA}/flink/checkpoints
+    savepoint-dir: file://${PULSE_DATA}/flink/savepoints
+    interval: 10s
+    mode: EXACTLY_ONCE
+    externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+pipeline:
+  auto-watermark-interval: 50ms
+metrics:
+  reporters: prom
+  reporter:
+    prom:
+      factory:
+        class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+      port: 9250-9260
+env:
+  java:
+    opts:
+      all: --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED

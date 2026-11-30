@@ -1,0 +1,122 @@
+{
+  "_comment": "Binaries and jars PULSE downloads, pinned by SHA-256 (PLAN.md rule 7). Versions verified against registries on 2026-11-30; see docs/versions.md. `tools/fetch.py --update-lock` fills sha256 after checking upstream checksums where published.",
+  "artifacts": {
+    "kafka": {
+      "version": "4.3.2",
+      "url": "https://downloads.apache.org/kafka/4.3.2/kafka_2.13-4.3.2.tgz",
+      "upstream_checksum_url": "https://downloads.apache.org/kafka/4.3.2/kafka_2.13-4.3.2.tgz.sha512",
+      "upstream_checksum_algo": "sha512",
+      "dest": "kafka",
+      "unpack": "tgz",
+      "sha256": "023a48609152d9ca621709448e2db71ca080b96258447a7d39d2798c262a8526",
+      "verified": "matches upstream sha512 (https://downloads.apache.org/kafka/4.3.2/kafka_2.13-4.3.2.tgz.sha512)"
+    },
+    "flink": {
+      "version": "2.3.0",
+      "url": "https://downloads.apache.org/flink/flink-2.3.0/flink-2.3.0-bin-scala_2.12.tgz",
+      "upstream_checksum_url": "https://downloads.apache.org/flink/flink-2.3.0/flink-2.3.0-bin-scala_2.12.tgz.sha512",
+      "upstream_checksum_algo": "sha512",
+      "dest": "flink",
+      "unpack": "tgz",
+      "sha256": "b52864b0c42a3638adb0895b97542a3ca820a0c3defda99eba6e45c2f8ca496a",
+      "verified": "matches upstream sha512 (https://downloads.apache.org/flink/flink-2.3.0/flink-2.3.0-bin-scala_2.12.tgz.sha512)"
+    },
+    "debezium-postgres": {
+      "version": "3.7.1.Final",
+      "url": "https://maven-central.storage-download.googleapis.com/maven2/io/debezium/debezium-connector-postgres/3.7.1.Final/debezium-connector-postgres-3.7.1.Final-plugin.tar.gz",
+      "upstream_checksum_url": "https://maven-central.storage-download.googleapis.com/maven2/io/debezium/debezium-connector-postgres/3.7.1.Final/debezium-connector-postgres-3.7.1.Final-plugin.tar.gz.sha1",
+      "upstream_checksum_algo": "sha1",
+      "dest": "connect-plugins/debezium-connector-postgres",
+      "unpack": "tgz",
+      "sha256": "0b2ec2bb5b84dacf4501773aca754bba05c299ca2ae278985f1af260460af955",
+      "verified": "matches upstream sha1 (https://maven-central.storage-download.googleapis.com/maven2/io/debezium/debezium-connector-postgres/3.7.1.Final/debezium-connector-postgres-3.7.1.Final-plugin.tar.gz.sha1)"
+    },
+    "apicurio-registry": {
+      "version": "3.3.6",
+      "url": "https://github.com/Apicurio/apicurio-registry/releases/download/3.3.6/apicurio-registry-app-3.3.6-all.tar.gz",
+      "dest": "apicurio",
+      "unpack": "tgz",
+      "sha256": "d4b3baf95fc4fa68c7d9fab06ac16c211c80437bacfdeef2468ae987aed6a61f",
+      "verified": "no upstream checksum published (sha256 recorded on first download)"
+    },
+    "polaris": {
+      "version": "1.9.1",
+      "url": "https://downloads.apache.org/polaris/1.9.1/polaris-bin-1.9.1.tgz",
+      "upstream_checksum_url": "https://downloads.apache.org/polaris/1.9.1/polaris-bin-1.9.1.tgz.sha512",
+      "upstream_checksum_algo": "sha512",
+      "dest": "polaris",
+      "unpack": "tgz",
+      "sha256": "9a09ec3c4958cd8c4f44646d6e6364ad447fbbcac033199db3da6d74b39f520e",
+      "verified": "matches upstream sha512 (https://downloads.apache.org/polaris/1.9.1/polaris-bin-1.9.1.tgz.sha512)"
+    },
+    "lakekeeper": {
+      "version": "0.15.1",
+      "url": "https://github.com/lakekeeper/lakekeeper/releases/download/v0.15.1/lakekeeper-x86_64-unknown-linux-gnu.tar.gz",
+      "dest": "lakekeeper",
+      "unpack": "tgz",
+      "strip": 0,
+      "sha256": "450da6b37afce87a6e40ee94467def0664b5e879f5a8a2296b43c5a3e1796c33",
+      "verified": "no upstream checksum published (sha256 recorded on first download)"
+    },
+    "rustfs": {
+      "version": "1.0.7",
+      "url": "https://github.com/rustfs/rustfs/releases/download/1.0.7/rustfs-linux-x86_64-musl-v1.0.7.zip",
+      "dest": "rustfs",
+      "unpack": "zip",
+      "strip": 0,
+      "sha256": "c90a40ba8cdc1468c71029a4d65fdd13449720183d3a8e00bc61ab09fcd448a5",
+      "verified": "no upstream checksum published (sha256 recorded on first download)"
+    },
+    "clickhouse": {
+      "version": "26.8.51.4",
+      "url": "https://packages.clickhouse.com/tgz/lts/clickhouse-common-static-26.8.51.4-amd64.tgz",
+      "upstream_checksum_url": "https://packages.clickhouse.com/tgz/lts/clickhouse-common-static-26.8.51.4-amd64.tgz.sha512",
+      "upstream_checksum_algo": "sha512",
+      "dest": "clickhouse",
+      "unpack": "tgz",
+      "sha256": "7bc91159e9a1d69e6ec5d9b7763af4ec4785677050f685fbe39c7cb81ace60ca",
+      "verified": "matches upstream sha512 (https://packages.clickhouse.com/tgz/lts/clickhouse-common-static-26.8.51.4-amd64.tgz.sha512)"
+    },
+    "process-compose": {
+      "version": "1.124.0",
+      "url": "https://github.com/F1bonacc1/process-compose/releases/download/v1.124.0/process-compose_linux_amd64.tar.gz",
+      "dest": "process-compose",
+      "unpack": "tgz",
+      "strip": 0,
+      "sha256": "487ce011d5324b4578d3ec1860aaa1dd3a95bd4b2b433e03791f73a23d215fd3",
+      "verified": "no upstream checksum published (sha256 recorded on first download)"
+    },
+    "kind": {
+      "version": "0.33.0",
+      "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64",
+      "upstream_checksum_url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64.sha256sum",
+      "dest": "kind",
+      "unpack": "file",
+      "default": false
+    },
+    "kubectl": {
+      "version": "1.37.3",
+      "url": "https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl",
+      "upstream_checksum_url": "https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl.sha256",
+      "dest": "kubectl",
+      "unpack": "file",
+      "default": false
+    },
+    "helm": {
+      "version": "3.22.1",
+      "url": "https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz",
+      "upstream_checksum_url": "https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz.sha256sum",
+      "dest": "helm",
+      "unpack": "tgz",
+      "default": false
+    },
+    "gradle": {
+      "version": "9.9.3",
+      "url": "https://services.gradle.org/distributions/gradle-9.9.3-bin.zip",
+      "upstream_checksum_url": "https://services.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256",
+      "dest": "gradle",
+      "unpack": "zip",
+      "default": false
+    }
+  }
+}
