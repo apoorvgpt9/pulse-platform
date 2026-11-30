@@ -1,0 +1,1821 @@
+{
+  "seed": 20302759,
+  "requests_ground_truth": 2279,
+  "replayed": {
+    "provider.status": 21,
+    "stay.events": 18485,
+    "preauth.requested": 2338
+  },
+  "faults": [
+    {
+      "fault": "kill-broker",
+      "kind": "PodChaos",
+      "at_s": 60.5
+    },
+    {
+      "fault": "kill-taskmanager",
+      "kind": "PodChaos",
+      "at_s": 150.8
+    },
+    {
+      "fault": "kill-decision-service",
+      "kind": "PodChaos",
+      "at_s": 240.8
+    },
+    {
+      "fault": "partition-broker",
+      "kind": "NetworkChaos",
+      "at_s": 330.7,
+      "ended_at_s": 458.7
+    }
+  ],
+  "network_fault_note": "PLAN.md's 2 s delay cannot be injected here (no netem or prio qdisc in this kernel): the broker was partitioned from every pod instead; planned 30 s, in force 128 s (Chaos Mesh kept retrying the record that cannot apply and did not end it on its duration; ended by pausing the experiment)",
+  "recovery": {
+    "kill-broker": {
+      "peak_lag_records": 59,
+      "peak_at_s": 78.2,
+      "recovered_after_s": 17.7,
+      "within_slo": true
+    },
+    "kill-taskmanager": {
+      "peak_lag_records": 497,
+      "peak_at_s": 204.2,
+      "recovered_after_s": 109.4,
+      "within_slo": true
+    },
+    "kill-decision-service": {
+      "peak_lag_records": 326,
+      "peak_at_s": 250.2,
+      "recovered_after_s": 19.4,
+      "within_slo": true
+    },
+    "partition-broker": {
+      "peak_lag_records": 124,
+      "peak_at_s": 368.2,
+      "recovered_after_s": 39.5,
+      "within_slo": true
+    }
+  },
+  "recovery_definition": {
+    "records": 100,
+    "samples": 3,
+    "slo_s": 120.0
+  },
+  "recovery_note": "recovery re-derived on 2026-11-30 from this run's recorded lag_samples with the peak-based metric now in the test (the first version counted a calm sample taken before lag built up)",
+  "sampler_restarts": 0,
+  "decisions": {
+    "lost": 0,
+    "duplicated": 0,
+    "in_postgres": 2279
+  },
+  "iceberg": {
+    "kafka_records": 4516,
+    "lake_rows": 4516,
+    "distinct": 4516,
+    "same_coordinates": true
+  },
+  "notifications": {
+    "outbox": 2279,
+    "stored": 2279,
+    "deliveries": 2279
+  },
+  "result": "PASS",
+  "lag_samples": [
+    {
+      "t": 0.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 2.2,
+      "flink-temporal": 3,
+      "flink-features": 1,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 4.2,
+      "flink-temporal": 7,
+      "flink-features": 8,
+      "decision-service": 2,
+      "flink-iceberg": 11
+    },
+    {
+      "t": 6.2,
+      "flink-temporal": 11,
+      "flink-features": 11,
+      "decision-service": 1,
+      "flink-iceberg": 21
+    },
+    {
+      "t": 8.2,
+      "flink-temporal": 6,
+      "flink-features": 10,
+      "decision-service": 4,
+      "flink-iceberg": 33
+    },
+    {
+      "t": 10.2,
+      "flink-temporal": 10,
+      "flink-features": 14,
+      "decision-service": 0,
+      "flink-iceberg": 22
+    },
+    {
+      "t": 12.2,
+      "flink-temporal": 14,
+      "flink-features": 2,
+      "decision-service": 0,
+      "flink-iceberg": 28
+    },
+    {
+      "t": 14.2,
+      "flink-temporal": 8,
+      "flink-features": 10,
+      "decision-service": 1,
+      "flink-iceberg": 4
+    },
+    {
+      "t": 16.2,
+      "flink-temporal": 16,
+      "flink-features": 11,
+      "decision-service": 2,
+      "flink-iceberg": 18
+    },
+    {
+      "t": 18.2,
+      "flink-temporal": 5,
+      "flink-features": 11,
+      "decision-service": 2,
+      "flink-iceberg": 34
+    },
+    {
+      "t": 20.2,
+      "flink-temporal": 12,
+      "flink-features": 17,
+      "decision-service": 0,
+      "flink-iceberg": 14
+    },
+    {
+      "t": 22.2,
+      "flink-temporal": 15,
+      "flink-features": 2,
+      "decision-service": 0,
+      "flink-iceberg": 20
+    },
+    {
+      "t": 24.2,
+      "flink-temporal": 3,
+      "flink-features": 6,
+      "decision-service": 1,
+      "flink-iceberg": 2
+    },
+    {
+      "t": 26.2,
+      "flink-temporal": 7,
+      "flink-features": 9,
+      "decision-service": 0,
+      "flink-iceberg": 10
+    },
+    {
+      "t": 28.2,
+      "flink-temporal": 4,
+      "flink-features": 4,
+      "decision-service": 2,
+      "flink-iceberg": 14
+    },
+    {
+      "t": 30.2,
+      "flink-temporal": 8,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 13
+    },
+    {
+      "t": 32.2,
+      "flink-temporal": 12,
+      "flink-features": 8,
+      "decision-service": 1,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 34.2,
+      "flink-temporal": 8,
+      "flink-features": 10,
+      "decision-service": 1,
+      "flink-iceberg": 9
+    },
+    {
+      "t": 36.2,
+      "flink-temporal": 14,
+      "flink-features": 17,
+      "decision-service": 3,
+      "flink-iceberg": 17
+    },
+    {
+      "t": 38.2,
+      "flink-temporal": 2,
+      "flink-features": 13,
+      "decision-service": 0,
+      "flink-iceberg": 29
+    },
+    {
+      "t": 40.2,
+      "flink-temporal": 5,
+      "flink-features": 9,
+      "decision-service": 1,
+      "flink-iceberg": 4
+    },
+    {
+      "t": 42.2,
+      "flink-temporal": 9,
+      "flink-features": 10,
+      "decision-service": 1,
+      "flink-iceberg": 12
+    },
+    {
+      "t": 44.2,
+      "flink-temporal": 8,
+      "flink-features": 11,
+      "decision-service": 0,
+      "flink-iceberg": 6
+    },
+    {
+      "t": 46.2,
+      "flink-temporal": 10,
+      "flink-features": 7,
+      "decision-service": 0,
+      "flink-iceberg": 10
+    },
+    {
+      "t": 48.2,
+      "flink-temporal": 4,
+      "flink-features": 7,
+      "decision-service": 0,
+      "flink-iceberg": 22
+    },
+    {
+      "t": 50.2,
+      "flink-temporal": 12,
+      "flink-features": 15,
+      "decision-service": 0,
+      "flink-iceberg": 16
+    },
+    {
+      "t": 52.2,
+      "flink-temporal": 18,
+      "flink-features": 5,
+      "decision-service": 2,
+      "flink-iceberg": 30
+    },
+    {
+      "t": 54.2,
+      "flink-temporal": 8,
+      "flink-features": 12,
+      "decision-service": 0,
+      "flink-iceberg": 9
+    },
+    {
+      "t": 56.2,
+      "flink-temporal": 11,
+      "flink-features": 15,
+      "decision-service": 0,
+      "flink-iceberg": 15
+    },
+    {
+      "t": 58.2,
+      "flink-temporal": 6,
+      "flink-features": 3,
+      "decision-service": 1,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 60.2,
+      "flink-temporal": 7,
+      "flink-features": 7,
+      "decision-service": 1,
+      "flink-iceberg": 6
+    },
+    {
+      "t": 62.2,
+      "flink-temporal": null,
+      "flink-features": null,
+      "decision-service": null,
+      "flink-iceberg": null
+    },
+    {
+      "t": 64.2,
+      "flink-temporal": null,
+      "flink-features": null,
+      "decision-service": null,
+      "flink-iceberg": null
+    },
+    {
+      "t": 66.2,
+      "flink-temporal": 20,
+      "flink-features": 12,
+      "decision-service": 0,
+      "flink-iceberg": 16
+    },
+    {
+      "t": 68.2,
+      "flink-temporal": 9,
+      "flink-features": 16,
+      "decision-service": 0,
+      "flink-iceberg": 16
+    },
+    {
+      "t": 70.2,
+      "flink-temporal": 10,
+      "flink-features": 23,
+      "decision-service": 0,
+      "flink-iceberg": 16
+    },
+    {
+      "t": 72.2,
+      "flink-temporal": 16,
+      "flink-features": 29,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 74.2,
+      "flink-temporal": 9,
+      "flink-features": 32,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 76.2,
+      "flink-temporal": 13,
+      "flink-features": 36,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 78.2,
+      "flink-temporal": 2,
+      "flink-features": 2,
+      "decision-service": 1,
+      "flink-iceberg": 59
+    },
+    {
+      "t": 80.2,
+      "flink-temporal": 6,
+      "flink-features": 6,
+      "decision-service": 0,
+      "flink-iceberg": 10
+    },
+    {
+      "t": 82.2,
+      "flink-temporal": 10,
+      "flink-features": 4,
+      "decision-service": 0,
+      "flink-iceberg": 18
+    },
+    {
+      "t": 84.2,
+      "flink-temporal": 10,
+      "flink-features": 10,
+      "decision-service": 0,
+      "flink-iceberg": 12
+    },
+    {
+      "t": 86.2,
+      "flink-temporal": 13,
+      "flink-features": 13,
+      "decision-service": 1,
+      "flink-iceberg": 18
+    },
+    {
+      "t": 88.2,
+      "flink-temporal": 8,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 24
+    },
+    {
+      "t": 90.2,
+      "flink-temporal": 3,
+      "flink-features": 10,
+      "decision-service": 0,
+      "flink-iceberg": 4
+    },
+    {
+      "t": 92.2,
+      "flink-temporal": 5,
+      "flink-features": 5,
+      "decision-service": 0,
+      "flink-iceberg": 8
+    },
+    {
+      "t": 94.2,
+      "flink-temporal": 9,
+      "flink-features": 9,
+      "decision-service": 1,
+      "flink-iceberg": 9
+    },
+    {
+      "t": 96.2,
+      "flink-temporal": 11,
+      "flink-features": 11,
+      "decision-service": 0,
+      "flink-iceberg": 12
+    },
+    {
+      "t": 98.2,
+      "flink-temporal": 3,
+      "flink-features": 3,
+      "decision-service": 0,
+      "flink-iceberg": 22
+    },
+    {
+      "t": 100.2,
+      "flink-temporal": 6,
+      "flink-features": 6,
+      "decision-service": 0,
+      "flink-iceberg": 6
+    },
+    {
+      "t": 102.2,
+      "flink-temporal": 9,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 12
+    },
+    {
+      "t": 104.2,
+      "flink-temporal": 8,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 6
+    },
+    {
+      "t": 106.2,
+      "flink-temporal": 15,
+      "flink-features": 15,
+      "decision-service": 0,
+      "flink-iceberg": 20
+    },
+    {
+      "t": 108.2,
+      "flink-temporal": 3,
+      "flink-features": 7,
+      "decision-service": 0,
+      "flink-iceberg": 26
+    },
+    {
+      "t": 110.2,
+      "flink-temporal": 10,
+      "flink-features": 10,
+      "decision-service": 1,
+      "flink-iceberg": 10
+    },
+    {
+      "t": 112.2,
+      "flink-temporal": 10,
+      "flink-features": 9,
+      "decision-service": 0,
+      "flink-iceberg": 22
+    },
+    {
+      "t": 114.2,
+      "flink-temporal": 6,
+      "flink-features": 6,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 116.2,
+      "flink-temporal": 9,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 4
+    },
+    {
+      "t": 118.2,
+      "flink-temporal": 6,
+      "flink-features": 6,
+      "decision-service": 0,
+      "flink-iceberg": 18
+    },
+    {
+      "t": 120.2,
+      "flink-temporal": 14,
+      "flink-features": 14,
+      "decision-service": 0,
+      "flink-iceberg": 16
+    },
+    {
+      "t": 122.2,
+      "flink-temporal": 22,
+      "flink-features": 3,
+      "decision-service": 0,
+      "flink-iceberg": 28
+    },
+    {
+      "t": 124.2,
+      "flink-temporal": 9,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 2
+    },
+    {
+      "t": 126.2,
+      "flink-temporal": 12,
+      "flink-features": 11,
+      "decision-service": 0,
+      "flink-iceberg": 8
+    },
+    {
+      "t": 128.2,
+      "flink-temporal": 18,
+      "flink-features": 4,
+      "decision-service": 0,
+      "flink-iceberg": 17
+    },
+    {
+      "t": 130.2,
+      "flink-temporal": 13,
+      "flink-features": 11,
+      "decision-service": 0,
+      "flink-iceberg": 12
+    },
+    {
+      "t": 132.2,
+      "flink-temporal": 16,
+      "flink-features": 7,
+      "decision-service": 0,
+      "flink-iceberg": 18
+    },
+    {
+      "t": 134.2,
+      "flink-temporal": 7,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 6
+    },
+    {
+      "t": 136.2,
+      "flink-temporal": 13,
+      "flink-features": 14,
+      "decision-service": 0,
+      "flink-iceberg": 18
+    },
+    {
+      "t": 138.2,
+      "flink-temporal": 7,
+      "flink-features": 7,
+      "decision-service": 0,
+      "flink-iceberg": 36
+    },
+    {
+      "t": 140.2,
+      "flink-temporal": 13,
+      "flink-features": 13,
+      "decision-service": 0,
+      "flink-iceberg": 13
+    },
+    {
+      "t": 142.2,
+      "flink-temporal": 18,
+      "flink-features": 18,
+      "decision-service": 0,
+      "flink-iceberg": 23
+    },
+    {
+      "t": 144.2,
+      "flink-temporal": 9,
+      "flink-features": 9,
+      "decision-service": 0,
+      "flink-iceberg": 11
+    },
+    {
+      "t": 146.2,
+      "flink-temporal": 22,
+      "flink-features": 22,
+      "decision-service": 0,
+      "flink-iceberg": 37
+    },
+    {
+      "t": 148.2,
+      "flink-temporal": 10,
+      "flink-features": 10,
+      "decision-service": 0,
+      "flink-iceberg": 59
+    },
+    {
+      "t": 150.2,
+      "flink-temporal": 18,
+      "flink-features": 18,
+      "decision-service": 0,
+      "flink-iceberg": 13
+    },
+    {
+      "t": 152.2,
+      "flink-temporal": 23,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 154.2,
+      "flink-temporal": 33,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 156.2,
+      "flink-temporal": 44,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 158.2,
+      "flink-temporal": 49,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 160.2,
+      "flink-temporal": 52,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 162.2,
+      "flink-temporal": 58,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 164.2,
+      "flink-temporal": 75,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 166.2,
+      "flink-temporal": 81,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 168.2,
+      "flink-temporal": 88,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 170.2,
+      "flink-temporal": 99,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 172.2,
+      "flink-temporal": 117,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 174.2,
+      "flink-temporal": 123,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 176.2,
+      "flink-temporal": 132,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 178.2,
+      "flink-temporal": 143,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 180.2,
+      "flink-temporal": 160,
+      "flink-features": 125,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 182.2,
+      "flink-temporal": 169,
+      "flink-features": 146,
+      "decision-service": 29,
+      "flink-iceberg": 127
+    },
+    {
+      "t": 184.2,
+      "flink-temporal": 11,
+      "flink-features": 110,
+      "decision-service": 0,
+      "flink-iceberg": 239
+    },
+    {
+      "t": 186.2,
+      "flink-temporal": 28,
+      "flink-features": 14,
+      "decision-service": 4,
+      "flink-iceberg": 264
+    },
+    {
+      "t": 188.2,
+      "flink-temporal": 11,
+      "flink-features": 33,
+      "decision-service": 0,
+      "flink-iceberg": 302
+    },
+    {
+      "t": 190.2,
+      "flink-temporal": 23,
+      "flink-features": 45,
+      "decision-service": 1,
+      "flink-iceberg": 324
+    },
+    {
+      "t": 192.2,
+      "flink-temporal": 37,
+      "flink-features": 14,
+      "decision-service": 3,
+      "flink-iceberg": 346
+    },
+    {
+      "t": 194.2,
+      "flink-temporal": 12,
+      "flink-features": 23,
+      "decision-service": 0,
+      "flink-iceberg": 370
+    },
+    {
+      "t": 196.2,
+      "flink-temporal": 26,
+      "flink-features": 8,
+      "decision-service": 3,
+      "flink-iceberg": 389
+    },
+    {
+      "t": 198.2,
+      "flink-temporal": 6,
+      "flink-features": 20,
+      "decision-service": 0,
+      "flink-iceberg": 419
+    },
+    {
+      "t": 200.2,
+      "flink-temporal": 20,
+      "flink-features": 32,
+      "decision-service": 3,
+      "flink-iceberg": 437
+    },
+    {
+      "t": 202.2,
+      "flink-temporal": 35,
+      "flink-features": 11,
+      "decision-service": 2,
+      "flink-iceberg": 460
+    },
+    {
+      "t": 204.2,
+      "flink-temporal": 13,
+      "flink-features": 22,
+      "decision-service": 0,
+      "flink-iceberg": 497
+    },
+    {
+      "t": 206.2,
+      "flink-temporal": 26,
+      "flink-features": 9,
+      "decision-service": 2,
+      "flink-iceberg": 45
+    },
+    {
+      "t": 208.2,
+      "flink-temporal": 14,
+      "flink-features": 23,
+      "decision-service": 8,
+      "flink-iceberg": null
+    },
+    {
+      "t": 210.2,
+      "flink-temporal": null,
+      "flink-features": null,
+      "decision-service": null,
+      "flink-iceberg": null
+    },
+    {
+      "t": 224.2,
+      "flink-temporal": null,
+      "flink-features": 91,
+      "decision-service": 123,
+      "flink-iceberg": 9
+    },
+    {
+      "t": 226.2,
+      "flink-temporal": 78,
+      "flink-features": 8,
+      "decision-service": 135,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 228.2,
+      "flink-temporal": 14,
+      "flink-features": 26,
+      "decision-service": 153,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 230.2,
+      "flink-temporal": 30,
+      "flink-features": 43,
+      "decision-service": 170,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 232.2,
+      "flink-temporal": 3,
+      "flink-features": 20,
+      "decision-service": 189,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 234.2,
+      "flink-temporal": 20,
+      "flink-features": 37,
+      "decision-service": 204,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 236.2,
+      "flink-temporal": 36,
+      "flink-features": 10,
+      "decision-service": 218,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 238.2,
+      "flink-temporal": 11,
+      "flink-features": 23,
+      "decision-service": 235,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 240.2,
+      "flink-temporal": 28,
+      "flink-features": 40,
+      "decision-service": 250,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 242.2,
+      "flink-temporal": 45,
+      "flink-features": 18,
+      "decision-service": 268,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 244.2,
+      "flink-temporal": 18,
+      "flink-features": 28,
+      "decision-service": 278,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 246.2,
+      "flink-temporal": 35,
+      "flink-features": 11,
+      "decision-service": 295,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 248.2,
+      "flink-temporal": 7,
+      "flink-features": 22,
+      "decision-service": 306,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 250.2,
+      "flink-temporal": 26,
+      "flink-features": 41,
+      "decision-service": 326,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 252.2,
+      "flink-temporal": 4,
+      "flink-features": 18,
+      "decision-service": 146,
+      "flink-iceberg": 212
+    },
+    {
+      "t": 254.2,
+      "flink-temporal": 13,
+      "flink-features": 27,
+      "decision-service": 3,
+      "flink-iceberg": 178
+    },
+    {
+      "t": 256.2,
+      "flink-temporal": 29,
+      "flink-features": 12,
+      "decision-service": 11,
+      "flink-iceberg": 190
+    },
+    {
+      "t": 258.2,
+      "flink-temporal": 28,
+      "flink-features": 28,
+      "decision-service": 0,
+      "flink-iceberg": 242
+    },
+    {
+      "t": 260.2,
+      "flink-temporal": 25,
+      "flink-features": 43,
+      "decision-service": 3,
+      "flink-iceberg": 25
+    },
+    {
+      "t": 262.2,
+      "flink-temporal": 21,
+      "flink-features": 15,
+      "decision-service": 1,
+      "flink-iceberg": 56
+    },
+    {
+      "t": 264.2,
+      "flink-temporal": 12,
+      "flink-features": 25,
+      "decision-service": 2,
+      "flink-iceberg": 9
+    },
+    {
+      "t": 266.2,
+      "flink-temporal": 30,
+      "flink-features": 10,
+      "decision-service": 1,
+      "flink-iceberg": 37
+    },
+    {
+      "t": 268.2,
+      "flink-temporal": 15,
+      "flink-features": 28,
+      "decision-service": 2,
+      "flink-iceberg": 72
+    },
+    {
+      "t": 270.2,
+      "flink-temporal": 28,
+      "flink-features": 37,
+      "decision-service": 1,
+      "flink-iceberg": 16
+    },
+    {
+      "t": 272.2,
+      "flink-temporal": 36,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 32
+    },
+    {
+      "t": 274.2,
+      "flink-temporal": 12,
+      "flink-features": 20,
+      "decision-service": 0,
+      "flink-iceberg": 8
+    },
+    {
+      "t": 276.2,
+      "flink-temporal": 27,
+      "flink-features": 6,
+      "decision-service": 0,
+      "flink-iceberg": 34
+    },
+    {
+      "t": 278.2,
+      "flink-temporal": 10,
+      "flink-features": 20,
+      "decision-service": 0,
+      "flink-iceberg": 61
+    },
+    {
+      "t": 280.2,
+      "flink-temporal": 30,
+      "flink-features": 41,
+      "decision-service": 3,
+      "flink-iceberg": 40
+    },
+    {
+      "t": 282.2,
+      "flink-temporal": 43,
+      "flink-features": 13,
+      "decision-service": 0,
+      "flink-iceberg": 65
+    },
+    {
+      "t": 284.2,
+      "flink-temporal": 17,
+      "flink-features": 29,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 286.2,
+      "flink-temporal": 29,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 44
+    },
+    {
+      "t": 288.2,
+      "flink-temporal": 7,
+      "flink-features": 16,
+      "decision-service": 0,
+      "flink-iceberg": 60
+    },
+    {
+      "t": 290.2,
+      "flink-temporal": 21,
+      "flink-features": 30,
+      "decision-service": 2,
+      "flink-iceberg": 24
+    },
+    {
+      "t": 292.2,
+      "flink-temporal": 14,
+      "flink-features": 11,
+      "decision-service": 0,
+      "flink-iceberg": 48
+    },
+    {
+      "t": 294.2,
+      "flink-temporal": 10,
+      "flink-features": 20,
+      "decision-service": 0,
+      "flink-iceberg": 2
+    },
+    {
+      "t": 296.2,
+      "flink-temporal": 20,
+      "flink-features": 7,
+      "decision-service": 1,
+      "flink-iceberg": 20
+    },
+    {
+      "t": 298.2,
+      "flink-temporal": 10,
+      "flink-features": 19,
+      "decision-service": 0,
+      "flink-iceberg": 45
+    },
+    {
+      "t": 300.2,
+      "flink-temporal": 26,
+      "flink-features": 34,
+      "decision-service": 0,
+      "flink-iceberg": 26
+    },
+    {
+      "t": 302.2,
+      "flink-temporal": 25,
+      "flink-features": 12,
+      "decision-service": 2,
+      "flink-iceberg": 43
+    },
+    {
+      "t": 304.2,
+      "flink-temporal": 12,
+      "flink-features": 18,
+      "decision-service": 0,
+      "flink-iceberg": 2
+    },
+    {
+      "t": 306.2,
+      "flink-temporal": 22,
+      "flink-features": 5,
+      "decision-service": 0,
+      "flink-iceberg": 22
+    },
+    {
+      "t": 308.2,
+      "flink-temporal": 7,
+      "flink-features": 18,
+      "decision-service": 0,
+      "flink-iceberg": 48
+    },
+    {
+      "t": 310.2,
+      "flink-temporal": 14,
+      "flink-features": 25,
+      "decision-service": 0,
+      "flink-iceberg": 15
+    },
+    {
+      "t": 312.2,
+      "flink-temporal": 25,
+      "flink-features": 11,
+      "decision-service": 0,
+      "flink-iceberg": 37
+    },
+    {
+      "t": 314.2,
+      "flink-temporal": 11,
+      "flink-features": 20,
+      "decision-service": 0,
+      "flink-iceberg": 5
+    },
+    {
+      "t": 316.2,
+      "flink-temporal": 20,
+      "flink-features": 4,
+      "decision-service": 1,
+      "flink-iceberg": 21
+    },
+    {
+      "t": 318.2,
+      "flink-temporal": 7,
+      "flink-features": 16,
+      "decision-service": 0,
+      "flink-iceberg": 47
+    },
+    {
+      "t": 320.2,
+      "flink-temporal": 20,
+      "flink-features": 26,
+      "decision-service": 0,
+      "flink-iceberg": 21
+    },
+    {
+      "t": 322.2,
+      "flink-temporal": 3,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 37
+    },
+    {
+      "t": 324.2,
+      "flink-temporal": 21,
+      "flink-features": 27,
+      "decision-service": 0,
+      "flink-iceberg": 11
+    },
+    {
+      "t": 326.2,
+      "flink-temporal": 36,
+      "flink-features": 9,
+      "decision-service": 2,
+      "flink-iceberg": 37
+    },
+    {
+      "t": 328.2,
+      "flink-temporal": 6,
+      "flink-features": 16,
+      "decision-service": 2,
+      "flink-iceberg": 51
+    },
+    {
+      "t": 330.2,
+      "flink-temporal": 19,
+      "flink-features": 29,
+      "decision-service": 1,
+      "flink-iceberg": 24
+    },
+    {
+      "t": 332.2,
+      "flink-temporal": 18,
+      "flink-features": 11,
+      "decision-service": 0,
+      "flink-iceberg": 46
+    },
+    {
+      "t": 334.2,
+      "flink-temporal": 3,
+      "flink-features": 12,
+      "decision-service": 0,
+      "flink-iceberg": 46
+    },
+    {
+      "t": 336.2,
+      "flink-temporal": null,
+      "flink-features": 12,
+      "decision-service": 0,
+      "flink-iceberg": 46
+    },
+    {
+      "t": 342.2,
+      "flink-temporal": 27,
+      "flink-features": 52,
+      "decision-service": 16,
+      "flink-iceberg": 50
+    },
+    {
+      "t": 344.2,
+      "flink-temporal": 13,
+      "flink-features": 61,
+      "decision-service": 1,
+      "flink-iceberg": 8
+    },
+    {
+      "t": 346.2,
+      "flink-temporal": 32,
+      "flink-features": 15,
+      "decision-service": 2,
+      "flink-iceberg": 45
+    },
+    {
+      "t": 348.2,
+      "flink-temporal": 7,
+      "flink-features": 29,
+      "decision-service": 0,
+      "flink-iceberg": 77
+    },
+    {
+      "t": 350.2,
+      "flink-temporal": 19,
+      "flink-features": 41,
+      "decision-service": 0,
+      "flink-iceberg": 26
+    },
+    {
+      "t": 352.2,
+      "flink-temporal": 17,
+      "flink-features": 14,
+      "decision-service": 1,
+      "flink-iceberg": 53
+    },
+    {
+      "t": 354.2,
+      "flink-temporal": 22,
+      "flink-features": 19,
+      "decision-service": 1,
+      "flink-iceberg": 9
+    },
+    {
+      "t": 356.2,
+      "flink-temporal": 22,
+      "flink-features": 5,
+      "decision-service": 1,
+      "flink-iceberg": 41
+    },
+    {
+      "t": 358.2,
+      "flink-temporal": 6,
+      "flink-features": 17,
+      "decision-service": 1,
+      "flink-iceberg": 61
+    },
+    {
+      "t": 360.2,
+      "flink-temporal": 16,
+      "flink-features": 27,
+      "decision-service": 0,
+      "flink-iceberg": 19
+    },
+    {
+      "t": 362.2,
+      "flink-temporal": 5,
+      "flink-features": 16,
+      "decision-service": 1,
+      "flink-iceberg": 48
+    },
+    {
+      "t": 364.2,
+      "flink-temporal": null,
+      "flink-features": null,
+      "decision-service": null,
+      "flink-iceberg": null
+    },
+    {
+      "t": 366.2,
+      "flink-temporal": 33,
+      "flink-features": 10,
+      "decision-service": 0,
+      "flink-iceberg": 106
+    },
+    {
+      "t": 368.2,
+      "flink-temporal": 5,
+      "flink-features": 19,
+      "decision-service": 0,
+      "flink-iceberg": 124
+    },
+    {
+      "t": 370.2,
+      "flink-temporal": 17,
+      "flink-features": 31,
+      "decision-service": 0,
+      "flink-iceberg": 25
+    },
+    {
+      "t": 372.2,
+      "flink-temporal": 20,
+      "flink-features": 15,
+      "decision-service": 0,
+      "flink-iceberg": 53
+    },
+    {
+      "t": 374.2,
+      "flink-temporal": 13,
+      "flink-features": 24,
+      "decision-service": 0,
+      "flink-iceberg": 10
+    },
+    {
+      "t": 376.2,
+      "flink-temporal": 26,
+      "flink-features": 7,
+      "decision-service": 0,
+      "flink-iceberg": 35
+    },
+    {
+      "t": 378.2,
+      "flink-temporal": 6,
+      "flink-features": 15,
+      "decision-service": 0,
+      "flink-iceberg": 51
+    },
+    {
+      "t": 380.2,
+      "flink-temporal": 12,
+      "flink-features": 10,
+      "decision-service": 1,
+      "flink-iceberg": 8
+    },
+    {
+      "t": 382.2,
+      "flink-temporal": 2,
+      "flink-features": 11,
+      "decision-service": 0,
+      "flink-iceberg": 30
+    },
+    {
+      "t": 384.2,
+      "flink-temporal": 16,
+      "flink-features": 25,
+      "decision-service": 1,
+      "flink-iceberg": 18
+    },
+    {
+      "t": 386.2,
+      "flink-temporal": 27,
+      "flink-features": 4,
+      "decision-service": 0,
+      "flink-iceberg": 40
+    },
+    {
+      "t": 388.2,
+      "flink-temporal": 9,
+      "flink-features": 15,
+      "decision-service": 0,
+      "flink-iceberg": 61
+    },
+    {
+      "t": 390.2,
+      "flink-temporal": 20,
+      "flink-features": 26,
+      "decision-service": 0,
+      "flink-iceberg": 17
+    },
+    {
+      "t": 392.2,
+      "flink-temporal": 3,
+      "flink-features": 12,
+      "decision-service": 0,
+      "flink-iceberg": 41
+    },
+    {
+      "t": 394.2,
+      "flink-temporal": 13,
+      "flink-features": 22,
+      "decision-service": 0,
+      "flink-iceberg": 6
+    },
+    {
+      "t": 396.2,
+      "flink-temporal": 22,
+      "flink-features": 6,
+      "decision-service": 0,
+      "flink-iceberg": 24
+    },
+    {
+      "t": 398.2,
+      "flink-temporal": 9,
+      "flink-features": 17,
+      "decision-service": 1,
+      "flink-iceberg": 43
+    },
+    {
+      "t": 400.2,
+      "flink-temporal": 21,
+      "flink-features": 25,
+      "decision-service": 1,
+      "flink-iceberg": 14
+    },
+    {
+      "t": 402.2,
+      "flink-temporal": 2,
+      "flink-features": 10,
+      "decision-service": 1,
+      "flink-iceberg": 32
+    },
+    {
+      "t": 404.2,
+      "flink-temporal": 27,
+      "flink-features": 32,
+      "decision-service": 0,
+      "flink-iceberg": 22
+    },
+    {
+      "t": 406.2,
+      "flink-temporal": 35,
+      "flink-features": 3,
+      "decision-service": 0,
+      "flink-iceberg": 38
+    },
+    {
+      "t": 408.2,
+      "flink-temporal": 12,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 72
+    },
+    {
+      "t": 410.2,
+      "flink-temporal": 20,
+      "flink-features": 29,
+      "decision-service": 1,
+      "flink-iceberg": 15
+    },
+    {
+      "t": 412.2,
+      "flink-temporal": 13,
+      "flink-features": 10,
+      "decision-service": 0,
+      "flink-iceberg": 33
+    },
+    {
+      "t": 414.2,
+      "flink-temporal": 14,
+      "flink-features": 20,
+      "decision-service": 0,
+      "flink-iceberg": 9
+    },
+    {
+      "t": 416.2,
+      "flink-temporal": 21,
+      "flink-features": 3,
+      "decision-service": 0,
+      "flink-iceberg": 23
+    },
+    {
+      "t": 418.2,
+      "flink-temporal": 6,
+      "flink-features": 10,
+      "decision-service": 0,
+      "flink-iceberg": 36
+    },
+    {
+      "t": 420.2,
+      "flink-temporal": 16,
+      "flink-features": 20,
+      "decision-service": 0,
+      "flink-iceberg": 21
+    },
+    {
+      "t": 422.2,
+      "flink-temporal": 5,
+      "flink-features": 12,
+      "decision-service": 0,
+      "flink-iceberg": 45
+    },
+    {
+      "t": 424.2,
+      "flink-temporal": 14,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 3
+    },
+    {
+      "t": 426.2,
+      "flink-temporal": 24,
+      "flink-features": 6,
+      "decision-service": 0,
+      "flink-iceberg": 23
+    },
+    {
+      "t": 428.2,
+      "flink-temporal": 5,
+      "flink-features": 15,
+      "decision-service": 0,
+      "flink-iceberg": 40
+    },
+    {
+      "t": 430.2,
+      "flink-temporal": 15,
+      "flink-features": 25,
+      "decision-service": 0,
+      "flink-iceberg": 16
+    },
+    {
+      "t": 432.2,
+      "flink-temporal": 16,
+      "flink-features": 8,
+      "decision-service": 0,
+      "flink-iceberg": 32
+    },
+    {
+      "t": 434.2,
+      "flink-temporal": 21,
+      "flink-features": 24,
+      "decision-service": 1,
+      "flink-iceberg": 11
+    },
+    {
+      "t": 436.2,
+      "flink-temporal": 23,
+      "flink-features": 26,
+      "decision-service": 1,
+      "flink-iceberg": 15
+    },
+    {
+      "t": 438.2,
+      "flink-temporal": 7,
+      "flink-features": 10,
+      "decision-service": 0,
+      "flink-iceberg": 33
+    },
+    {
+      "t": 440.2,
+      "flink-temporal": 12,
+      "flink-features": 15,
+      "decision-service": 1,
+      "flink-iceberg": 8
+    },
+    {
+      "t": 442.2,
+      "flink-temporal": 16,
+      "flink-features": 14,
+      "decision-service": 2,
+      "flink-iceberg": 34
+    },
+    {
+      "t": 444.2,
+      "flink-temporal": 8,
+      "flink-features": 19,
+      "decision-service": 0,
+      "flink-iceberg": 3
+    },
+    {
+      "t": 446.2,
+      "flink-temporal": 15,
+      "flink-features": 7,
+      "decision-service": 2,
+      "flink-iceberg": 13
+    },
+    {
+      "t": 448.2,
+      "flink-temporal": 10,
+      "flink-features": 21,
+      "decision-service": 0,
+      "flink-iceberg": 44
+    },
+    {
+      "t": 450.2,
+      "flink-temporal": 15,
+      "flink-features": 26,
+      "decision-service": 0,
+      "flink-iceberg": 9
+    },
+    {
+      "t": 452.2,
+      "flink-temporal": 29,
+      "flink-features": 14,
+      "decision-service": 0,
+      "flink-iceberg": 37
+    },
+    {
+      "t": 454.2,
+      "flink-temporal": 20,
+      "flink-features": 16,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 456.2,
+      "flink-temporal": 31,
+      "flink-features": 3,
+      "decision-service": 0,
+      "flink-iceberg": 14
+    },
+    {
+      "t": 458.2,
+      "flink-temporal": 19,
+      "flink-features": 10,
+      "decision-service": 0,
+      "flink-iceberg": 28
+    },
+    {
+      "t": 460.2,
+      "flink-temporal": 11,
+      "flink-features": 19,
+      "decision-service": 0,
+      "flink-iceberg": 16
+    },
+    {
+      "t": 462.2,
+      "flink-temporal": 12,
+      "flink-features": 12,
+      "decision-service": 1,
+      "flink-iceberg": 38
+    },
+    {
+      "t": 464.2,
+      "flink-temporal": 12,
+      "flink-features": 20,
+      "decision-service": 1,
+      "flink-iceberg": 5
+    },
+    {
+      "t": 466.2,
+      "flink-temporal": 22,
+      "flink-features": 4,
+      "decision-service": 1,
+      "flink-iceberg": 25
+    },
+    {
+      "t": 468.2,
+      "flink-temporal": 9,
+      "flink-features": 17,
+      "decision-service": 0,
+      "flink-iceberg": 53
+    },
+    {
+      "t": 470.2,
+      "flink-temporal": 19,
+      "flink-features": 27,
+      "decision-service": 2,
+      "flink-iceberg": 16
+    },
+    {
+      "t": 472.2,
+      "flink-temporal": 26,
+      "flink-features": 9,
+      "decision-service": 1,
+      "flink-iceberg": 34
+    },
+    {
+      "t": 474.2,
+      "flink-temporal": 19,
+      "flink-features": 24,
+      "decision-service": 3,
+      "flink-iceberg": 14
+    },
+    {
+      "t": 476.2,
+      "flink-temporal": 25,
+      "flink-features": 15,
+      "decision-service": 1,
+      "flink-iceberg": 30
+    },
+    {
+      "t": 478.2,
+      "flink-temporal": 5,
+      "flink-features": 14,
+      "decision-service": 0,
+      "flink-iceberg": 50
+    },
+    {
+      "t": 480.2,
+      "flink-temporal": 8,
+      "flink-features": 17,
+      "decision-service": 0,
+      "flink-iceberg": 7
+    },
+    {
+      "t": 482.2,
+      "flink-temporal": 8,
+      "flink-features": 17,
+      "decision-service": 0,
+      "flink-iceberg": 7
+    },
+    {
+      "t": 484.2,
+      "flink-temporal": 8,
+      "flink-features": 17,
+      "decision-service": 0,
+      "flink-iceberg": 7
+    },
+    {
+      "t": 486.2,
+      "flink-temporal": 8,
+      "flink-features": 17,
+      "decision-service": 0,
+      "flink-iceberg": 7
+    },
+    {
+      "t": 488.2,
+      "flink-temporal": 5,
+      "flink-features": 9,
+      "decision-service": 0,
+      "flink-iceberg": 7
+    },
+    {
+      "t": 490.2,
+      "flink-temporal": 0,
+      "flink-features": 9,
+      "decision-service": 0,
+      "flink-iceberg": 7
+    },
+    {
+      "t": 492.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 494.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 496.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 498.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 500.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 502.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 504.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 506.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 508.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    },
+    {
+      "t": 510.2,
+      "flink-temporal": 0,
+      "flink-features": 0,
+      "decision-service": 0,
+      "flink-iceberg": 0
+    }
+  ]
+}

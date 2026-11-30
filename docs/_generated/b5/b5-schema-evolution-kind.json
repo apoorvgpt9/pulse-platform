@@ -1,0 +1,61 @@
+{
+  "seed": 20303693,
+  "tier": "B (kind, Argo CD)",
+  "autoscaling": "frozen for the rollout window (advisor mode)",
+  "requests": 2304,
+  "requests_by_schema": {
+    "v1": 937,
+    "v2": 1367
+  },
+  "undecided_by_schema": {
+    "v1": 0,
+    "v2": 0
+  },
+  "producer": {
+    "sent": {
+      "v1": 958,
+      "v2": 1409,
+      "other": 3246
+    },
+    "v2_schema_id": 12,
+    "v1_schema_id": 6,
+    "switched_after_s": 36.0,
+    "seconds": 72.0
+  },
+  "flink_restarts_before": {
+    "pulse-temporal-policy:a25b27e9": 2,
+    "pulse-request-features:5f92b26e": 0
+  },
+  "flink_restarts_after": {
+    "pulse-temporal-policy:a25b27e9": 2,
+    "pulse-request-features:5f92b26e": 0
+  },
+  "decision_pods_before": {
+    "decision-service-0": [
+      "be812993-f846-42d9-ae01-9dc84f79e187",
+      7
+    ],
+    "decision-service-1": [
+      "9cfb37b2-5991-43c3-afa4-792729dbb2f6",
+      0
+    ]
+  },
+  "decision_pods_after": {
+    "decision-service-0": [
+      "be812993-f846-42d9-ae01-9dc84f79e187",
+      7
+    ],
+    "decision-service-1": [
+      "9cfb37b2-5991-43c3-afa4-792729dbb2f6",
+      0
+    ]
+  },
+  "dlq_growth": {
+    "preauth.requested.dlq": 0,
+    "stay.events.dlq": 0,
+    "preauth.enriched.dlq": 0
+  },
+  "registry_v3_status": 409,
+  "ci_gate_exit_code_with_v3": 1,
+  "result": "PASS"
+}

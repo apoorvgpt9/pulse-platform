@@ -1,0 +1,46 @@
+# Region B's Kafka (ADR 0027): the passive region, receiving region A's streams through MirrorMaker 2.
+# Same shape as region A (infra/strimzi/kafka.yaml), sized down: it carries no traffic until a failover.
+apiVersion: v1
+kind: Namespace
+metadata: {name: pulse-b}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual-role
+  namespace: pulse-b
+  labels: {strimzi.io/cluster: pulse-b}
+spec:
+  replicas: 3
+  roles: [controller, broker]
+  storage:
+    type: jbod
+    volumes:
+      - {id: 0, type: persistent-claim, size: 4Gi, deleteClaim: true, kraftMetadata: shared}
+  resources:
+    requests: {memory: 640Mi, cpu: 100m}
+    limits: {memory: 768Mi}
+  jvmOptions: {-Xms: 320m, -Xmx: 320m}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: pulse-b
+  namespace: pulse-b
+spec:
+  kafka:
+    version: 4.3.2
+    listeners:
+      - {name: tls, port: 9093, type: internal, tls: true, authentication: {type: tls}}
+    authorization: {type: simple}
+    config:
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      auto.create.topics.enable: false
+      unclean.leader.election.enable: false
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}

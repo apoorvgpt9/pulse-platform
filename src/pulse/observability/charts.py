@@ -46,6 +46,14 @@ def figure(title: str, subtitle: str | None = None, width: float = 8.0, height: 
     )
     fig, ax = plt.subplots(figsize=(width, height), dpi=144)
     fig.patch.set_facecolor(SURFACE)
+    _style_axes(ax)
+    fig.text(0.01, 0.97, title, fontsize=12, fontweight="bold", color=INK, va="top")
+    if subtitle:
+        fig.text(0.01, 0.91, subtitle, fontsize=9, color=INK_2, va="top")
+    return fig, ax
+
+
+def _style_axes(ax: Axes) -> None:
     ax.set_facecolor(SURFACE)
     ax.grid(True, axis="y", color=GRID, linewidth=0.8, linestyle="-")
     ax.set_axisbelow(True)
@@ -55,10 +63,21 @@ def figure(title: str, subtitle: str | None = None, width: float = 8.0, height: 
         ax.spines[side].set_color(BASELINE)
         ax.spines[side].set_linewidth(0.8)
     ax.tick_params(length=0)
+
+
+def figure_rows(title: str, subtitle: str | None, rows: int, width: float = 8.0,
+                height: float = 5.6) -> tuple[Figure, list[Axes]]:  # fmt: skip
+    """Small multiples stacked on one shared x axis: two measures of different scale never share a y axis."""
+    figure(title, subtitle)  # applies the rcParams; the throwaway figure is closed below
+    plt.close()
+    fig, axes = plt.subplots(rows, 1, figsize=(width, height), dpi=144, sharex=True)
+    fig.patch.set_facecolor(SURFACE)
+    for ax in axes:
+        _style_axes(ax)
     fig.text(0.01, 0.97, title, fontsize=12, fontweight="bold", color=INK, va="top")
     if subtitle:
-        fig.text(0.01, 0.91, subtitle, fontsize=9, color=INK_2, va="top")
-    return fig, ax
+        fig.text(0.01, 0.93, subtitle, fontsize=9, color=INK_2, va="top")
+    return fig, list(axes)
 
 
 def line(

@@ -1,0 +1,63 @@
+# MirrorMaker 2, region A -> region B (ADR 0027). Runs next to the TARGET (region B), as Strimzi expects.
+# - IdentityReplicationPolicy: topics keep their names in B, so B's services read `preauth.requested`, not
+#   `a.preauth.requested` (one-way replication; failback reverses the direction, runbook step 1).
+# - The checkpoint connector translates consumer-group offsets (decision-service, flink-*) into B's offsets and
+#   syncs them, so a failover resumes near the last committed position instead of the start.
+# - Exactly-once source tasks (KIP-618) keep `decisions` free of replication duplicates.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaMirrorMaker2
+metadata:
+  name: a-to-b
+  namespace: pulse-b
+spec:
+  version: 4.3.2
+  replicas: 1
+  target:
+    alias: b
+    bootstrapServers: pulse-b-kafka-bootstrap.pulse-b.svc:9093
+    groupId: mm2-a-to-b
+    configStorageTopic: mm2-a-to-b-configs
+    offsetStorageTopic: mm2-a-to-b-offsets
+    statusStorageTopic: mm2-a-to-b-status
+    tls:
+      trustedCertificates:
+        - {secretName: pulse-b-cluster-ca-cert, pattern: "*.crt"}
+    authentication:
+      type: tls
+      certificateAndKey: {secretName: mirrormaker-b, certificate: user.crt, key: user.key}
+    config:
+      exactly.once.source.support: enabled
+      config.storage.replication.factor: 3
+      offset.storage.replication.factor: 3
+      status.storage.replication.factor: 3
+  mirrors:
+    - source:
+        alias: a
+        bootstrapServers: pulse-kafka-bootstrap.pulse.svc:9093
+        tls:
+          trustedCertificates:
+            - {secretName: pulse-cluster-ca-cert-copy, pattern: "*.crt"}
+        authentication:
+          type: tls
+          certificateAndKey: {secretName: mirrormaker-a, certificate: user.crt, key: user.key}
+      topicsPattern: "preauth\\.requested|stay\\.events|provider\\.status|policy\\.changes|investigation\\.outcomes|reviewer\\.actions|decisions|sla\\.actions|policy\\.corrections"
+      groupsPattern: "decision-service|flink-.*"
+      sourceConnector:
+        tasksMax: 2
+        config:
+          replication.policy.class: org.apache.kafka.connect.mirror.IdentityReplicationPolicy
+          replication.factor: 3
+          offset-syncs.topic.replication.factor: 3
+          sync.topic.acls.enabled: "false"
+          refresh.topics.interval.seconds: 60
+      checkpointConnector:
+        tasksMax: 1
+        config:
+          replication.policy.class: org.apache.kafka.connect.mirror.IdentityReplicationPolicy
+          checkpoints.topic.replication.factor: 3
+          sync.group.offsets.enabled: "true"
+          sync.group.offsets.interval.seconds: 10
+          emit.checkpoints.interval.seconds: 10
+  resources:
+    requests: {memory: 512Mi, cpu: 100m}
+    limits: {memory: 768Mi}

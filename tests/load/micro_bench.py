@@ -184,7 +184,7 @@ def kafka_latency(rate: int, seconds: float) -> None:
             if m.error():
                 continue
             now_us = time.monotonic_ns() // 1000
-            _, sent_us = m.value().decode().split(",")
+            _, sent_us = (m.value() or b"").decode().split(",")
             lats.append((now_us - int(sent_us)) / 1000)
         if not th.is_alive() and sent and len(lats) >= sent[0]:
             break
@@ -254,7 +254,7 @@ def flink_latency(rate: int, seconds: float, guarantee: str, checkpoint_ms: int)
             if m.error():
                 continue
             now_us = time.monotonic_ns() // 1000
-            _, sent_us, flink_us, _wall = m.value().decode().split(",")
+            _, sent_us, flink_us, _wall = (m.value() or b"").decode().split(",")
             total.append((now_us - int(sent_us)) / 1000)
             into_flink.append((int(flink_us) - int(sent_us)) / 1000)
         if not th.is_alive() and sent and len(total) >= sent[0]:

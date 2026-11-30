@@ -36,7 +36,8 @@ kind: StatefulSet
 metadata: {name: decision-service, namespace: pulse}
 spec:
   serviceName: decision-service
-  replicas: 2
+  # no `replicas`: KEDA's ScaledObject below owns it (2 to 4). With it here, Argo CD's self-heal reverted every
+  # scaling action (found when pausing KEDA at 0 replicas, 2026-11-30)
   podManagementPolicy: Parallel
   selector: {matchLabels: {app: decision-service}}
   template:

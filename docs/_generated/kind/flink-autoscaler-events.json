@@ -1,0 +1,74 @@
+[
+  {
+    "time": "2026-11-30T11:54:15Z",
+    "job": "sla-timers",
+    "reason": "Submit",
+    "message": "Starting deployment"
+  },
+  {
+    "time": "2026-11-30T11:54:15Z",
+    "job": "temporal-policy",
+    "reason": "Submit",
+    "message": "Starting deployment"
+  },
+  {
+    "time": "2026-11-30T11:55:52Z",
+    "job": "temporal-policy",
+    "reason": "AutoscalerError",
+    "message": "Could not find required metric SOURCE_TASK_NUM_RECORDS_IN_PER_SEC for c9b77de7ceaf83859d540c8506eefd95"
+  },
+  {
+    "time": "2026-11-30T11:55:52Z",
+    "job": "request-features",
+    "reason": "AutoscalerError",
+    "message": "Could not find required metric SOURCE_TASK_NUM_RECORDS_IN_PER_SEC for 5c25e3f9f3a5781f000ebfe22fa137fc"
+  },
+  {
+    "time": "2026-11-30T11:55:52Z",
+    "job": "sla-timers",
+    "reason": "AutoscalerError",
+    "message": "Could not find required metric SOURCE_TASK_NUM_RECORDS_IN_PER_SEC for 5b52b8cb182148bc3da597fa440fddde"
+  },
+  {
+    "time": "2026-11-30T12:01:51Z",
+    "job": "iceberg-sink",
+    "reason": "Submit",
+    "message": "Starting deployment"
+  },
+  {
+    "time": "2026-11-30T12:09:05Z",
+    "job": "request-features",
+    "reason": "Configuration recommendation",
+    "message": "Memory tuning recommends the following configuration (automatic tuning is disabled):\ntaskmanager.memory.process.size: 1565277308 bytes\ntaskmanager.memory.network.max: 216 mb\ntaskmanager.memory.jvm-overhead.fraction: 0.138\ntaskmanager.memory.network.min: 216 mb\ntaskmanager.memory.framework.heap.size: 0 bytes\ntaskmanager.memory.jvm-metaspace.size: 214038511 bytes\ntaskmanager.memory.managed.fraction: 0.404\nRemove the following config entries if present: [taskmanager.memory.flink.size, taskmanager.memory.managed.size, taskmanager.memory.task.heap.size, taskmanager.memory.size]"
+  },
+  {
+    "time": "2026-11-30T12:09:06Z",
+    "job": "request-features",
+    "reason": "SpecChanged",
+    "message": "SCALE change(s) detected (Diff: FlinkSessionJobSpec[job.upgradeMode : stateless -> savepoint, flinkConfiguration.pipeline.jobvertex-parallelism-overrides : null -> 177918087cf010ebe42978f59d1cfdff:2,569fdb78ba19fbf6eda39aee560dbe9e:4,b617e181e27bb68e91bbc092d02d3fa8:4,a2691cf6c98c41379efe31375abf5530:6,182be536688abb81c3d275c05bafb941:2,243775d05f530c89ade52fb0f6bd8f5e:2,ec597ad53e74b31defc8379e02111083:4,264fd6b873bbc240bcb4c741ed3a1fc4:4,5c25e3f9f3a5781f000ebfe22fa137fc:2,5e6e0b519e74ef8e35fde5258e604f71:2,27437e476fd80a3e45137e1116e9f744:2,5c9dcdb845fe78312b947f86271447b4:4]), starting reconciliation."
+  },
+  {
+    "time": "2026-11-30T12:15:08Z",
+    "job": "sla-timers",
+    "reason": "AutoscalerError",
+    "message": "Missing required TM metrics"
+  },
+  {
+    "time": "2026-11-30T12:28:45Z",
+    "job": "request-features",
+    "reason": "Suspended",
+    "message": "Suspending existing deployment."
+  },
+  {
+    "time": "2026-11-30T12:28:45Z",
+    "job": "request-features",
+    "reason": "ScalingReport",
+    "message": "Scaling execution enabled, begin scaling vertices:{ Vertex ID ec597ad53e74b31defc8379e02111083 | Parallelism 2 -> 4 | Processing capacity 9.51 -> 19.01 | Target data rate 7.30}{ Vertex ID a2691cf6c98c41379efe31375abf5530 | Parallelism 2 -> 6 | Processing capacity 33.54 -> 100.62 | Target data rate 45.94}{ Vertex ID 264fd6b873bbc240bcb4c741ed3a1fc4 | Parallelism 2 -> 4 | Processing capacity 9.25 -> 18.49 | Target data rate 7.30}"
+  },
+  {
+    "time": "2026-11-30T12:28:47Z",
+    "job": "request-features",
+    "reason": "Submit",
+    "message": "Starting deployment"
+  }
+]

@@ -42,7 +42,13 @@ GENERATED = ROOT / "docs" / "_generated" / "b2"
 SPEED = float(os.environ.get("PULSE_B2_SPEED", "180"))  # one simulated day in 8 minutes
 GROUPS = {"flink-temporal": "preauth.requested", "flink-features": "preauth.validated",
           "decision-service": "preauth.enriched", "flink-iceberg": "decisions"}  # fmt: skip
-LAG_OK_RECORDS = 50
+LAG_OK_RECORDS = 50  # drain condition at the end: every group at or below this for 30 s
+# Recovery per fault (the "stated recovery time" of PLAN.md B2): after the fault's lag peak, every group back at
+# or below RECOVERED_RECORDS (~2 s of input at B2's rate; the Iceberg sink's checkpoint-paced commits make the
+# baseline oscillate up to ~70) for RECOVERED_SAMPLES consecutive samples (6 s), within RECOVERY_SLO_S.
+RECOVERED_RECORDS = 100
+RECOVERED_SAMPLES = 3
+RECOVERY_SLO_S = 120.0
 pytestmark = [pytest.mark.kind, pytest.mark.acceptance, pytest.mark.slow, pytest.mark.timeout(3600)]
 
 
@@ -60,13 +66,36 @@ def chaos(name: str, spec: dict[str, Any], kind: str = "PodChaos") -> None:
     kubectl("apply", "-f", "-", stdin=json.dumps(doc))
 
 
+def stop_network_chaos(name: str, timeout_s: float = 90) -> float:
+    """End a NetworkChaos and wait until every peer's iptables rules are recovered; returns when that happened.
+
+    The partition's record for the selected broker never applies (it needs tc, which this kernel lacks), so the
+    controller keeps retrying it and does not end the experiment on its `duration` (measured 2026-11-30: a 30 s
+    partition was still in force after 110 s). Pausing makes the controller recover the injected peers."""
+    kubectl("annotate", "networkchaos", name, "-n", "pulse", "experiment.chaos-mesh.org/pause=true", "--overwrite")
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        st = json.loads(kubectl("get", "networkchaos", name, "-n", "pulse", "-o", "json")).get("status", {})
+        records = st.get("experiment", {}).get("containerRecords") or []
+        if not any(r.get("phase") == "Injected" for r in records):
+            return time.time()
+        time.sleep(2)
+    raise RuntimeError(f"{name}: peers not recovered after {timeout_s} s")
+
+
 def remove_chaos(kind: str, name: str) -> None:
-    """Delete an experiment. The partition's record for the selected broker can never apply (no tc here), so its
-    finalizer would wait forever: it is cleared once the experiment's own duration has recovered the peers."""
+    """Delete an experiment. A NetworkChaos is paused (peers recovered) first; its finalizer, held by the record
+    that can never apply, is then cleared."""
     if kind == "NetworkChaos":
-        kubectl("patch", kind.lower(), name, "-n", "pulse", "--type", "merge", "-p",
-                '{"metadata":{"finalizers":[]}}', timeout=30)  # fmt: skip
+        stop_network_chaos(name)
     kubectl("delete", kind.lower(), name, "-n", "pulse", "--ignore-not-found", "--wait=false", timeout=30)
+    if kind == "NetworkChaos":  # after the delete: before it, the controller re-adds the finalizer
+        try:
+            kubectl("patch", kind.lower(), name, "-n", "pulse", "--type", "merge", "-p",
+                    '{"metadata":{"finalizers":[]}}', timeout=30)  # fmt: skip
+        except RuntimeError as e:  # already gone
+            if "NotFound" not in str(e) and "not found" not in str(e):
+                raise
 
 
 def pod_kill(labels: dict[str, str]) -> dict[str, Any]:
@@ -128,8 +157,35 @@ class Sampler:
         return [{"t": round(r.pop("wall") - t0, 1), **r} for r in rows]
 
 
-def _calm(row: dict[str, Any]) -> bool:
-    return all(isinstance(row.get(g), int) and row[g] <= LAG_OK_RECORDS for g in GROUPS)
+def _calm(row: dict[str, Any], limit: int = LAG_OK_RECORDS) -> bool:
+    return all(isinstance(row.get(g), int) and row[g] <= limit for g in GROUPS)
+
+
+def recovery(samples: list[dict[str, Any]], fired: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Per fault: the lag peak in the fault's window (until the next fault), and how long after the fault every
+    group was back at or below RECOVERED_RECORDS for RECOVERED_SAMPLES consecutive samples, counted from the peak
+    (a calm sample before the lag has even built up is not a recovery). The recovery search may run past the
+    next fault: an overlapping fault then counts against the earlier one (conservative)."""
+    out: dict[str, dict[str, Any]] = {}
+    for i, f in enumerate(fired):
+        end = fired[i + 1]["at_s"] if i + 1 < len(fired) else float("inf")
+        window = [s for s in samples if f["at_s"] <= s["t"] < end]
+        worst = [max((v for k, v in s.items() if k in GROUPS and isinstance(v, int)), default=0) for s in window]
+        if not window:
+            out[f["fault"]] = {"peak_lag_records": None, "recovered_after_s": None, "within_slo": False}
+            continue
+        peak_i = max(range(len(window)), key=lambda j: worst[j])
+        rest = [s for s in samples if s["t"] >= window[peak_i]["t"]]
+        back = None
+        for j in range(len(rest) - RECOVERED_SAMPLES + 1):
+            if all(_calm(rest[j + k], RECOVERED_RECORDS) for k in range(RECOVERED_SAMPLES)):
+                back = rest[j]["t"]
+                break
+        after = None if back is None else round(back - f["at_s"], 1)
+        out[f["fault"]] = {"peak_lag_records": worst[peak_i], "peak_at_s": window[peak_i]["t"],
+                           "recovered_after_s": after,
+                           "within_slo": after is not None and after <= RECOVERY_SLO_S}  # fmt: skip
+    return out
 
 
 def test_b2_exactly_once_under_chaos(tmp_path: Path) -> None:
@@ -167,7 +223,11 @@ def test_b2_exactly_once_under_chaos(tmp_path: Path) -> None:
             while time.time() - t0 < at:
                 time.sleep(0.5)
             chaos(name, spec, kind)
-            fired.append({"fault": name, "kind": kind, "at_s": round(time.time() - t0, 1)})
+            fault = {"fault": name, "kind": kind, "at_s": round(time.time() - t0, 1)}
+            fired.append(fault)
+            if kind == "NetworkChaos":  # end it ourselves after its duration (see stop_network_chaos)
+                time.sleep(float(spec["duration"].rstrip("s")))
+                fault["ended_at_s"] = round(stop_network_chaos(name) - t0, 1)
 
     injector = threading.Thread(target=inject, daemon=True)
     injector.start()
@@ -205,17 +265,13 @@ def test_b2_exactly_once_under_chaos(tmp_path: Path) -> None:
         stored, deliveries = row if row else (0, 0)
     coords = lake.coordinates(["decisions"]).get("decisions", [])
     kafka_coords = {(d["_partition"], d["_offset"]) for d in all_decisions}
-    recovery = {}
-    for f in fired:
-        after = [s for s in samples if s["t"] >= f["at_s"]]
-        lags = [v for s in after[:60] for k, v in s.items() if k != "t" and isinstance(v, int)]
-        back = next((s["t"] for s in after if _calm(s)), None)
-        recovery[f["fault"]] = {"peak_lag_records": max(lags, default=0),
-                                "recovered_after_s": None if back is None else round(back - f["at_s"], 1)}  # fmt: skip
+    rec = recovery(samples, fired)
     report = {
         "seed": seed, "requests_ground_truth": len(truth), "replayed": stats["sent"], "faults": fired,
         "network_fault_note": "2 s delay impossible here (no netem/prio qdisc in the kernel): 30 s partition",
-        "recovery": recovery, "sampler_restarts": sampler.restarts,
+        "recovery": rec, "recovery_definition": {"records": RECOVERED_RECORDS, "samples": RECOVERED_SAMPLES,
+                                                 "slo_s": RECOVERY_SLO_S},
+        "sampler_restarts": sampler.restarts,
         "decisions": {"lost": len(truth - set(per_request)),
                       "duplicated": sum(1 for v in per_request.values() if v > 1),
                       "in_postgres": len(truth & in_db)},
@@ -227,7 +283,7 @@ def test_b2_exactly_once_under_chaos(tmp_path: Path) -> None:
     ok = (report["decisions"]["lost"] == 0 and report["decisions"]["duplicated"] == 0
           and report["decisions"]["in_postgres"] == len(truth) and report["iceberg"]["same_coordinates"]
           and report["iceberg"]["lake_rows"] == report["iceberg"]["distinct"]
-          and int(stored) == outbox and all(r["recovered_after_s"] is not None for r in recovery.values()))  # fmt: skip
+          and int(stored) == outbox and all(r["within_slo"] for r in rec.values()))  # fmt: skip
     report["result"] = "PASS" if ok else "FAIL"
     GENERATED.mkdir(parents=True, exist_ok=True)
     (GENERATED / "b2-chaos.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -248,6 +304,8 @@ def _chart(samples: list[dict[str, Any]], fired: list[dict[str, Any]]) -> None:
         style.line(ax, xs, ys, slot=slot, label=group)
     for i, f in enumerate(fired):
         style.vreference(ax, f["at_s"], f["fault"], ["--", "-.", ":", "-"][i % 4])
+        if "ended_at_s" in f:  # an interval fault (the partition): shade how long it was in force
+            ax.axvspan(f["at_s"], f["ended_at_s"], color="#9aa0a6", alpha=0.12, lw=0)
     ax.set_xlabel("seconds since load started")
     ax.set_ylabel("records behind")
     style.legend_below(ax, ncol=4)

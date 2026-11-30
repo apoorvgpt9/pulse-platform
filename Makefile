@@ -124,13 +124,23 @@ e2e-b-smoke: ## Small end-to-end smoke test on kind (after cluster-up; host acce
 	tools/kind/host-access.sh
 	$(PY) -m pytest -q tests/kind/test_e2e_smoke.py -m kind
 
+.PHONY: b5-kind
+b5-kind: ## B5 at Tier B: rolling schema upgrade under load on kind (after cluster-up)
+	tools/kind/host-access.sh
+	$(PY) -m pytest -q tests/kind/test_b5_schema_evolution_kind.py -m kind
+
+.PHONY: autoscale-kind
+autoscale-kind: ## KEDA scaling the decision service on lag, charted (Tier B; after cluster-up)
+	tools/kind/host-access.sh
+	$(PY) -m pytest -q tests/kind/test_keda_autoscaling.py -m kind
+
 .PHONY: load
-load: ## B1 load: 10x dev peak
-	$(call todo,13)
+load: ## B1 load: 10x dev peak at Tier A (needs ~5 GiB free and the machine to itself; rule 16)
+	$(PY) -m pytest -q tests/acceptance/test_b1_load.py -m load
 
 .PHONY: stress
-stress: ## Ramp until the knee
-	$(call todo,13)
+stress: ## Ramp 10x -> 80x the dev peak at Tier A until the knee (latency budget or input rate breaks)
+	$(PY) -m pytest -q tests/load/test_stress_knee.py -m load
 
 .PHONY: chaos
 chaos: ## Chaos Mesh experiments under load (B2): broker, TaskManager and decision-service kills, network delay
@@ -138,12 +148,17 @@ chaos: ## Chaos Mesh experiments under load (B2): broker, TaskManager and decisi
 	PYTHONFAULTHANDLER=1 $(PY) -m pytest -q tests/kind/test_b2_chaos.py -m kind
 
 .PHONY: dr-up
-dr-up: ## Second region + MirrorMaker 2
-	$(call todo,14)
+dr-up: ## Second region + MirrorMaker 2 (B6: a recorded cut on this machine; see dr-validate)
+	@echo "make dr-up: B6 is a recorded cut (PLAN.md §12 cut 3; docs/STATUS.md): two Kafka clusters plus MirrorMaker 2"
+	@echo "need ~2 GiB more than Tier B's budget. The design is validated instead: make dr-validate"; exit 2
 
 .PHONY: dr-failover
-dr-failover: ## Kill region A and fail over (B6)
-	$(call todo,14)
+dr-failover: ## Kill region A and fail over (B6: a recorded cut; procedure in docs/runbooks/regional-failover.md)
+	@echo "make dr-failover: B6 is a recorded cut (docs/STATUS.md); the procedure is docs/runbooks/regional-failover.md"; exit 2
+
+.PHONY: dr-validate
+dr-validate: ## Validate the B6 manifests (infra/dr) against the live API server and Strimzi CRDs (dry run)
+	tools/kind/dr-validate.sh
 
 ## ---------------------------------------------------------------- acceptance
 .PHONY: demo-fast
