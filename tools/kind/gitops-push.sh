@@ -22,7 +22,7 @@ vendor() {  # vendor <dir> <pull args...>
   mv "$CHARTS/tmp/"* "$CHARTS/$dir" && rmdir "$CHARTS/tmp"
   echo "vendored chart $dir"
 }
-mkdir -p "$CHARTS"
+mkdir -p "$CHARTS" "$ROOT/.data/logs"   # .data/logs does not exist yet on a fresh clone (CI)
 vendor strimzi-kafka-operator oci://quay.io/strimzi-helm/strimzi-kafka-operator --version 1.3.1
 vendor cloudnative-pg cloudnative-pg --repo https://cloudnative-pg.github.io/charts --version "${PULSE_CNPG_CHART:-0.29.2}"
 vendor keda keda --repo https://kedacore.github.io/charts --version 2.21.1
@@ -42,7 +42,8 @@ cd "$REPO"
 git init -q -b main
 git -c user.name="PULSE GitOps" -c user.email="gitops@pulse.invalid" add -A
 git -c user.name="PULSE GitOps" -c user.email="gitops@pulse.invalid" commit -q -m "PULSE platform at image tag $TAG"
-pgrep -f "port-forward svc/gitea-http 3300" >/dev/null || { ("$K" -n gitea port-forward svc/gitea-http 3300:3000 \
-  > "$ROOT/.data/logs/pf-gitea.log" 2>&1 &); sleep 3; }
+pgrep -f "port-forward svc/gitea-http 3300" >/dev/null || ("$K" -n gitea port-forward svc/gitea-http 3300:3000 \
+  > "$ROOT/.data/logs/pf-gitea.log" 2>&1 &)
+for _ in $(seq 1 30); do (: < /dev/tcp/127.0.0.1/3300) 2>/dev/null && break; sleep 1; done   # up to 30 s
 git -c credential.helper= push -q -f "http://pulse-admin:$PW@localhost:3300/pulse-admin/pulse-gitops.git" main
 echo "pushed $(git rev-parse --short HEAD) to gitea (image tag $TAG)"
