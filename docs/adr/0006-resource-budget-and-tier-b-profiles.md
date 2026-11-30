@@ -30,3 +30,10 @@ Memory, not CPU, is the binding constraint: 15.7 GiB, no swap, and the previous 
 ## What would change this
 
 More RAM (then a single all-in profile), or measurements in Phase 11 showing the core is smaller than budgeted.
+
+## Addendum (Phases 11 to 13, measured 2026-11-30)
+
+- **Tier B as run:** about 11.4 GiB of the machine's 16 GiB used with the core platform plus Chaos Mesh and the KEDA experiment (`free -m` during B2). Tier A and Tier B were never run together.
+- **Kafka Connect: 768 MiB, not 512 MiB.** It was OOM-killed at 512 MiB while Debezium streamed a 147k-row policy seed (ASSUMPTIONS A-20).
+- **Disk is a budget too.** The session's disk allowance ran out twice: Docker build cache and unused images (about 10 GB) the first time, and the second time `policy.changes` holding about 3.3 GB per broker. That topic is compacted forever, and each test run loads a fresh seed with new keys. Measures: prune build caches after image builds, and rebuild the test cluster between long test sessions (`make cluster-down cluster-up`).
+- **B6 stays cut:** a second Kafka cluster plus MirrorMaker 2 does not fit next to the measured 11.4 GiB (STATUS, Cuts).

@@ -5,22 +5,20 @@
 
 ## Current phase
 
-**Phases 11-15 nearly done; then 16 (demo), 17 (docs), 18 (verification).** Tier B verified: smoke PASS, B2 PASS,
-B5 PASS (kind); Flink autoscaler evidence saved; Terraform/CI validated (make iac-validate, actionlint); DR design
-validated (make dr-validate); cost estimate (tools/cost_model.py). See docs/STATUS.md (updated) for every result.
+**Phase 11 DoD rerun, then 13 (stress), 18 (fresh clone).** Verified at Tier B: smoke, B2, B5, KEDA, Flink
+autoscaler. Phase 15 validated (iac-validate, actionlint). Phase 16 tooling done (tools/demo.py). Phase 17: all
+23 chapters written (ch.19 lacks the stress results: marker `<!-- stress-results -->`), docs-check passes except
+the VERIFICATION.md placeholder. See docs/STATUS.md.
 
 ## Next action
 
-1. KEDA experiment (`make autoscale-kind`, log .data/logs/keda.log) -> update the KEDA row in docs/STATUS.md.
-2. Re-run Tier B from zero for the Phase 11 DoD: `make cluster-down && make cluster-up && make e2e-b-smoke`
-   (PULSE_SKIP_IMAGES=1 if images for the HEAD tag exist in localhost:5010; else rebuild). Record in STATUS.
-3. `make cluster-down`, `make local-up`, then `make stress` (tests/load/test_stress_knee.py) -> STATUS + ch.19.
-4. Phase 16: tools/demo.py + `make demo-fast` (B3, B4 reduced, B5, B7 at Tier A, < 15 min) and `make demo`
-   stages -> docs/_generated/demo/.
-5. Phase 17: mkdocs.yml, tools/docs_check.py (Mermaid render via Playwright, links, mkdocs --strict),
-   chapters 05, 16-22, README; Mermaid >= 80 (count with `grep -c '```mermaid' docs -r`), charts >= 12.
-6. Phase 18: fresh clone (hardlink .tools with `cp -al`), `make lint typecheck test demo-fast docs-check`,
-   docs/VERIFICATION.md, STATUS final, push. No PR unless asked (reason recorded below).
+1. Clean from-zero run in progress: `make cluster-down cluster-up e2e-b-smoke` (log .data/logs/from-zero.log;
+   attempt 1 needed two fixes, kept as from-zero-attempt1.log). Record the result in STATUS (row "make cluster-up
+   from zero").
+2. `make cluster-down`; `make local-up`; `make stress` -> fill ch.19 at `<!-- stress-results -->`, ADR addenda
+   (0009 parallelism, 0021 partitions), STATUS row; `make local-down`.
+3. `tools/verify_fresh_clone.sh` (Tier A and kind both down) -> docs/VERIFICATION.md (overwrites the placeholder).
+4. `make docs-check`; STATUS final (Last updated), PROGRESS final; commit; push; final summary. No PR unless asked.
 
 ## How to resume Tier A after a reset
 

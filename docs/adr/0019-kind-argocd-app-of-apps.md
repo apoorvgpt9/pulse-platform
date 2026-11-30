@@ -38,3 +38,12 @@ Tier B must show the platform running "genuinely distributed": several Kafka bro
 ## What would change this
 
 More memory (run Prometheus and Grafana in the core profile), or a real cloud (Tier C: managed Kafka and Flink replace the operators; the GitOps layout stays).
+
+## Addendum (Phase 11 bring-up, 2026-11-30)
+
+Bringing the platform up from Git found twelve configuration bugs, each fixed in Git; chapter 16 lists them. Two of them are lessons about GitOps itself:
+
+- **Never declare a field an autoscaler owns.** With `replicas: 2` in the StatefulSet manifest, Argo CD's self-heal reverted every KEDA scaling action. The manifest now has no `replicas`, and the Application ignores `/spec/replicas`.
+- **A failed sync retries at its original revision.** A fix pushed to Git is not picked up until the failed operation is terminated or succeeds.
+
+A from-zero rebuild (`make cluster-down cluster-up e2e-b-smoke`) also found two start-order bugs: the registry started before its database, and the slim image could not set up the lake. Both are fixed so that `cluster-up` needs no manual step (STATUS records the clean run).

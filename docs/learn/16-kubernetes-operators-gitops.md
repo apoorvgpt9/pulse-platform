@@ -125,7 +125,7 @@ From the bring-up on 2026-11-30 (`kubectl -n argocd get applications`):
 
 `make e2e-b-smoke` then drove a small day through the cluster from the host (`docs/_generated/kind/e2e-smoke.json`): **469 of 469 requests decided exactly once**, in Postgres and on the `decisions` topic, by pods Argo CD had created.
 
-The bring-up also found eleven real configuration bugs, each fixed in Git and re-synced: they are the most useful part of this chapter.
+The bring-up (and the first from-zero rebuild) found twelve real configuration bugs, each fixed in Git and re-synced, plus one reasonable fear that proved unfounded (the KEDA row): they are the most useful part of this chapter.
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -140,6 +140,8 @@ The bring-up also found eleven real configuration bugs, each fixed in Git and re
 | KEDA cannot scale the decision service | the manifest's `replicas: 2` made Argo CD's self-heal revert every scaling action | no `replicas` in the manifest, `ignoreDifferences` on `/spec/replicas` |
 | a patched field never reverts | Argo CD's server-side diff ignores fields another manager added | remove such patches explicitly |
 | the decision service stays down after pausing KEDA | none: KEDA restores the minimum on resume | (verified, kept as a test step) |
+| on a fresh `cluster-up`, the registry never becomes ready | Apicurio initialises its storage once, at start, and does not retry: it started before its database existed | an init container waits for the database; a liveness probe on the management port restarts it |
+| the bootstrap Job fails with `No module named 'pyarrow'` | the slim services image cannot run the lake set-up, which used pyarrow only to create one bucket | a SigV4-signed bucket `PUT` over httpx (`pulse.offline.s3sign`), checked against AWS's published example |
 
 ## Why this way
 
