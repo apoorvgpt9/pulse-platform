@@ -46,3 +46,6 @@ kubeconfig*
 *.tfstate
 *.tfstate.*
 *.tfplan
+
+# kubectl discovery/http cache (a kubectl run without HOME writes it into the working directory)
+.kube/

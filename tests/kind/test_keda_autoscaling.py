@@ -14,6 +14,7 @@ Evidence: docs/_generated/kind/keda-autoscaling.json and the chart autoscaling-k
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -124,7 +125,7 @@ def test_keda_scales_the_decision_service_on_lag(tmp_path: Path) -> None:
     finally:
         subprocess.run([str(ROOT / ".tools" / "kubectl" / "kubectl"), "-n", "pulse", "annotate", "scaledobject",
                         "decision-service", f"{PAUSE}-"], capture_output=True, check=False,
-                       env={"KUBECONFIG": str(ROOT / ".data" / "kubeconfig")})  # fmt: skip
+                       env={**os.environ, "KUBECONFIG": str(ROOT / ".data" / "kubeconfig")})  # fmt: skip
         probe.close()
 
     serde = AvroSerde(RegistryClient(cfg["registry"]["url"]), "decisions", load_schema("decisions"))
