@@ -87,4 +87,4 @@ jobs:
         if: always()
         with:
           name: dependency-check-report
-          path: flink/build/reports/dependency-check-report.*
+          path: flink/build/reports/dependency-check/

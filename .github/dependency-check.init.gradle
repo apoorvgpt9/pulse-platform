@@ -10,12 +10,15 @@ rootProject {
     dependencyCheck {
         failBuildOnCVSS = 9.0f
         formats = ["HTML", "JSON"]
-        // an empty key is rejected ("Invalid API Key"): set it only when the secret exists; without one the NVD
-        // download is rate-limited (slower) but works
+        // With an NVD API key (secret NVD_API_KEY) the NVD API is used. Without one, Dependency-Check 13 refuses
+        // the API ("Invalid API Key, length of 0"), so it reads NIST's public NVD 2.0 JSON data feeds instead
+        // (the {0} placeholder is a year, or "modified"); no credential needed, the same CVE data.
         def nvdKey = System.getenv("NVD_API_KEY")
-        if (nvdKey) {
-            nvd {
+        nvd {
+            if (nvdKey) {
                 apiKey = nvdKey
+            } else {
+                datafeedUrl = "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz"
             }
         }
     }
