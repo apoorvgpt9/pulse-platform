@@ -184,11 +184,11 @@ docs-snippets: ## Re-capture probes and benchmark summaries into docs/_generated
 docs-check: ## Render every Mermaid block (Chromium), check every link and the plan's minimums, mkdocs build --strict
 	$(PY) tools/fetch.py mermaid
 	$(PY) tools/docs_check.py
-	$(PY) -m mkdocs build --strict --quiet
+	NO_MKDOCS_2_WARNING=1 $(PY) -m mkdocs build --strict --quiet
 
 .PHONY: docs-serve
 docs-serve: ## Serve the docs locally
-	$(PY) -m mkdocs serve
+	NO_MKDOCS_2_WARNING=1 $(PY) -m mkdocs serve
 
 .PHONY: iac-validate
 iac-validate: ## Terraform fmt + validate, TFLint, Trivy misconfiguration scan (Tier C is validated only)

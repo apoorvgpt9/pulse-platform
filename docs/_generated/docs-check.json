@@ -1,6 +1,6 @@
 {
-  "mermaid_total": 74,
-  "chapters": 21,
+  "mermaid_total": 81,
+  "chapters": 23,
   "adrs": 30,
   "charts": 16,
   "chapters_under_3_diagrams": {},
@@ -27,16 +27,14 @@
     "docs/learn/16-kubernetes-operators-gitops.md": 4,
     "docs/learn/17-security-on-streams.md": 4,
     "docs/learn/18-chaos-engineering.md": 4,
+    "docs/learn/19-performance-and-capacity.md": 3,
     "docs/learn/20-two-region-failover.md": 4,
+    "docs/learn/21-the-seven-demos.md": 4,
     "docs/learn/22-decisions-recap.md": 3,
     "docs/spikes.md": 1,
     "docs/versions.md": 1
   },
   "problems": [
-    "README.md: broken link docs/learn/21-the-seven-demos.md",
-    "README.md: broken link docs/learn/21-the-seven-demos.md",
-    "README.md: broken link docs/VERIFICATION.md",
-    "mermaid_total: 74 < 80",
-    "chapters: 21 < 23"
+    "README.md: broken link docs/VERIFICATION.md"
   ]
 }

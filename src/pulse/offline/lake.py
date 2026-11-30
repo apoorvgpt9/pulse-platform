@@ -11,14 +11,16 @@ from __future__ import annotations
 import contextlib
 import time
 from collections.abc import Iterable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
-import pyarrow as pa
-from pyarrow import fs
 
 from pulse.common.avro import AvroSerde, RegistryClient, load_schema
 from pulse.common.config import profile
+from pulse.offline import s3sign
+
+if TYPE_CHECKING:  # readers need pyarrow; `init` must not (the slim services image runs it, Tier B bootstrap)
+    import pyarrow as pa
 
 RAW = "raw.events"
 VECTORS = "features.request_vectors"
@@ -28,15 +30,11 @@ def init(base: str = "http://localhost:8281") -> dict[str, Any]:
     """Create the bucket and the `pulse` warehouse (idempotent)."""
     cfg = profile()
     s3 = cfg["s3"]
-    steps: dict[str, Any] = {}
-    s3fs = fs.S3FileSystem(access_key=s3["access_key"], secret_key=s3["secret_key"],
-                           endpoint_override=s3["endpoint"].removeprefix("http://"), scheme="http",
-                           region=s3["region"], allow_bucket_creation=True)  # fmt: skip
-    try:
-        s3fs.create_dir("lakekeeper")
-    except OSError as exc:  # already exists
-        if "already" not in str(exc).lower() and "BucketAlreadyOwnedByYou" not in str(exc):
-            raise
+    status = s3sign.create_bucket(s3["endpoint"], "lakekeeper", access_key=s3["access_key"],
+                                  secret_key=s3["secret_key"], region=s3["region"])  # fmt: skip
+    if status not in (200, 409):  # 409: the bucket exists already (ours)
+        raise RuntimeError(f"bucket creation failed: HTTP {status}")
+    steps: dict[str, Any] = {"bucket": status}
     r = httpx.post(f"{base}/management/v1/bootstrap", json={"accept-terms-of-use": True}, timeout=30)
     steps["bootstrap"] = r.status_code
     wh = {
