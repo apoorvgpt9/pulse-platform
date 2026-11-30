@@ -5,11 +5,15 @@ initscript {
     dependencies { classpath "org.owasp:dependency-check-gradle:13.0.0" }
 }
 
+// Accepted risks, each with its reason and an expiry date (`until`), live next to this script.
+def suppressions = new File(buildscript.sourceFile.parentFile, "dependency-check-suppressions.xml")
+
 rootProject {
     apply plugin: org.owasp.dependencycheck.gradle.DependencyCheckPlugin
     dependencyCheck {
         failBuildOnCVSS = 9.0f
         formats = ["HTML", "JSON"]
+        suppressionFile = suppressions.path
         // With an NVD API key (secret NVD_API_KEY) the NVD API is used. Without one, Dependency-Check 13 refuses
         // the API ("Invalid API Key, length of 0"), so it reads NIST's public NVD 2.0 JSON data feeds instead
         // (the {0} placeholder is a year, or "modified"); no credential needed, the same CVE data.

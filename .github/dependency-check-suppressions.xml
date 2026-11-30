@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check suppressions, read by .github/dependency-check.init.gradle.
+  Every rule records its reason, who decided and an expiry date: after `until`, the finding fails the
+  CVSS >= 9 gate again and has to be decided anew. docs/STATUS.md (Gaps) lists every rule in force.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.4.xsd">
+  <suppress until="2027-02-28Z">
+    <notes><![CDATA[
+Accepted risk for 90 days, decided by the repository owner on 2026-11-30 (pull request apoorvgpt9/pulse-platform#1).
+
+What: the Jetty 9.4.57 that Hadoop shades inside hadoop-client-runtime 3.4.3.
+  CVE-2026-2332 (CVSS 9.1): HTTP/1.1 request smuggling through chunk extensions; fixed in Jetty 9.4.60.
+  CVE-2026-10050 (CVSS 9.1): Digest authentication encodes passwords as ISO-8859-1; fixed in Jetty 9.4.63.
+Why no fix: no Hadoop release ships a fixed Jetty. Hadoop 3.5.0, the newest, has Jetty 9.4.58, which is
+  also the last Jetty 9.4 release on Maven Central (checked 2026-11-30).
+Exposure: PULSE uses Hadoop only to build a Configuration for Iceberg's REST catalog in the Flink jobs (the
+  data goes through Iceberg's S3FileIO, not a Hadoop filesystem). No Hadoop or Jetty HTTP server runs in PULSE.
+On expiry: move to a Hadoop release with Jetty 9.4.63 or later (or Jetty 12) if one exists; otherwise decide again.
+    ]]></notes>
+    <filePath regex="true">.*/hadoop-client-runtime-3\.4\.3\.jar/META-INF/maven/org\.eclipse\.jetty(\.websocket)?/[^/]+/pom\.xml</filePath>
+    <cve>CVE-2026-2332</cve>
+    <cve>CVE-2026-10050</cve>
+  </suppress>
+</suppressions>

@@ -17,7 +17,7 @@
 Since the pause: clean from-zero Tier B rerun PASS (Phase 11 DoD, docs/_generated/kind/cluster-up-from-zero.txt);
 stress ramp (knee at 60x the dev peak, chapter 19, ADR 0009/0021 addenda); fresh-clone verification.
 
-Pull request CI (GitHub Actions, first runs ever): fixed so far: actionlint SC2034 (schemas.yml), mypy needs the docs group, Trivy one target per run, Dependency-Check without an NVD key (NIST 2.0 JSON feeds), kind-smoke disk space, cluster-up fetches its own tools and the Flink operator chart, gitops-push creates `.data/logs` and waits for the Gitea port-forward, avro-tools replaced by avro-compiler (generator output identical). **Open, owner's decision:** Dependency-Check still fails on two Jetty 9.4 CVEs shaded in hadoop-client-runtime 3.4.3; no Hadoop release ships a fixed Jetty (STATUS, Gaps).
+Pull request CI (GitHub Actions, first runs ever): fixed so far: actionlint SC2034 (schemas.yml), mypy needs the docs group, Trivy one target per run, Dependency-Check without an NVD key (NIST 2.0 JSON feeds), kind-smoke disk space, cluster-up fetches its own tools and the Flink operator chart, gitops-push creates `.data/logs` and waits for the Gitea port-forward, avro-tools replaced by avro-compiler (generator output identical). Dependency-Check's two remaining CVEs (Jetty 9.4 shaded in hadoop-client-runtime 3.4.3; no Hadoop release ships a fixed Jetty) were **accepted by the owner for 90 days**: suppressed until **2027-02-28** (`.github/dependency-check-suppressions.xml`, STATUS Gaps). On that date the gate fails again by design.
 
 If work continues: see "Next ten things" in docs/STATUS.md (Handoff).
 

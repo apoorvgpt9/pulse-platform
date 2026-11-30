@@ -58,7 +58,7 @@ sequenceDiagram
 - **mTLS on every listener** at Tier B, `simple` authorisation, **no superuser**. The test principal `harness` reaches the brokers from the host through a TLS node-port listener for B2 and B5; it is still mTLS, with hostname verification off (the advertised addresses are kind node IPs), and it would not exist in production.
 - **Tokens only.** Producers tokenise at the edge: `member_token` and contact tokens are HMAC-SHA256 values (ADR 0001, C2/C12). `tests/contract/test_schemas.py::test_no_plaintext_personal_data_in_any_schema` rejects PII-shaped fields in every schema, so a plaintext name cannot be added to a topic by accident.
 - **Secrets never in Git.** Tier B's passwords are generated in the cluster (`tools/kind/secrets.sh`); Kafka certificates are issued by the operator; the RDS master password at Tier C is managed by RDS in Secrets Manager, and applications use IAM database authentication. `gitleaks` scans the whole history in `make lint` and in CI. Tier A uses fixed, obviously local development credentials (ASSUMPTIONS A-11).
-- **Supply chain.** Every downloaded binary is pinned by SHA-256 in `tools.lock.json`, checked against the upstream checksum where one is published (`tests/contract/test_supply_chain.py` enforces pinning); images are built offline from pinned base images; Python dependencies are locked (`uv.lock`); the security workflow adds pip-audit, Trivy and OWASP Dependency-Check.
+- **Supply chain.** Every downloaded binary is pinned by SHA-256 in `tools.lock.json`, checked against the upstream checksum where one is published (`tests/contract/test_supply_chain.py` enforces pinning); images are built offline from pinned base images; Python dependencies are locked (`uv.lock`); the security workflow adds pip-audit, Trivy and OWASP Dependency-Check. Dependency-Check fails the build on any vulnerability rated CVSS 9 or higher; a risk the owner accepts is a suppression with its reason and an expiry date (`.github/dependency-check-suppressions.xml`), so it fails again when that date passes.
 
 ```mermaid
 flowchart TB
@@ -104,6 +104,7 @@ flowchart LR
 | a certificate expires or rotates | clients that cached keystores reconnect with the old one and fail | TLS handshake errors; rotation is planned with job restarts |
 | a PII field is added to a schema | the contract test fails in CI | `test_no_plaintext_personal_data_in_any_schema` |
 | a credential is committed | `gitleaks` fails `make lint` and CI | the secrets job of `security.yml` |
+| a dependency has a critical known vulnerability (CVSS 9 or higher) | the `java-dependencies` job fails; upgrade, or the owner accepts it for a set time | OWASP Dependency-Check in `security.yml` |
 
 ## Check yourself
 
