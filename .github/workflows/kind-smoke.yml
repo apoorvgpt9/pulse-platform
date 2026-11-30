@@ -24,6 +24,10 @@ jobs:
     runs-on: ${{ vars.KIND_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     steps:
+      - name: Free disk space (kind's four nodes pull ~20 GB of images; a stock runner has ~14 GB free)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
@@ -36,7 +40,9 @@ jobs:
       - name: Setup (locked Python deps, pinned binaries, Flink jars)
         run: make setup
       - name: Cluster tools (pinned)
-        run: .venv/bin/python tools/fetch.py kind kubectl helm
+        run: |
+          .venv/bin/python tools/fetch.py kind kubectl helm
+          rm -rf .tools/downloads   # archives already unpacked and checked (frees ~3 GB)
       - name: Cluster up (registry mirrors, images, kind, Gitea, Argo CD, GitOps)
         run: make cluster-up
       - name: Smoke test

@@ -26,8 +26,11 @@ forward pulse-data svc/pulse-pg-rw 15432:5432
 # forward them on the same ports and resolve the names to localhost (test harness only, ADR 0020)
 forward pulse-data svc/lakekeeper 8181:8181
 forward pulse-data svc/rustfs 9000:9000
-grep -q "lakekeeper.pulse-data.svc" /etc/hosts 2>/dev/null || \
-  echo "127.0.0.1 lakekeeper.pulse-data.svc rustfs.pulse-data.svc  # pulse tier B host access" >> /etc/hosts
+if ! grep -q "lakekeeper.pulse-data.svc" /etc/hosts 2>/dev/null; then
+  HOSTS_LINE="127.0.0.1 lakekeeper.pulse-data.svc rustfs.pulse-data.svc  # pulse tier B host access"
+  if [ -w /etc/hosts ]; then echo "$HOSTS_LINE" >> /etc/hosts
+  else echo "$HOSTS_LINE" | sudo -n tee -a /etc/hosts >/dev/null; fi   # CI runners: not root, passwordless sudo
+fi
 forward pulse svc/pulse-rest 18082:8081
 NODE_IP="$("$K" get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')"
 PG_APP="$("$K" -n pulse-data get secret pulse-pg-app -o jsonpath='{.data.password}' | base64 -d)"
