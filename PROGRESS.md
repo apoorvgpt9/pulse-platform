@@ -12,7 +12,7 @@
   Tier B; B6 a recorded cut (design validated server-side).
 - 30 ADRs (0001 = requirement conflicts), 81 Mermaid diagrams (all render), 17 generated charts, 23 chapters.
 - docs/STATUS.md complete (classes, gaps, cuts, next ten things); gitleaks clean (`make lint`).
-- Branch pushed; no pull request (session policy; see below).
+- Branch pushed; pull request [apoorvgpt9/pulse-platform#1](https://github.com/apoorvgpt9/pulse-platform/pull/1) open against `main` (opened when the owner asked).
 
 Since the pause: clean from-zero Tier B rerun PASS (Phase 11 DoD, docs/_generated/kind/cluster-up-from-zero.txt);
 stress ramp (knee at 60x the dev peak, chapter 19, ADR 0009/0021 addenda); fresh-clone verification.
@@ -33,8 +33,9 @@ If work continues: see "Next ten things" in docs/STATUS.md (Handoff).
   `claude/determined-hamilton-d0xfoe` and forbids pushing elsewhere, so all work goes there.
 - Pull request: the session policy says "do not create a pull request unless the user explicitly
   asks for one". The kickoff prompt did not explicitly ask for one, and PLAN.md defers to the
-  session policy ("open a pull request only if the session's policy allows it"). So no PR is
-  opened; the branch is pushed after every phase.
+  session policy ("open a pull request only if the session's policy allows it"). So no PR was
+  opened during the build; the owner then asked for one: apoorvgpt9/pulse-platform#1
+  (https://github.com/apoorvgpt9/pulse-platform/pull/1).
 
 ## Phase checklist
 

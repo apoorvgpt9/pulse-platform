@@ -103,5 +103,5 @@ _Last updated: final handoff, 2026-11-30 (all phases; fresh-clone verification g
 - Not cut: the review UI page (cut 6), B1–B5 and B7, the property tests, the conflicts ADR.
 
 ## Handoff
-- Branch `claude/determined-hamilton-d0xfoe` is pushed. **No pull request**: the session's policy is not to open one unless the owner explicitly asks (PROGRESS.md, Branch / PR policy).
+- Branch `claude/determined-hamilton-d0xfoe` is pushed; pull request [apoorvgpt9/pulse-platform#1](https://github.com/apoorvgpt9/pulse-platform/pull/1) is open against `main` (opened at the owner's request).
 - Next ten things: run `make demo` as one session; run B6 on a machine with about 2 GiB more memory (or at Tier C); run the network-delay, disk-fill, Valkey-loss and JobManager-HA chaos experiments where the kernel and volumes allow; tune `transaction.timeout.ms` for faster recovery after a TaskManager kill; Sealed Secrets or External Secrets at Tier B; Feast over the feature definitions; Loki for logs; per-hospital salt counts; settled daily t-digests for national scale; application-mode Flink deployments with one identity per job.
