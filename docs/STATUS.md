@@ -5,7 +5,7 @@
 **Tiers:** A = native processes (process-compose) · B = kind multi-node · C = two regions / cloud.
 **Classes:** **Verified (A/B/C)** = ran and its tests passed at that tier · **Validated only** = written and statically checked, not executed · **Designed only** = a document or config, no running code.
 
-_Last updated: paused checkpoint, 2026-11-30 13:27 UTC (Phases 11-17; resume steps in PROGRESS.md, CHECKPOINT)._
+_Last updated: final handoff, 2026-11-30 (all phases; fresh-clone verification green)._
 
 | Component | Class | Evidence |
 |---|---|---|
@@ -68,9 +68,10 @@ _Last updated: paused checkpoint, 2026-11-30 13:27 UTC (Phases 11-17; resume ste
 | GitHub Actions: ci, schemas, iac, security, kind-smoke, docs | Validated only | actionlint clean; not run on GitHub; pip-audit of the locked set run locally: no known vulnerabilities |
 | Cost of `national` on AWS | **Estimate** | `tools/cost_model.py`: about 2,533 USD a month at on-demand list prices, ap-south-1, AWS price lists of 2026-09-11 to 2026-11-29 (`docs/_generated/cost/`) |
 | Stress ramp to the knee (Tier A) | Verified (A) | `make stress` (2026-11-30 14:04-14:22): six 90 s steps, 10x to 80x the dev peak; p99 184 / 243 / 434 / 705 ms up to 40x (4,686 msg/s), then 1,236 ms at 60x and 4,101 ms at 80x: **knee at 60x (latency budget)**; input kept up at every step; 25,777 / 25,777 requests decided (`docs/_generated/stress/stress-knee.json`, chart `stress-throughput-vs-latency.png`) |
-| `make demo-fast` / `make demo` (Phase 16) | Validated only | `tools/demo.py` written and lint/type clean; its stages are the verified B3, B4, B5 and B7 tests, but demo-fast has not run end to end (in particular not from a fresh clone, nor timed against the 15-minute budget) |
-| Fresh-clone verification (`make lint typecheck test demo-fast docs-check`, PLAN.md §13) | **not yet** | `tools/verify_fresh_clone.sh` written; `docs/VERIFICATION.md` is a placeholder. In this working tree, `make lint`, `make typecheck` and `make test` passed on 2026-11-30 (70 Python tests plus the Gradle suite) |
-| Documentation (Phase 17) | Verified (docs-check) | `make docs-check`: 81 Mermaid diagrams render in Chromium, 23 chapters, 30 ADRs, 16 charts, every relative link resolves; `mkdocs build --strict` passes. Chapter 19 still lacks the stress-ramp results |
+| `make demo-fast` (Phase 16) | Verified (A) | from a fresh clone (commit 95e4f48): B3, B4 (2 days), B5, B7 all PASS in **13.7 min** (< 15), `docs/VERIFICATION.md`; stage evidence in `docs/_generated/demo/` |
+| Fresh-clone verification (`make lint typecheck test demo-fast docs-check`, PLAN.md §13) | Verified (A) | run 3 green end to end (`docs/VERIFICATION.md`); runs 1 and 2 found two Tier A bootstrap bugs (Postgres roles, the registry's compatibility rule), both fixed |
+| `make demo` (all stages, resumable) | Validated only | the same stages and the same tests; each stage also ran on its own (B1, B2, B4 30 days, B5 Tier B) but `make demo` has not run as one session |
+| Documentation (Phase 17) | Verified (docs-check) | `make docs-check` green in the fresh clone: 81 Mermaid diagrams render in Chromium, 23 chapters, 30 ADRs, 17 charts, every relative link resolves; `mkdocs build --strict` passes |
 
 ## Shortcuts (rule 4)
 - **Per-hospital salt counts** (ADR 0021): every hospital is salted with the window's fixed `salt: 4`; a salt count chosen per hospital from its volume is designed only. Upgrade when Phase 13 shows a hot key.
@@ -103,4 +104,4 @@ _Last updated: paused checkpoint, 2026-11-30 13:27 UTC (Phases 11-17; resume ste
 
 ## Handoff
 - Branch `claude/determined-hamilton-d0xfoe` is pushed. **No pull request**: the session's policy is not to open one unless the owner explicitly asks (PROGRESS.md, Branch / PR policy).
-- Paused at the owner's request before the last four steps (PROGRESS.md, CHECKPOINT): the clean from-zero Tier B rerun, the stress ramp, the fresh-clone verification, and the final summary.
+- Next ten things: run `make demo` as one session; run B6 on a machine with about 2 GiB more memory (or at Tier C); run the network-delay, disk-fill, Valkey-loss and JobManager-HA chaos experiments where the kernel and volumes allow; tune `transaction.timeout.ms` for faster recovery after a TaskManager kill; Sealed Secrets or External Secrets at Tier B; Feast over the feature definitions; Loki for logs; per-hospital salt counts; settled daily t-digests for national scale; application-mode Flink deployments with one identity per job.

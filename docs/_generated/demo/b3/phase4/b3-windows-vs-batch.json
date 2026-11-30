@@ -9,7 +9,7 @@
       "extra": 0,
       "wrong_values": 0,
       "updates": 1701,
-      "corrections": 0,
+      "corrections": 1,
       "late_updates": 0,
       "retractions": 0,
       "examples": []
@@ -34,9 +34,9 @@
       "missing": 0,
       "extra": 0,
       "wrong_values": 0,
-      "updates": 2846,
-      "corrections": 2,
-      "late_updates": 1317,
+      "updates": 2847,
+      "corrections": 4,
+      "late_updates": 1316,
       "retractions": 0,
       "examples": []
     },
@@ -47,10 +47,10 @@
       "missing": 0,
       "extra": 0,
       "wrong_values": 0,
-      "updates": 4653,
-      "corrections": 0,
-      "late_updates": 2,
-      "retractions": 2,
+      "updates": 4671,
+      "corrections": 2,
+      "late_updates": 10,
+      "retractions": 11,
       "examples": []
     },
     "hospital_approval_rate_24h": {
@@ -151,8 +151,8 @@
       "missing": 22,
       "extra": 0,
       "wrong_values": 0,
-      "updates": 2839,
-      "corrections": 60,
+      "updates": 2838,
+      "corrections": 59,
       "late_updates": 1292,
       "retractions": 0,
       "examples": [
@@ -269,45 +269,45 @@
     "decisions": 4487,
     "policy.changes": 115
   },
-  "replay_seconds": 173.6,
+  "replay_seconds": 170.3,
   "speed": 1200.0,
-  "bounded_run_seconds": 12.1,
+  "bounded_run_seconds": 16.1,
   "job_status_counts": {
     "temporal-policy": {
-      "CREATED": 0,
-      "INITIALIZING": 0,
-      "FAILED": 0,
-      "DEPLOYING": 0,
       "SCHEDULED": 0,
-      "RUNNING": 5,
       "FINISHED": 0,
       "CANCELING": 0,
-      "RECONCILING": 0,
-      "CANCELED": 0
+      "CANCELED": 0,
+      "FAILED": 0,
+      "INITIALIZING": 0,
+      "CREATED": 0,
+      "DEPLOYING": 0,
+      "RUNNING": 5,
+      "RECONCILING": 0
     },
     "request-features": {
-      "CREATED": 0,
-      "INITIALIZING": 0,
-      "FAILED": 0,
-      "DEPLOYING": 0,
       "SCHEDULED": 0,
-      "RUNNING": 12,
       "FINISHED": 0,
       "CANCELING": 0,
-      "RECONCILING": 0,
-      "CANCELED": 0
+      "CANCELED": 0,
+      "FAILED": 0,
+      "INITIALIZING": 0,
+      "CREATED": 0,
+      "DEPLOYING": 0,
+      "RUNNING": 12,
+      "RECONCILING": 0
     },
     "window-features": {
-      "CREATED": 0,
-      "INITIALIZING": 0,
-      "FAILED": 0,
-      "DEPLOYING": 0,
       "SCHEDULED": 0,
-      "RUNNING": 17,
       "FINISHED": 0,
       "CANCELING": 0,
-      "RECONCILING": 0,
-      "CANCELED": 0
+      "CANCELED": 0,
+      "FAILED": 0,
+      "INITIALIZING": 0,
+      "CREATED": 0,
+      "DEPLOYING": 0,
+      "RUNNING": 17,
+      "RECONCILING": 0
     }
   }
 }

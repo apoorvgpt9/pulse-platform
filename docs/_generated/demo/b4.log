@@ -5,4 +5,4 @@ tests/acceptance/test_b4_online_offline.py: 20 warnings
     for f in admin.alter_configs([res]).values():  # full replacement of the managed keys
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1 passed, 20 warnings in 237.98s (0:03:57)
+1 passed, 20 warnings in 192.17s (0:03:12)

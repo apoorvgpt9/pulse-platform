@@ -7,4 +7,4 @@ tests/integration/test_features.py::test_window_features_equal_batch_recomputati
     for f in admin.alter_configs([res]).values():  # full replacement of the managed keys
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1 passed, 3 warnings in 256.09s (0:04:16)
+1 passed, 3 warnings in 243.55s (0:04:03)

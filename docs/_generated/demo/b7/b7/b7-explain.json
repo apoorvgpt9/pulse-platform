@@ -9,17 +9,17 @@
   },
   "from_yesterday": 2249,
   "hop_ms_median": {
-    "Kafka transaction commit": 10,
-    "request features (Flink)": 17,
-    "rules + model (decision service)": 56,
-    "temporal policy join (Flink)": 10
+    "Kafka transaction commit": 11,
+    "request features (Flink)": 18,
+    "rules + model (decision service)": 50,
+    "temporal policy join (Flink)": 11
   },
   "pended_in_sample": 8,
   "pended_still_open": 3,
   "pended_with_actions": 5,
   "reproduced_bit_identical": 26,
   "result": "PASS",
-  "run_seconds": 219.6,
+  "run_seconds": 220.7,
   "sampled": 30,
   "with_model": 26
 }

@@ -1,9 +1,9 @@
 {
   "latency": {
     "count": 4362,
-    "p50_ms": 66,
-    "p95_ms": 104,
-    "p99_ms": 142
+    "p50_ms": 71,
+    "p95_ms": 114,
+    "p99_ms": 149
   },
   "scorecards": {
     "hospitals": [

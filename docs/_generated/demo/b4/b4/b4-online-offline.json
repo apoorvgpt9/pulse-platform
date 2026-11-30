@@ -1,48 +1,48 @@
 {
-  "days": 3,
+  "days": 2,
   "seconds": {
-    "generate": 13.6,
-    "replay": 103.4,
-    "pipeline_and_decisions": 173.5,
+    "generate": 9.0,
+    "replay": 74.6,
+    "pipeline_and_decisions": 140.3,
     "iceberg_sink": 13.3,
-    "backfill": 14.9
+    "backfill": 10.7
   },
-  "requests": 6290,
+  "requests": 4266,
   "lake_exactly_once": {
     "preauth.requested": {
-      "kafka_records": 6443,
-      "lake_rows": 6443,
-      "distinct": 6443,
+      "kafka_records": 4350,
+      "lake_rows": 4350,
+      "distinct": 4350,
       "same_coordinates": true
     },
     "stay.events": {
-      "kafka_records": 9976,
-      "lake_rows": 9976,
-      "distinct": 9976,
+      "kafka_records": 6469,
+      "lake_rows": 6469,
+      "distinct": 6469,
       "same_coordinates": true
     },
     "preauth.validated": {
-      "kafka_records": 6290,
-      "lake_rows": 6290,
-      "distinct": 6290,
+      "kafka_records": 4266,
+      "lake_rows": 4266,
+      "distinct": 4266,
       "same_coordinates": true
     },
     "preauth.enriched": {
-      "kafka_records": 6290,
-      "lake_rows": 6290,
-      "distinct": 6290,
+      "kafka_records": 4266,
+      "lake_rows": 4266,
+      "distinct": 4266,
       "same_coordinates": true
     },
     "decisions": {
-      "kafka_records": 6290,
-      "lake_rows": 6290,
-      "distinct": 6290,
+      "kafka_records": 4266,
+      "lake_rows": 4266,
+      "distinct": 4266,
       "same_coordinates": true
     }
   },
   "online_vs_offline": {
-    "requests_offline": 6290,
-    "decisions_logged": 6290,
+    "requests_offline": 4266,
+    "decisions_logged": 4266,
     "exact_features": 21,
     "exact_skew": {},
     "examples": [],
@@ -51,31 +51,30 @@
     "late_visibility_exceptions": 0
   },
   "backfill_vs_logged": {
-    "vectors": 6290,
+    "vectors": 4266,
     "differences": {},
     "missing": 0
   },
   "s7_rescoring": {
-    "rescored": 5599,
-    "bit_identical": 5599
+    "rescored": 3878,
+    "bit_identical": 3878
   },
   "challenger_on_offline_store": {
-    "sha256": "147ed1a2ffda3a75e7c8be4e88ae9bead815579b71a1cc88ecb445f04e74f2a9",
+    "sha256": "43f55985dc129582cfc4e46f85c8118a0a8876d025511693a8116007037c3065",
     "gate_passed": false,
     "gate_reasons": [
-      "roc_auc 0.660 < 0.75",
-      "pr_auc 0.076 < 0.25",
-      "lift_at_capacity 2.51 < 4.0",
-      "fpr_gap[member_age_band] 0.054 > 0.05 at review_capacity"
+      "roc_auc 0.705 < 0.75",
+      "pr_auc 0.160 < 0.25",
+      "lift_at_capacity 3.03 < 4.0"
     ],
-    "roc_auc": 0.6602258147292791,
-    "pr_auc": 0.07601168542797407,
-    "rows_train": 3100,
-    "rows_validation": 1329,
+    "roc_auc": 0.7045367575152004,
+    "pr_auc": 0.1599584442244198,
+    "rows_train": 1958,
+    "rows_validation": 840,
     "shadow_vs_champion": {
-      "decisions": 5599,
-      "agreement_at_threshold": 0.9841043043400607,
-      "score_correlation": 0.3972697760197429
+      "decisions": 3878,
+      "agreement_at_threshold": 0.984785972150593,
+      "score_correlation": 0.42380211546448293
     }
   },
   "result": "PASS"

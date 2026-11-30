@@ -29,7 +29,7 @@
       "flagged": 7,
       "hospital_id": "H00041",
       "interim_billed_inr": 7759281,
-      "mean_score": 0.0443,
+      "mean_score": 0.0444,
       "pended": 36,
       "rejected": 26,
       "requests": 308
@@ -89,7 +89,7 @@
       "flagged": 1,
       "hospital_id": "H00047",
       "interim_billed_inr": 2944567,
-      "mean_score": 0.0289,
+      "mean_score": 0.029,
       "pended": 9,
       "rejected": 45,
       "requests": 155
@@ -266,20 +266,20 @@
   },
   "turnaround_by_type": [
     {
-      "automated_p50_ms": 66,
-      "automated_p99_ms": 142,
+      "automated_p50_ms": 70,
+      "automated_p99_ms": 152,
       "breached": 0,
       "decided": 1623,
       "pended": 185,
       "pended_decided": 70,
-      "pended_p50_minutes": 1.33,
+      "pended_p50_minutes": 1.35,
       "request_type": "DISCHARGE",
       "requests": 1738,
       "within_sla": 1623
     },
     {
-      "automated_p50_ms": 66,
-      "automated_p99_ms": 150,
+      "automated_p50_ms": 70,
+      "automated_p99_ms": 137,
       "breached": 0,
       "decided": 535,
       "pended": 54,
@@ -290,13 +290,13 @@
       "within_sla": 535
     },
     {
-      "automated_p50_ms": 67,
-      "automated_p99_ms": 141,
+      "automated_p50_ms": 72,
+      "automated_p99_ms": 149,
       "breached": 0,
       "decided": 2075,
       "pended": 217,
       "pended_decided": 216,
-      "pended_p50_minutes": 1.58,
+      "pended_p50_minutes": 1.6,
       "request_type": "INITIAL",
       "requests": 2076,
       "within_sla": 2075
