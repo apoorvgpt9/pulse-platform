@@ -244,6 +244,16 @@
       "default": false,
       "sha256": "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf",
       "verified": "matches upstream sha256 (https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_checksums.txt)"
+    },
+    "mermaid": {
+      "version": "12.4.0",
+      "url": "https://registry.npmjs.org/mermaid/-/mermaid-12.4.0.tgz",
+      "dest": "mermaid",
+      "unpack": "tgz",
+      "strip": 1,
+      "default": false,
+      "sha256": "025eb705f4cc52ea94e5e8ad606f0ad2ff4057f9e5d371044cd620088a17f515",
+      "verified": "matches the npm registry's integrity sha512-j2gvsGUFeS/53WdYLl9H5G2... (sha512, checked 2026-11-30)"
     }
   }
 }

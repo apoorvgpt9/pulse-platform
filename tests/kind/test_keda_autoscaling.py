@@ -85,8 +85,11 @@ def test_keda_scales_the_decision_service_on_lag(tmp_path: Path) -> None:
 
     def sample(phase: str) -> dict[str, Any]:
         ready, desired = _replicas()
-        row = {"t": round(time.time() - t0, 1), "phase": phase, "ready": ready, "desired": desired,
-               "lag": _lag(probe)}  # fmt: skip
+        try:
+            lag: int | None = _lag(probe)
+        except Exception:  # a broker unreachable for a moment: record a gap, keep sampling
+            lag = None
+        row = {"t": round(time.time() - t0, 1), "phase": phase, "ready": ready, "desired": desired, "lag": lag}
         samples.append(row)
         return row
 
@@ -115,7 +118,7 @@ def test_keda_scales_the_decision_service_on_lag(tmp_path: Path) -> None:
         deadline = time.time() + 900
         while time.time() < deadline:
             row = sample("scaling")
-            if row["lag"] == 0 and drained_at is None:
+            if row["lag"] == 0 and drained_at is None:  # None (a sampling gap) is not "drained"
                 drained_at = time.time()
                 events.append({"t": row["t"], "event": "backlog drained"})
             if drained_at is not None and row["ready"] <= 2 and time.time() - drained_at > 30:
@@ -139,7 +142,8 @@ def test_keda_scales_the_decision_service_on_lag(tmp_path: Path) -> None:
     peak_ready = max((s["ready"] for s in samples), default=0)
     report = {
         "seed": seed, "requests": len(truth), "replayed": stats["sent"], "events": events,
-        "backlog_at_resume": next((s["lag"] for s in samples if s["phase"] == "resumed"), None),
+        "backlog_at_resume": next((s["lag"] for s in samples if s["phase"] == "resumed" and s["lag"] is not None),
+                                  None),
         "peak_ready_replicas": peak_ready, "peak_desired_replicas": max((s["desired"] for s in samples), default=0),
         "decisions": {"lost": len(truth - set(per_request)),
                       "duplicated": sum(1 for v in per_request.values() if v > 1),
@@ -162,7 +166,8 @@ def _chart(samples: list[dict[str, Any]], events: list[dict[str, Any]]) -> None:
         "KEDA scales the decision service on consumer lag (Tier B)",
         "a backlog built while autoscaling was paused, then released; samples every 2 s", rows=2)  # fmt: skip
     xs = [s["t"] for s in samples]
-    style.line(lag_ax, xs, [s["lag"] for s in samples], slot=0, label="decision-service lag (records)")
+    ok = [s for s in samples if isinstance(s["lag"], int)]
+    style.line(lag_ax, [s["t"] for s in ok], [s["lag"] for s in ok], slot=0, label="decision-service lag (records)")
     lag_ax.set_ylabel("records behind")
     style.line(rep_ax, xs, [s["ready"] for s in samples], slot=1, label="ready replicas")
     style.line(rep_ax, xs, [s["desired"] for s in samples], slot=2, label="HPA desired replicas")

@@ -75,6 +75,24 @@ From the B7 run (`tests/acceptance/test_b7_explain.py::test_analytics_are_exact_
 
 The day's rates: 79.0 % auto-approved, 10.3 % pended, 10.7 % rejected (rules only), 0.76 % flagged high-risk by the model; the SLA timer auto-approved 168 cases. In this test the timer offsets are compressed (it acts 40 s after the request), and the discharge cases still pending were simply not yet due (180 minutes). Charts: `analytics-decision-path-latency.png`, `analytics-who-decides.png`, `analytics-hospital-scorecard.png`.
 
+Why the counts in ClickHouse match Postgres exactly, even though Kafka delivers at least once to it:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant K as decisions topic
+  participant KE as ClickHouse Kafka engine
+  participant MV as materialised view
+  participant RMT as ReplacingMergeTree
+  K->>KE: record (key request_id, version)
+  KE->>MV: decode AvroConfluent via the registry
+  MV->>RMT: insert row (request_id, decision_version, ...)
+  K->>KE: same record again (a redelivery)
+  KE->>MV: decode
+  MV->>RMT: insert the duplicate row
+  Note over RMT: background merges keep one row per key;<br/>queries use FINAL, so they see one row now
+```
+
 ## Why this way
 
 - **ADR 0016**. *Rejected:* analytics on Postgres (competes with the decision path); Druid or Pinot (several process roles, heavy for Tier A); pre-aggregating in Flink (no ad-hoc questions); a Kafka Connect sink (one more moving part); querying Iceberg (minutes of freshness).

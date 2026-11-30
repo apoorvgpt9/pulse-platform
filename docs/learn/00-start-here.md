@@ -84,6 +84,22 @@ make demo-fast
 | test evidence | `docs/_generated/` (JSON and charts written by the tests) |
 | what to do when an alert fires | `docs/runbooks/` |
 
+A suggested path through the chapters, by what you already know:
+
+```mermaid
+flowchart LR
+  S[start here] --> B["01 business<br/>02 architecture"]
+  B --> K["04 Kafka<br/>05 schemas"]
+  K --> F["06 CDC + temporal joins<br/>07 Flink"]
+  F --> E["08 exactly once"]
+  E --> FE["09 features<br/>10 decisions<br/>11 ML<br/>12 review"]
+  FE --> L["13 lakehouse<br/>14 analytics<br/>15 observability"]
+  L --> P["16 Kubernetes<br/>17 security<br/>18 chaos<br/>19 capacity<br/>20 failover"]
+  P --> D["21 the demos<br/>22 recap + stories"]
+  K -.->|know Kafka already?| F
+  E -.->|in a hurry?| D
+```
+
 ## Check yourself
 
 1. Where would you check whether a number in a chapter came from a real run?

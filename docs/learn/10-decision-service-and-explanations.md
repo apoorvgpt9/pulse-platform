@@ -62,6 +62,22 @@ B7 (`tests/acceptance/test_b7_explain.py`): two simulated days through the live 
 
 Median hops over the sample in the first B7 run (Tier A): temporal join 124 ms, request features 18 ms, rules and model 49 ms, Kafka commit 18 ms. The join's median came from Flink's default 100 ms network-buffer flush in that job; it now flushes every 5 ms like the features job (Chapter 19 has the B1 numbers after the change).
 
+What one explanation record links together, for the committed B7 example (`docs/_generated/b7/explanation-example.json`):
+
+```mermaid
+flowchart TB
+  D["request R-426b...b3c0<br/>decision v0: PEND (SI_INSUFFICIENT)"] --> IN["inputs: preauth.requested p2 / offset 105<br/>preauth.enriched p3 / offset 81"]
+  D --> FV["feature vector: feature set core@1,<br/>each feature with its version"]
+  D --> RU["rules-core@1: R01 member covered,<br/>R02 policy active, R03 in network ..."]
+  D --> M["model pulse-fraud v1<br/>sha256 56c8e79c...: score 0.0507"]
+  M --> SH["SHAP top: request_estimate_to_si_remaining<br/>+0.602 ..."]
+  D --> RC["review case: escalated,<br/>decided by the SLA timer"]
+  RC --> V1["decision v1: APPROVE (final)"]
+  D --> TR["latency: 4 hops, 112 ms end to end;<br/>trace link"]
+  FV --> RE["re-score: 0.05066008549249226,<br/>bit-identical"]
+  M --> RE
+```
+
 ## Why this way
 
 - **ADR 0024**: scoring in a service, not inside Flink. The model, its explanation and the Postgres transaction sit in one place that can be scaled and upgraded on its own. *Rejected:* embedding the model in the features job (a model upgrade would need a Flink savepoint and redeploy; explanation writes would need a second sink).

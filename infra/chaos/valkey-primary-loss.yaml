@@ -1,0 +1,15 @@
+# Hypothesis: losing the online store does not stop decisions: the decision path takes its features from
+#   preauth.enriched (computed in Flink state), and Valkey is a projection refilled from features.updates; only
+#   the explain API's online lookups degrade until it is back.
+# Blast radius: the single Valkey pod at Tier B (no replica: ElastiCache Multi-AZ at Tier C).
+# Abort if: decisions stop (decision-service lag grows for 2 minutes).
+# Measured: not run (designed only).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: {name: kill-valkey, namespace: pulse-data}
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [pulse-data]
+    labelSelectors: {app: valkey}

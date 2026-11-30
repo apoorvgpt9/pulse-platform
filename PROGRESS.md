@@ -5,21 +5,22 @@
 
 ## Current phase
 
-**Phase 11-12: Tier B (kind) bring-up, then B2 + B5 at Tier B** (Phases 0-10 done; B1 + B5 PASS at Tier A)
+**Phases 11-15 nearly done; then 16 (demo), 17 (docs), 18 (verification).** Tier B verified: smoke PASS, B2 PASS,
+B5 PASS (kind); Flink autoscaler evidence saved; Terraform/CI validated (make iac-validate, actionlint); DR design
+validated (make dr-validate); cost estimate (tools/cost_model.py). See docs/STATUS.md (updated) for every result.
 
 ## Next action
 
-1. Tier A is STOPPED (`make local-down`) while kind runs (memory, ADR 0006). Restart with `make local-up`.
-2. kind cluster `pulse` up (11:41); images built: localhost:5010/pulse/{services,flink,connect}:150fbf9
-   (tools/images/build.sh; .data/images/TAG). Gitea + Argo CD installed; secrets generated
-   (tools/kind/secrets.sh); GitOps repo pushed (tools/kind/gitops-push.sh -> gitea pulse-admin/pulse-gitops);
-   root app applied (infra/gitops/root.yaml). Watch: .data/logs/wait-apps.log; `kubectl -n argocd get applications`.
-3. After all apps are Synced/Healthy: tools/kind/host-access.sh (harness certs, port-forwards, /etc/hosts lake
-   names), lake init from the host (`lake.init("http://lakekeeper.pulse-data.svc:8181")` with the kind-host env),
-   then `pytest tests/kind/test_e2e_smoke.py` (make e2e-b-smoke), `tests/kind/test_b2_chaos.py` (B2), B5 at Tier B.
-4. Then: Phase 13 remainder (stress ramp, KEDA/autoscaler charts), Phase 14 cut (ADR 0027, runbook written),
-   Phase 15 (Terraform validate + CI workflows), Phase 16 (demo-fast/demo), 17 (docs: chapters 05, 16-22,
-   README, Mermaid count >= 80), 18 (VERIFICATION.md from a fresh clone).
+1. KEDA experiment (`make autoscale-kind`, log .data/logs/keda.log) -> update the KEDA row in docs/STATUS.md.
+2. Re-run Tier B from zero for the Phase 11 DoD: `make cluster-down && make cluster-up && make e2e-b-smoke`
+   (PULSE_SKIP_IMAGES=1 if images for the HEAD tag exist in localhost:5010; else rebuild). Record in STATUS.
+3. `make cluster-down`, `make local-up`, then `make stress` (tests/load/test_stress_knee.py) -> STATUS + ch.19.
+4. Phase 16: tools/demo.py + `make demo-fast` (B3, B4 reduced, B5, B7 at Tier A, < 15 min) and `make demo`
+   stages -> docs/_generated/demo/.
+5. Phase 17: mkdocs.yml, tools/docs_check.py (Mermaid render via Playwright, links, mkdocs --strict),
+   chapters 05, 16-22, README; Mermaid >= 80 (count with `grep -c '```mermaid' docs -r`), charts >= 12.
+6. Phase 18: fresh clone (hardlink .tools with `cp -al`), `make lint typecheck test demo-fast docs-check`,
+   docs/VERIFICATION.md, STATUS final, push. No PR unless asked (reason recorded below).
 
 ## How to resume Tier A after a reset
 

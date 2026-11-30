@@ -26,7 +26,7 @@ help: ## List targets
 
 .PHONY: setup
 setup: ## Install Python deps (uv, Python 3.12), fetch pinned binaries, build the Flink jars
-	$(UV) sync --locked --python /usr/bin/python3.12 --extra feast
+	$(UV) sync --locked --python /usr/bin/python3.12 --extra feast --group docs
 	$(PY) tools/fetch.py
 	tools/local/install-flink-lib.sh >/dev/null
 	$(GRADLE) build -x test
@@ -162,12 +162,12 @@ dr-validate: ## Validate the B6 manifests (infra/dr) against the live API server
 
 ## ---------------------------------------------------------------- acceptance
 .PHONY: demo-fast
-demo-fast: ## B3, B4, B5, B7 at Tier A (< 15 min); B1/B2/B5 reduced if kind exists
-	$(call todo,16)
+demo-fast: ## B3, B4 (3 days), B5, B7 at Tier A (< 15 min); needs `make local-up`; writes docs/_generated/demo/
+	$(PY) tools/demo.py fast
 
 .PHONY: demo
-demo: ## Full demo in resumable stages of <= 90 min
-	$(call todo,16)
+demo: ## Every demo in resumable stages of <= 90 min (Tier A stages if it is up, Tier B stages if kind is up)
+	$(PY) tools/demo.py full
 
 REGISTRY_URL ?= http://localhost:8081/apis/ccompat/v7
 .PHONY: schemas-check
@@ -181,8 +181,10 @@ docs-snippets: ## Re-capture probes and benchmark summaries into docs/_generated
 	tools/check_images.sh > /dev/null || true
 
 .PHONY: docs-check
-docs-check: ## Render every Mermaid block, check links, mkdocs build --strict
-	$(call todo,17)
+docs-check: ## Render every Mermaid block (Chromium), check every link and the plan's minimums, mkdocs build --strict
+	$(PY) tools/fetch.py mermaid
+	$(PY) tools/docs_check.py
+	$(PY) -m mkdocs build --strict --quiet
 
 .PHONY: docs-serve
 docs-serve: ## Serve the docs locally

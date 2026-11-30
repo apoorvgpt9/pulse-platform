@@ -1,0 +1,14 @@
+# Hypothesis: a JobManager restart recovers all four session jobs from Kubernetes high-availability metadata
+#   and their latest checkpoints, with no duplicate output (two-phase-commit sinks).
+# Blast radius: the Flink session cluster's JobManager; the jobs pause until it is back.
+# Abort if: a job does not reach RUNNING within 5 minutes.
+# Measured: not run (designed only; needs high-availability.type: kubernetes on the session cluster).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: {name: kill-jobmanager, namespace: pulse}
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [pulse]
+    labelSelectors: {app: pulse, component: jobmanager}

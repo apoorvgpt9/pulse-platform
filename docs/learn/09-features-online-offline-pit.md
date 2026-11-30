@@ -76,6 +76,23 @@ flowchart LR
 
 A finding worth teaching: the first 30-day B4 run reported 810 skewed vectors. They came from the *reference*, not the pipeline: it pruned inputs by ingest time on the assumption that ingest is never much earlier than event time. A compressed replay whose simulated dates run past today's wall clock breaks that assumption: records are "ingested" before their simulated event time. The fix prunes by event time only, and a property test now compares the reference with brute force on worlds where the two clocks are independent (`tests/unit/features/test_offline_reference.py`).
 
+How B4 proves there is no training–serving skew:
+
+```mermaid
+flowchart LR
+  subgraph Online["online, at decision time"]
+    E1[(events as they arrive)] --> FJ[Flink request features] --> LOG["logged vector<br/>on decisions"]
+  end
+  subgraph Offline["offline, later"]
+    ICE[(Iceberg: every event<br/>with its ingest time)] --> REF["reference: what was<br/>visible at ingest time T"]
+    ICE --> BF[Kappa backfill:<br/>the same Flink code]
+  end
+  LOG --> CMP{equal?}
+  REF --> CMP
+  BF --> CMP
+  CMP -->|"61,051 / 61,051"| OK[0 skew]
+```
+
 ## Why this way
 
 - **ADR 0029**: two clocks, ingest-time visibility. *Rejected:* reading Valkey at decision time (not reproducible); event-time PIT with waiting (decisions would wait for skewed clocks and 6-hour-late batches); heartbeat records in every partition (pollutes shared topics).

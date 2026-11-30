@@ -1,0 +1,21 @@
+# Hypothesis: a broker cut off from the controller quorum and every client for 30 s is fenced, its leaders
+#   move to the other two brokers, and clients carry on; nothing is lost or duplicated.
+# Blast radius: one broker (KRaft voter) partitioned from every pod in namespace pulse (iptables on the
+#   peers' side; the selected pod's own record cannot apply without tc on this kernel).
+# Abort if: the cluster loses quorum (two brokers unreachable), or lag grows for 5 minutes.
+# Measured (B2): peak lag 124 records, recovered in 39.5 s; in force 128 s, not 30 (Chaos Mesh does not end
+#   an experiment on its duration while one record keeps failing; B2 now pauses it itself).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata: {name: partition-broker, namespace: pulse}
+spec:
+  action: partition
+  mode: one
+  duration: 30s
+  direction: both
+  selector:
+    namespaces: [pulse]
+    labelSelectors: {strimzi.io/cluster: pulse, strimzi.io/pod-name: pulse-dual-role-2}
+  target:
+    mode: all
+    selector: {namespaces: [pulse]}

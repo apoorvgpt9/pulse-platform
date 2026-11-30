@@ -5,7 +5,7 @@
 **Tiers:** A = native processes (process-compose) · B = kind multi-node · C = two regions / cloud.
 **Classes:** **Verified (A/B/C)** = ran and its tests passed at that tier · **Validated only** = written and statically checked, not executed · **Designed only** = a document or config, no running code.
 
-_Last updated: Phase 10 (2026-11-30)._
+_Last updated: Phases 11-15 (2026-11-30)._
 
 | Component | Class | Evidence |
 |---|---|---|
@@ -54,8 +54,20 @@ _Last updated: Phase 10 (2026-11-30)._
 | Prometheus metrics, consumer lag exporter, SLO rules (burn rates), runbooks, Grafana dashboard | Validated only | `make slo-check`: 50 rules pass `promtool`; metrics endpoints implemented; Prometheus/Grafana not yet run against live traffic |
 | B5: schema evolution with no downtime (Tier A) | Verified (A) | `tests/acceptance/test_b5_schema_evolution.py` PASS: v1 -> v2 mid-stream (917 + 1,340 requests, all decided), 0 Flink restarts, decision service not restarted, DLQs 0; v3 refused by the registry (409) and the CI gate (exit 1); registry restored |
 | B1: fast decisions under load (10x dev peak, Tier A) | Verified (A) | `tests/acceptance/test_b1_load.py` PASS: 7,123 requests at 1,162 msg/s, p99 174 ms (budget 1,000), per-hop breakdown from 300 traces (`docs/_generated/b1/`) |
-| Stress ramp to the knee; autoscaler and KEDA behaviour charts | not started | Phase 13 (Tier B for the autoscalers) |
-| Everything in Phases 11–18 not listed above | not started | — |
+| Tier B platform: kind (4 nodes), Argo CD app-of-apps from in-cluster Gitea, 12 Applications Synced/Healthy | Verified (B) | brought up 2026-11-30 (operators, Strimzi Kafka, CNPG, Apicurio, Lakekeeper + RustFS, Valkey, Kafka Connect + Debezium, Flink session cluster + 4 session jobs, services, KEDA, cert-manager, Chaos Mesh); bring-up fixes in commits 58d4b33, 9685f92 |
+| `make cluster-up` from zero in one uninterrupted run with the final manifests | **not yet** | the first run stopped at `secrets.sh` (fixed); the remaining steps then ran one by one, and the manifests were fixed in place through GitOps pushes. To do: `make cluster-down cluster-up e2e-b-smoke` end to end |
+| Strimzi Kafka (TLS, mTLS KafkaUsers per service with ACLs from `config/acls.yaml`, KafkaTopics) | Verified (B) | every principal used by its pod; the test-only `harness` principal through the TLS node-port listener |
+| Tier B end-to-end smoke (`make e2e-b-smoke`) | Verified (B) | PASS: 469/469 requests decided once, in Postgres and on the topic (`docs/_generated/kind/e2e-smoke.json`) |
+| **B2: exactly once under chaos** | Verified (B) | **PASS** (`docs/_generated/b2/b2-chaos.json`, chart `b2-lag-through-faults.png`): 2,279 ground-truth requests, 0 lost, 0 duplicated, 2,279 in Postgres; Iceberg 4,516 rows = the topic's records with the same coordinates; 2,279/2,279 notifications stored once; every fault recovered within 120 s (broker kill 17.7 s, TaskManager kill 109.4 s, decision pod 19.4 s, partition 39.5 s). **Network delay replaced by a partition** (see Gaps); the recovery threshold (100 records for 6 s) and the 120 s objective were fixed while analysing this run, not before it |
+| **B5 at Tier B** | Verified (B) | **PASS** (`docs/_generated/b5/b5-schema-evolution-kind.json`): 2,304 requests (937 v1, 1,367 v2) all decided, no Flink restarts, same decision pods, no DLQ growth, v3 refused (409) and the CI gate fails. Autoscaling frozen for the rollout window: in run 1 the Flink autoscaler rescaled a consumer mid-rollout (kept as `...-run1-autoscaler-rescale.json`) |
+| Flink Kubernetes Operator autoscaler | Verified (B) | rescaled `request-features` twice under load (2 -> 4 and 2 -> 6 vertex parallelism; `docs/_generated/kind/flink-autoscaler-events.json`) |
+| KEDA ScaledObject on decision-service lag | Verified (B) | `tests/kind/test_keda_autoscaling.py` PASS (`docs/_generated/kind/keda-autoscaling.json`, chart `autoscaling-keda.png`): a 13,267-record backlog built while paused at 0; on resume KEDA restored 2 replicas in 7 s and the HPA scaled to 4 within 22 s; drained in 85 s (~210 decisions/s); scaled in to 2 about 5 min later (HPA stabilisation); 13,267 decided once. Found on the way: Argo CD reverted every scaling action until `replicas` left the manifest (`ignoreDifferences`) |
+| Chaos Mesh: pod kill (broker, TaskManager, decision pod), iptables partition | Verified (B) | B2 |
+| MirrorMaker 2, region B Kafka, regional lease (B6 design) | Validated only | `kubectl apply --dry-run=server` against Strimzi 1.3.1 CRDs (`docs/_generated/dr/validate.txt`); ADR 0027; runbook |
+| Terraform AWS modules (network, EKS, MSK + IAM from `config/acls.yaml`, Aurora, ElastiCache, S3 lake, ECR) | Validated only | `make iac-validate`: fmt, `terraform validate` (AWS provider 6.74.0), TFLint 0.66.0, Trivy 0.76.2 at MEDIUM+ all clean; never applied |
+| GitHub Actions: ci, schemas, iac, security, kind-smoke, docs | Validated only | actionlint clean; not run on GitHub; pip-audit of the locked set run locally: no known vulnerabilities |
+| Cost of `national` on AWS | **Estimate** | `tools/cost_model.py`: about 2,533 USD a month at on-demand list prices, ap-south-1, AWS price lists of 2026-09-11 to 2026-11-29 (`docs/_generated/cost/`) |
+| Stress ramp to the knee (Tier A) | not run yet | `tests/load/test_stress_knee.py` written (`make stress`) |
 
 ## Shortcuts (rule 4)
 - **Per-hospital salt counts** (ADR 0021): every hospital is salted with the window's fixed `salt: 4`; a salt count chosen per hospital from its volume is designed only. Upgrade when Phase 13 shows a hot key.
@@ -72,5 +84,16 @@ _Last updated: Phase 10 (2026-11-30)._
   60 submissions in one session (exit 239, restarted by process-compose). Mitigation: 1 GiB metaspace and a
   JobManager restart between long demo stages. Root cause (which class keeps the loader) not yet found.
 
+## Gaps (found, not fixed, recorded)
+- **No network delay or loss can be injected on this machine.** The kernel has no `netem` qdisc (`CONFIG_NET_SCH_NETEM` is not set) and no `prio` qdisc, so every tc-based Chaos Mesh action (delay, loss, bandwidth) fails with "unable to set tcs". B2's "2 s network delay into one broker" was replaced by a partition of that broker from every pod (iptables on the peers' side): unbounded delay, a harsher fault. Chaos Mesh then never ends the experiment on its duration (the selected pod's record keeps retrying); the test pauses it itself. On a normal kernel the delay experiment runs as written.
+- **Other PLAN.md §8 chaos experiments not run:** filling a broker's disk (unsafe here: kind's local-path volumes have no size limit, so it would fill the host disk), losing the Valkey primary (Tier B Valkey has one instance), a JobManager restart from HA metadata. Each has its hypothesis in chapter 18; not executed.
+- **Sealed Secrets / External Secrets not used** (ADR 0020): Tier B generates its secrets in-cluster (`tools/kind/secrets.sh`); Tier C designs AWS Secrets Manager through External Secrets (the IAM role is in the Terraform).
+- **Tier B host access through `kubectl port-forward` is fragile:** kubectl exits on any reset connection; `tools/kind/pf-loop.sh` restarts it, and host Postgres connections disable TLS on the tunnel (which is itself TLS), because Postgres resets the TCP connection after a TLS close.
+- **A pending Flink transaction after a TaskManager kill blocks read_committed consumers** until it is aborted (B2: decision-service lag climbed for ~45 s after the TaskManager came back). Correctness held; recovery time is the cost. Tuning `transaction.timeout.ms` is the lever.
+
 ## Cuts (PLAN.md §12)
-_None yet._
+- **Cut 3 (B6 entirely), therefore also cut 2.** Two Kafka clusters plus MirrorMaker 2 need about 2 GiB more than Tier B's budget (ADR 0006) on this 16 GB machine, which already runs Tier B at about 11.4 GiB. Kept, as the cut asks: the validated MirrorMaker 2 design (`infra/dr`, server-side validated), ADR 0027 and the runbook. `make dr-up` and `make dr-failover` say so and exit 2.
+- **Cut 4 (Feast).** The thin in-house registry over `config/features` is used; Feast with Valkey was proven in spike 5 only.
+- **Cut 5, in part (Loki).** Tempo, Prometheus and Grafana are kept; Loki was never deployed: logs are structured JSON in process-compose's files (Tier A) and pod logs (Tier B).
+- **Cut 1 (national cost detail): applied as written.** The cost model is the one-page estimate the cut keeps, with real dated list prices rather than a detailed model.
+- Not cut: the review UI page (cut 6), B1–B5 and B7, the property tests, the conflicts ADR.

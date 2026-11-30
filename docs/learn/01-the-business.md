@@ -77,6 +77,16 @@ flowchart LR
 
 A Tier A day of the `fast` profile (Phase 5, `docs/_generated/phase5/decisions-effectively-once.json`): 2,270 requests gave **1,776 approvals, 247 pends and 247 rejections**, every rejection by rules alone and equal to the generator's ground truth. In Phase 8's day, 40 pended cases were decided by reviewers, 109 were auto-approved by the SLA timer and 5 high-risk cases went to a supervisor (Chapter 12).
 
+Where the day's 2,270 requests went:
+
+```mermaid
+pie showData
+  title One fast-profile day (Phase 5): 2,270 requests
+  "approved automatically" : 1776
+  "pended for review" : 247
+  "rejected by rules" : 247
+```
+
 ## Why this way
 
 - **ADR 0001** lists the requirement conflicts this business creates and how each is resolved: speed vs exactly-once, freshness vs reproducibility, auto-approval vs fraud control, and others.
