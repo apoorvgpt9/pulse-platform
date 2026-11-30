@@ -80,8 +80,8 @@ spikes: ## Phase 0 spikes (Tier A up; spikes 3, 6, 7 also need the kind cluster)
 	$(PY) -m pytest -q tests/integration/spikes
 
 .PHONY: test-chaos
-test-chaos: ## In-process chaos tests (kill mid-batch, crash before commit) at Tier A
-	$(call todo,5)
+test-chaos: ## In-process chaos tests (decision service killed at each point of a batch) at Tier A
+	$(PY) -m pytest -q tests/integration/test_decisions.py -m integration -k "killed_mid_batch"
 
 ## ---------------------------------------------------------------- Tier A
 .PHONY: local-up
@@ -135,7 +135,7 @@ stress: ## Ramp until the knee
 .PHONY: chaos
 chaos: ## Chaos Mesh experiments under load (B2): broker, TaskManager and decision-service kills, network delay
 	tools/kind/host-access.sh
-	$(PY) -m pytest -q tests/kind/test_b2_chaos.py -m kind
+	PYTHONFAULTHANDLER=1 $(PY) -m pytest -q tests/kind/test_b2_chaos.py -m kind
 
 .PHONY: dr-up
 dr-up: ## Second region + MirrorMaker 2
@@ -174,8 +174,17 @@ docs-serve: ## Serve the docs locally
 	$(PY) -m mkdocs serve
 
 .PHONY: iac-validate
-iac-validate: ## terraform fmt/validate, tflint, checkov, trivy config
-	$(call todo,15)
+iac-validate: ## Terraform fmt + validate, TFLint, Trivy misconfiguration scan (Tier C is validated only)
+	$(PY) tools/fetch.py terraform tflint trivy
+	cd infra/terraform/aws && export TF_PLUGIN_CACHE_DIR=$(ROOT)/.tools/terraform-plugins \
+	  TF_DATA_DIR=$(ROOT)/.data/terraform/aws TF_IN_AUTOMATION=1 && mkdir -p $$TF_PLUGIN_CACHE_DIR && \
+	  $(ROOT)/.tools/terraform/terraform fmt -check -recursive && \
+	  $(ROOT)/.tools/terraform/terraform init -backend=false -input=false -lockfile=readonly >/dev/null && \
+	  $(ROOT)/.tools/terraform/terraform validate && \
+	  $(ROOT)/.tools/tflint/tflint --init >/dev/null && $(ROOT)/.tools/tflint/tflint --recursive
+	.tools/trivy/trivy config --cache-dir .data/trivy-cache --severity MEDIUM,HIGH,CRITICAL --exit-code 1 \
+	  --quiet infra/terraform/aws
+	@echo "iac-validate: fmt, validate, tflint and trivy (MEDIUM+) clean"
 
 .PHONY: clean
 clean: ## Remove build outputs and Tier A data (keeps downloaded tools)

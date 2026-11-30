@@ -1,5 +1,5 @@
-# Tier A quality gate: lint, types and tests for Python 3.12 and the Java 21 Flink jobs.
-# Further workflows (kind smoke, schemas, IaC, docs, security) are added in Phase 15.
+# Tier A quality gate: lint, types and tests for Python 3.12 and the Java 21 Flink jobs, and actionlint for the
+# workflows themselves. The other gates: schemas.yml (B5), iac.yml, docs.yml, security.yml, kind-smoke.yml.
 name: ci
 
 on:
@@ -25,6 +25,10 @@ jobs:
           python-version: "3.12"
       - name: Install (locked)
         run: uv sync --locked --extra feast
+      - name: actionlint (pinned)
+        run: |
+          uv run python tools/fetch.py actionlint
+          .tools/actionlint/actionlint
       - name: ruff
         run: |
           uv run ruff check src tests tools

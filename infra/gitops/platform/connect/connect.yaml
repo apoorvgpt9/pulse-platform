@@ -33,10 +33,11 @@ spec:
     value.converter.schemas.enable: false
     config.providers: secrets
     config.providers.secrets.class: io.strimzi.kafka.KubernetesSecretConfigProvider
+  # 512Mi was OOM-killed while Debezium streamed a 147k-row policy seed (B2, 2026-11-30)
   resources:
-    requests: {memory: 448Mi, cpu: 100m}
-    limits: {memory: 512Mi}
-  jvmOptions: {-Xms: 256m, -Xmx: 320m}
+    requests: {memory: 640Mi, cpu: 100m}
+    limits: {memory: 768Mi}
+  jvmOptions: {-Xms: 256m, -Xmx: 448m}
 ---
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaConnector

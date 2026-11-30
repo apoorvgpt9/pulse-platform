@@ -1,0 +1,35 @@
+# Documentation gate (PLAN.md §11.4): every Mermaid block renders, every link resolves, `mkdocs build --strict`.
+name: docs
+
+on:
+  pull_request:
+    paths: ["docs/**", "README.md", "mkdocs.yml", "tools/docs_check.py", ".github/workflows/docs.yml"]
+  push:
+    branches: [main, "claude/**"]
+    paths: ["docs/**", "README.md", "mkdocs.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install (locked) and a browser for Mermaid rendering
+        run: |
+          uv sync --locked
+          uv run playwright install --with-deps chromium
+      - name: make docs-check
+        run: make docs-check PY="uv run python"

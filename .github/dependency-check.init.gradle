@@ -1,0 +1,17 @@
+// OWASP Dependency-Check for the Flink jobs, applied only in CI (.github/workflows/security.yml).
+// An NVD API key (secret NVD_API_KEY) makes the first database download take minutes instead of an hour.
+initscript {
+    repositories { gradlePluginPortal() }
+    dependencies { classpath "org.owasp:dependency-check-gradle:13.0.0" }
+}
+
+rootProject {
+    apply plugin: org.owasp.dependencycheck.gradle.DependencyCheckPlugin
+    dependencyCheck {
+        failBuildOnCVSS = 9.0f
+        formats = ["HTML", "JSON"]
+        nvd {
+            apiKey = System.getenv("NVD_API_KEY") ?: ""
+        }
+    }
+}

@@ -211,6 +211,39 @@
       "strip": 1,
       "sha256": "e6f06cf4ad96a4809294c2e78d3ebe6bc42a79bff36ffe35eefbe502fc19aa87",
       "verified": "matches upstream sha256 (https://dl.grafana.com/oss/release/grafana-13.3.2.linux-amd64.tar.gz.sha256)"
+    },
+    "terraform": {
+      "version": "1.17.2",
+      "url": "https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip",
+      "upstream_checksum_url": "https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_SHA256SUMS",
+      "dest": "terraform",
+      "unpack": "zip",
+      "strip": 0,
+      "default": false,
+      "sha256": "e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b",
+      "verified": "matches upstream sha256 (https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_SHA256SUMS)"
+    },
+    "tflint": {
+      "version": "0.66.0",
+      "url": "https://github.com/terraform-linters/tflint/releases/download/v0.66.0/tflint_linux_amd64.zip",
+      "upstream_checksum_url": "https://github.com/terraform-linters/tflint/releases/download/v0.66.0/checksums.txt",
+      "dest": "tflint",
+      "unpack": "zip",
+      "strip": 0,
+      "default": false,
+      "sha256": "22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e",
+      "verified": "matches upstream sha256 (https://github.com/terraform-linters/tflint/releases/download/v0.66.0/checksums.txt)"
+    },
+    "trivy": {
+      "version": "0.76.2",
+      "url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz",
+      "upstream_checksum_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_checksums.txt",
+      "dest": "trivy",
+      "unpack": "tgz",
+      "strip": 0,
+      "default": false,
+      "sha256": "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf",
+      "verified": "matches upstream sha256 (https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_checksums.txt)"
     }
   }
 }
