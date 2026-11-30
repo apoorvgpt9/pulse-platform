@@ -1,0 +1,10 @@
+flink-jobmanager        587 MiB
+flink-taskmanager      1085 MiB
+kafka                   955 MiB
+lakekeeper               85 MiB
+polaris                 319 MiB
+postgres                438 MiB
+rustfs                  131 MiB
+schema-registry         303 MiB
+valkey                   13 MiB
+TOTAL                  3916 MiB

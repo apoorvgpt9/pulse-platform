@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "ProviderStatusChanged",
+  "namespace": "io.pulse.events",
+  "doc": "Network team changes a hospital's network status. Decisions must reflect it from effective_from (event time). Key: hospital_id.",
+  "fields": [
+    {"name": "event_id", "type": "string"},
+    {"name": "hospital_id", "type": "string"},
+    {"name": "status", "type": {"type": "enum", "name": "NetworkStatus", "symbols": ["ACTIVE", "SUSPENDED"]}},
+    {"name": "reason_code", "type": "string"},
+    {"name": "effective_from", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "event_time", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "trace_id", "type": "string"}
+  ]
+}

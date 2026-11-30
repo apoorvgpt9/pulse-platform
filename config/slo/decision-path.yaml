@@ -1,0 +1,40 @@
+# SLOs for the decision path (PLAN.md Phase 10). One file per service area; tools/gen_slo_rules.py turns each
+# objective into Prometheus recording rules and multi-window, multi-burn-rate alerts (Google SRE workbook,
+# ch. 5): page at 14.4x (1 h and 5 min) and 6x (6 h and 30 min), ticket at 3x (1 d and 2 h) and 1x (3 d and 6 h).
+# Every alert links its runbook (docs/runbooks/<slo name>.md).
+service: decision-path
+slos:
+  - name: decision-latency
+    description: Automated decisions made within 1 s of the request's ingest (the B1 budget, ASSUMPTIONS.md).
+    objective: 0.99
+    window: 30d
+    sli:
+      kind: histogram          # good = requests in the le="1" bucket, total = all
+      metric: pulse_decision_latency_seconds
+      le: "1"
+      selector: 'decision_version="0"'
+  - name: decision-availability
+    description: Requests consumed by the decision service that got a decision (no errors, no drops).
+    objective: 0.999
+    window: 30d
+    sli:
+      kind: ratio
+      good: 'sum(rate(pulse_decisions_total{decision_version="0"}[{{window}}]))'
+      total: 'sum(rate(pulse_requests_consumed_total[{{window}}]))'
+  - name: cashless-sla
+    description: Final decisions on cashless and discharge requests made before their SLA deadline (60 / 180 min).
+    objective: 0.995
+    window: 30d
+    sli:
+      kind: ratio
+      good: 'sum(rate(pulse_final_decisions_total{sla_breached="false"}[{{window}}]))'
+      total: 'sum(rate(pulse_final_decisions_total[{{window}}]))'
+  - name: notification-delivery
+    description: Hospital notifications delivered within 60 s of the decision.
+    objective: 0.999
+    window: 30d
+    sli:
+      kind: histogram
+      metric: pulse_notification_delay_seconds
+      le: "60"
+      selector: ''

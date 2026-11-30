@@ -1,0 +1,25 @@
+{
+  "requests_in_reference": 4487,
+  "requests_joined_by_flink": 4487,
+  "validated_records": 4487,
+  "duplicate_validated_records": 0,
+  "corrections": 15,
+  "corrections_by_cause": {
+    "policy_versions": 8,
+    "member_versions": 2,
+    "provider.status": 5
+  },
+  "mismatches": 0,
+  "mismatch_examples": [],
+  "planted_backdated_admissions": 8,
+  "planted_requests_delivered_before_the_endorsement": 5,
+  "planted_backdated_corrected": 5,
+  "debezium_snapshot_rows": 146883,
+  "debezium_snapshot_seconds": 4.2,
+  "replayed": {
+    "provider.status": 21,
+    "preauth.requested": 4603,
+    "policy.changes": 115
+  },
+  "result": "PASS"
+}

@@ -1,0 +1,4 @@
+server = "https://registry-1.docker.io"
+
+[host."http://172.30.0.1:5011"]
+  capabilities = ["pull", "resolve"]

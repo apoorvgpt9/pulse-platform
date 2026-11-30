@@ -1,0 +1,4 @@
+server = "https://ghcr.io"
+
+[host."http://172.30.0.1:5013"]
+  capabilities = ["pull", "resolve"]

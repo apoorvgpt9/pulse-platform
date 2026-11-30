@@ -1,0 +1,16 @@
+{
+  "type": "record",
+  "name": "SlaAction",
+  "namespace": "io.pulse.events",
+  "doc": "An SLA timer fired for a pending case (Phase 8): ESCALATE at 40 minutes, then ACT (auto-approve below the score threshold, or escalate to a supervisor) at 55. The decision service applies it with an optimistic version check. Key: member_token.",
+  "fields": [
+    {"name": "action_id", "type": "string", "doc": "Deterministic: hash(request_id, kind, expected_version)."},
+    {"name": "request_id", "type": "string"},
+    {"name": "member_token", "type": "string"},
+    {"name": "kind", "type": {"type": "enum", "name": "SlaKind", "symbols": ["ESCALATE", "AUTO_APPROVE", "SUPERVISOR"]}},
+    {"name": "expected_version", "type": "int"},
+    {"name": "deadline", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "fired_at", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "trace_id", "type": "string"}
+  ]
+}

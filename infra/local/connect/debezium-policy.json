@@ -1,0 +1,26 @@
+{
+  "name": "policy-admin-cdc",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+    "database.hostname": "localhost",
+    "database.port": "5432",
+    "database.user": "debezium",
+    "database.password": "pulse-local",
+    "database.dbname": "policy_admin",
+    "topic.prefix": "policyadmin",
+    "plugin.name": "pgoutput",
+    "publication.name": "pulse_policy_pub",
+    "publication.autocreate.mode": "disabled",
+    "slot.name": "pulse_policy_slot",
+    "table.include.list": "public.policy_versions,public.member_versions",
+    "snapshot.mode": "initial",
+    "tombstones.on.delete": "false",
+    "decimal.handling.mode": "precise",
+    "heartbeat.interval.ms": "5000",
+    "transforms": "route",
+    "transforms.route.type": "org.apache.kafka.connect.transforms.RegexRouter",
+    "transforms.route.regex": "policyadmin\\.public\\.(policy_versions|member_versions)",
+    "transforms.route.replacement": "policy.changes"
+  }
+}

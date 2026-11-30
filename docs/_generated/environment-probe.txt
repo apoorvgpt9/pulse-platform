@@ -1,0 +1,57 @@
+# environment probe, 2026-11-30T04:05:51Z
+## cpu
+4
+Model name: Intel(R) Xeon(R) Processor @ 2.10GHz
+Thread(s) per core: 1
+Core(s) per socket: 4
+Socket(s): 1
+Hypervisor vendor: KVM
+## memory
+ total used free shared buff/cache available
+Mem: 16087 1633 7063 12 7717 14453
+Swap: 0 0 0
+## swap
+## disk (workspace)
+Filesystem Size Used Avail Use% Mounted on
+/dev/vda 252G 16G 54G 23% /
+## kernel / cgroup
+6.18.44-fc-v880
+tmpfs
+cgroup version: v1
+## os
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+## docker
+client 29.9.3 server 29.9.3
+storage=overlayfs cgroupdriver=cgroupfs cgroupversion=1
+## java
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
+## python
+Python 3.13.18
+Python 3.12.3
+uv 0.13.10 (x86_64-unknown-linux-gnu)
+## node / go
+v22.23.5
+go version go1.24.7 linux/amd64
+## limits
+65530 128412 128
+nofile=20000
+## network (HTTP status per endpoint)
+404 https://repo1.maven.org/maven2/
+404 https://maven-central.storage-download.googleapis.com/maven2/
+200 https://pypi.org/simple/
+200 https://downloads.apache.org/
+401 https://registry-1.docker.io/v2/
+401 https://quay.io/v2/
+401 https://ghcr.io/v2/
+401 https://registry.k8s.io/v2/
+403 https://api.github.com/repos/strimzi/strimzi-kafka-operator
+403 https://github.com/kubernetes-sigs/kind/releases
+200 https://raw.githubusercontent.com/kubernetes-sigs/kind/main/README.md
+403 https://download.valkey.io/
+403 https://builds.clickhouse.com/
+200 https://packages.clickhouse.com/
+## maven central edge flakiness (10 GETs of the same jar)
+4/10 ok https://repo1.maven.org/maven2
+10/10 ok https://maven-central.storage-download.googleapis.com/maven2

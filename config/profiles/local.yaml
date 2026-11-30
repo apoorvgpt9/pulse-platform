@@ -1,0 +1,32 @@
+# Tier A endpoints (native processes on localhost). Credentials here are LOCAL-ONLY development values
+# (docs/ASSUMPTIONS.md A-11); Tier B generates real secrets.
+profile: local
+kafka:
+  bootstrap: localhost:9092
+  security_protocol: PLAINTEXT
+registry:
+  url: http://localhost:8081/apis/ccompat/v7
+postgres:
+  pulse_dsn: postgresql://pulse_app:pulse-local@localhost:5432/pulse
+  policy_admin_dsn: postgresql://policy_admin:pulse-local@localhost:5432/policy_admin
+valkey:
+  url: redis://localhost:6379/0
+catalog:
+  uri: http://localhost:8281/catalog
+  warehouse: pulse
+s3:
+  endpoint: http://127.0.0.1:9000
+  access_key: pulse-local-access
+  secret_key: pulse-local-secret
+  region: ap-south-1
+flink:
+  rest: http://localhost:8090
+mlflow:
+  tracking_uri: http://localhost:5000
+clickhouse:
+  url: http://127.0.0.1:8123
+  user: pulse
+  password: pulse-local
+tokeniser:
+  member_key: pulse-local-member-key-not-a-secret
+  contact_key: pulse-local-contact-key-not-a-secret

@@ -1,0 +1,21 @@
+# Flink Kubernetes Operator 1.16.1 with the autoscaler (ADR 0009, 0019). Proven in Phase 0 spike 3.
+webhook:
+  create: false
+operatorPod:
+  resources:
+    requests: {memory: 384Mi}
+    limits: {memory: 512Mi}
+watchNamespaces: [pulse]
+defaultConfiguration:
+  create: true
+  append: true
+  flink-conf.yaml: |+
+    kubernetes.operator.metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+    kubernetes.operator.metrics.reporter.prom.port: 9999
+    # jar-server is an in-cluster HTTP service (platform/flink/jar-server.yaml): the default allowlist is https only
+    # and the SSRF guard rejects cluster-internal hosts. Tier B only; at Tier C the jars come from S3 (ADR 0019).
+    kubernetes.operator.user.artifacts.allowed-schemes: http;https
+    kubernetes.operator.user.artifacts.disallow-restricted-hosts: false
+    job.autoscaler.enabled: true
+    job.autoscaler.stabilization.interval: 1m
+    job.autoscaler.metrics.window: 3m

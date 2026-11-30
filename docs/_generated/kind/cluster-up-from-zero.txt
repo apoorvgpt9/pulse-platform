@@ -1,0 +1,10 @@
+# make cluster-down && make cluster-up && make e2e-b-smoke, from zero, commit 9b7dddb, 2026-11-30
+started 13:50:52 UTC, finished 14:01:42 UTC
+built localhost:5010/pulse/services:9b7dddb
+built localhost:5010/pulse/flink:9b7dddb
+built localhost:5010/pulse/connect:9b7dddb
+pushed 0dc9dcc to gitea (image tag 9b7dddb)
+app-of-apps applied; waiting for the applications to become Synced and Healthy
+[   461s] all Synced/Healthy
+1 passed in 78.68s (0:01:18)
+exit=0

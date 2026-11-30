@@ -1,0 +1,65 @@
+# Hard rules (PLAN.md §4.2): eligibility as of the request's event time, then amount checks, then the ML
+# score. Every parameter is SYNTHETIC (no real insurer's terms). The product catalog below mirrors the
+# generator's src/pulse/generator/catalog.py; tests/contract/test_rules_catalog.py keeps them equal, so the
+# generator's ground truth (expected_rule_outcome) and the decision service apply the same rules.
+version: 1
+eligibility:                       # any failure -> REJECT (rule-based only; ADR 0028)
+  initial_waiting_days: 30         # from cover start; accidents are exempt
+  ped_waiting_months: 36           # pre-existing disease (member's PED codes, chronic diagnoses)
+  month_days: 30.44
+amounts:
+  pend_if_si_insufficient: true   # estimate above the sum insured remaining -> PEND (a reviewer decides)
+  pend_if_room_over_cap: true     # room above the policy's cap (ICU exempt) -> PEND
+  apply_sublimits: true           # approved amount = min(estimate, sub-limit, SI remaining)
+model:
+  pend_at_or_above: 0.5           # fraud score threshold: PEND for human review, never REJECT (ADR 0028)
+diagnoses:                        # code: flags
+  K35.S1: {}
+  K40.S1: {}
+  K80.S1: {}
+  H25.S1: {}
+  M17.S1: {chronic: true}
+  I21.S1: {}
+  I10.S1: {chronic: true}
+  E11.S1: {chronic: true}
+  N18.S1: {chronic: true}
+  N20.S1: {}
+  J18.S1: {}
+  A90.S1: {}
+  A09.S1: {}
+  O80.S1: {}
+  O82.S1: {}
+  S72.S1: {accident: true}
+  S06.S1: {accident: true}
+  C50.S1: {chronic: true}
+  K29.S1: {}
+  J45.S1: {chronic: true}
+procedures:                       # code: specific waiting (months), sub-limit (INR)
+  PR-APPX: {specific_waiting_months: 0}
+  PR-HERN: {specific_waiting_months: 24}
+  PR-CHOL: {specific_waiting_months: 24}
+  PR-CATR: {specific_waiting_months: 24, sublimit_inr: 40000}
+  PR-TKR: {specific_waiting_months: 24}
+  PR-PTCA: {specific_waiting_months: 0}
+  PR-CABG: {specific_waiting_months: 0}
+  PR-MEDHT: {specific_waiting_months: 0}
+  PR-MEDDM: {specific_waiting_months: 0}
+  PR-DIAL: {specific_waiting_months: 0}
+  PR-URS: {specific_waiting_months: 24}
+  PR-MEDPN: {specific_waiting_months: 0}
+  PR-MEDDG: {specific_waiting_months: 0}
+  PR-MEDGE: {specific_waiting_months: 0}
+  PR-NDEL: {specific_waiting_months: 9}
+  PR-CSEC: {specific_waiting_months: 9}
+  PR-ORIF: {specific_waiting_months: 0}
+  PR-NEURO: {specific_waiting_months: 0}
+  PR-CHEMO: {specific_waiting_months: 0}
+  PR-MEDAS: {specific_waiting_months: 0}
+rooms: [GENERAL, SEMI_PRIVATE, PRIVATE, SUITE, ICU]   # ordered by cost; ICU is never 'over cap'
+
+sla:                              # PLAN.md §4.2: cashless 60 min, discharge 180 min from the request (synthetic)
+  deadline_minutes: {INITIAL: 60, ENHANCEMENT: 60, DISCHARGE: 180}
+  escalate_before_deadline_minutes: 20    # 40 minutes into a 60-minute SLA
+  act_before_deadline_minutes: 5          # 55 minutes into a 60-minute SLA
+  auto_approve_max_score: 0.5             # at the act point: auto-approve (flagged) only cases pended for amounts,
+                                          # never a high-risk score; those go to a supervisor (ADR 0028)

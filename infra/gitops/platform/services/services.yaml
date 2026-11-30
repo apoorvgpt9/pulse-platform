@@ -1,0 +1,199 @@
+# PULSE services at Tier B (ADR 0019): one image (pulse/services), one Kafka principal each (mTLS, ADR 0020),
+# Postgres passwords from the pulse-pg-app secret. The decision service is a StatefulSet: its pod ordinal is
+# its stable instance id, which names both its transactional.id and its static group membership (ADR 0008).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pulse-bootstrap
+  namespace: pulse
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: bootstrap
+          image: localhost:5010/pulse/services:@@TAG@@
+          # decision store DDL, policy admin DDL (tables + the publication Debezium reads), Avro subjects, and the
+          # lake: the RustFS bucket and Lakekeeper's `pulse` warehouse (idempotent; the Iceberg sink needs it)
+          command: ["sh", "-c", "python -m pulse.cli decide init-db && python -c 'from pulse.generator.policy_db import apply_ddl; import os; apply_ddl(os.environ[\"PULSE_POSTGRES__POLICY_ADMIN_DSN\"])' && python -m pulse.cli schemas register && python -c 'from pulse.offline import lake; print(lake.init(\"http://lakekeeper.pulse-data.svc:8181\"))'"]
+          env:
+            - {name: PULSE_PROFILE, value: kind}
+            - name: PG_PASSWORD
+              valueFrom: {secretKeyRef: {name: pulse-pg-app, key: password}}
+            - name: PG_POLICY_PASSWORD
+              valueFrom: {secretKeyRef: {name: pulse-pg-policy, key: password}}
+            - {name: PULSE_POSTGRES__PULSE_DSN, value: "postgresql://pulse_app:$(PG_PASSWORD)@pulse-pg-rw.pulse-data.svc:5432/pulse"}
+            - {name: PULSE_POSTGRES__POLICY_ADMIN_DSN, value: "postgresql://policy_admin:$(PG_POLICY_PASSWORD)@pulse-pg-rw.pulse-data.svc:5432/policy_admin"}
+            - name: PULSE_S3__ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: pulse-s3, key: access-key}}
+            - name: PULSE_S3__SECRET_KEY
+              valueFrom: {secretKeyRef: {name: pulse-s3, key: secret-key}}
+          resources:
+            requests: {memory: 192Mi}
+            limits: {memory: 384Mi}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: decision-service, namespace: pulse}
+spec:
+  serviceName: decision-service
+  # no `replicas`: KEDA's ScaledObject below owns it (2 to 4). With it here, Argo CD's self-heal reverted every
+  # scaling action (found when pausing KEDA at 0 replicas, 2026-11-30)
+  podManagementPolicy: Parallel
+  selector: {matchLabels: {app: decision-service}}
+  template:
+    metadata:
+      labels: {app: decision-service}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9464"}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: decision-service
+          image: localhost:5010/pulse/services:@@TAG@@
+          command: ["sh", "-c", "exec python -m pulse.cli decide run --instance ${HOSTNAME##*-} --model-source file --metrics-port 9464"]
+          env:
+            - {name: PULSE_PROFILE, value: kind}
+            - name: PG_PASSWORD
+              valueFrom: {secretKeyRef: {name: pulse-pg-app, key: password}}
+            - {name: PULSE_POSTGRES__PULSE_DSN, value: "postgresql://pulse_app:$(PG_PASSWORD)@pulse-pg-rw.pulse-data.svc:5432/pulse"}
+          ports: [{containerPort: 9464, name: metrics}]
+          volumeMounts:
+            - {name: kafka-ca, mountPath: /etc/pulse/kafka-ca}
+            - {name: kafka-user, mountPath: /etc/pulse/kafka-user}
+          resources:
+            requests: {memory: 320Mi, cpu: 100m}
+            limits: {memory: 384Mi}
+      volumes:
+        - {name: kafka-ca, secret: {secretName: pulse-cluster-ca-cert}}
+        - {name: kafka-user, secret: {secretName: decision-service}}
+---
+# KEDA: scale the decision service on its consumer lag (at most one instance per 6 partitions here: 12 partitions,
+# 2 to 4 instances). The scaler authenticates with the decision service's own certificate.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata: {name: kafka-tls, namespace: pulse}
+spec:
+  secretTargetRef:
+    - {parameter: tls, name: keda-kafka-tls, key: tls}
+    - {parameter: ca, name: pulse-cluster-ca-cert, key: ca.crt}
+    - {parameter: cert, name: decision-service, key: user.crt}
+    - {parameter: key, name: decision-service, key: user.key}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: keda-kafka-tls, namespace: pulse}
+stringData: {tls: enable}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: {name: decision-service, namespace: pulse}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: StatefulSet, name: decision-service}
+  minReplicaCount: 2
+  maxReplicaCount: 4
+  cooldownPeriod: 120
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: pulse-kafka-bootstrap.pulse.svc:9093
+        consumerGroup: decision-service
+        topic: preauth.enriched
+        lagThreshold: "200"
+      authenticationRef: {name: kafka-tls}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: hospital-notifier, namespace: pulse}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: hospital-notifier}}
+  template:
+    metadata: {labels: {app: hospital-notifier}}
+    spec:
+      containers:
+        - name: notifier
+          image: localhost:5010/pulse/services:@@TAG@@
+          args: ["outbox", "notifier", "--host", "0.0.0.0", "--port", "8095"]
+          env:
+            - {name: PULSE_PROFILE, value: kind}
+            - name: PG_PASSWORD
+              valueFrom: {secretKeyRef: {name: pulse-pg-app, key: password}}
+            - {name: PULSE_POSTGRES__PULSE_DSN, value: "postgresql://pulse_app:$(PG_PASSWORD)@pulse-pg-rw.pulse-data.svc:5432/pulse"}
+          ports: [{containerPort: 8095}]
+          readinessProbe: {httpGet: {path: /health, port: 8095}, periodSeconds: 5}
+          resources:
+            requests: {memory: 96Mi, cpu: 50m}
+            limits: {memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: hospital-notifier, namespace: pulse}
+spec:
+  selector: {app: hospital-notifier}
+  ports: [{port: 8095, targetPort: 8095}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: outbox-relay, namespace: pulse}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: outbox-relay}}
+  template:
+    metadata:
+      labels: {app: outbox-relay}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9465"}
+    spec:
+      containers:
+        - name: relay
+          image: localhost:5010/pulse/services:@@TAG@@
+          args: ["outbox", "relay", "--endpoint", "http://hospital-notifier.pulse.svc:8095/notifications", "--metrics-port", "9465"]
+          env:
+            - {name: PULSE_PROFILE, value: kind}
+            - name: PG_PASSWORD
+              valueFrom: {secretKeyRef: {name: pulse-pg-app, key: password}}
+            - {name: PULSE_POSTGRES__PULSE_DSN, value: "postgresql://pulse_app:$(PG_PASSWORD)@pulse-pg-rw.pulse-data.svc:5432/pulse"}
+          resources:
+            requests: {memory: 96Mi, cpu: 50m}
+            limits: {memory: 128Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: review-api, namespace: pulse}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: review-api}}
+  template:
+    metadata: {labels: {app: review-api}}
+    spec:
+      containers:
+        - name: review-api
+          image: localhost:5010/pulse/services:@@TAG@@
+          args: ["review", "serve", "--host", "0.0.0.0", "--port", "8096"]
+          env:
+            - {name: PULSE_PROFILE, value: kind}
+            - name: PG_PASSWORD
+              valueFrom: {secretKeyRef: {name: pulse-pg-app, key: password}}
+            - {name: PULSE_POSTGRES__PULSE_DSN, value: "postgresql://pulse_app:$(PG_PASSWORD)@pulse-pg-rw.pulse-data.svc:5432/pulse"}
+            - {name: PULSE_KAFKA__SSL_CERT, value: /etc/pulse/kafka-user/user.crt}
+          ports: [{containerPort: 8096}]
+          readinessProbe: {httpGet: {path: /health, port: 8096}, periodSeconds: 5}
+          volumeMounts:
+            - {name: kafka-ca, mountPath: /etc/pulse/kafka-ca}
+            - {name: kafka-user, mountPath: /etc/pulse/kafka-user}
+          resources:
+            requests: {memory: 160Mi, cpu: 50m}
+            limits: {memory: 192Mi}
+      volumes:
+        - {name: kafka-ca, secret: {secretName: pulse-cluster-ca-cert}}
+        - {name: kafka-user, secret: {secretName: review-api}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: review-api, namespace: pulse}
+spec:
+  selector: {app: review-api}
+  ports: [{port: 8096, targetPort: 8096}]

@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "InvestigationOutcome",
+  "namespace": "io.pulse.events",
+  "doc": "Special investigations unit verdict: the delayed label (30-90 days after the request). Key: member_token.",
+  "fields": [
+    {"name": "event_id", "type": "string"},
+    {"name": "case_id", "type": "string"},
+    {"name": "request_id", "type": "string"},
+    {"name": "admission_id", "type": "string"},
+    {"name": "member_token", "type": "string"},
+    {"name": "outcome", "type": {"type": "enum", "name": "InvestigationVerdict", "symbols": ["FRAUD_CONFIRMED", "NOT_FRAUD", "INCONCLUSIVE"]}},
+    {"name": "pattern", "type": ["null", "string"], "default": null, "doc": "Fraud pattern when confirmed (upcoding, overlap, phantom, room_inflation, unbundling, velocity, ring)."},
+    {"name": "event_time", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "trace_id", "type": "string"}
+  ]
+}

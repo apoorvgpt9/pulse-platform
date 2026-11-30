@@ -1,0 +1,31 @@
+// OWASP Dependency-Check for the Flink jobs, applied only in CI (.github/workflows/security.yml).
+// An NVD API key (secret NVD_API_KEY) makes the first database download take minutes instead of an hour.
+initscript {
+    repositories { gradlePluginPortal() }
+    dependencies { classpath "org.owasp:dependency-check-gradle:13.0.0" }
+}
+
+// Accepted risks, each with its reason and an expiry date (`until`), live next to this script.
+def suppressions = new File(buildscript.sourceFile.parentFile, "dependency-check-suppressions.xml")
+
+rootProject {
+    apply plugin: org.owasp.dependencycheck.gradle.DependencyCheckPlugin
+    // Never UP-TO-DATE: the vulnerability data and the suppressions' expiry dates change while the build does not.
+    tasks.named("dependencyCheckAggregate").configure { outputs.upToDateWhen { false } }
+    dependencyCheck {
+        failBuildOnCVSS = 9.0f
+        formats = ["HTML", "JSON"]
+        suppressionFile = suppressions.path
+        // With an NVD API key (secret NVD_API_KEY) the NVD API is used. Without one, Dependency-Check 13 refuses
+        // the API ("Invalid API Key, length of 0"), so it reads NIST's public NVD 2.0 JSON data feeds instead
+        // (the {0} placeholder is a year, or "modified"); no credential needed, the same CVE data.
+        def nvdKey = System.getenv("NVD_API_KEY")
+        nvd {
+            if (nvdKey) {
+                apiKey = nvdKey
+            } else {
+                datafeedUrl = "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{0}.json.gz"
+            }
+        }
+    }
+}

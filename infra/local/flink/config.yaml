@@ -1,0 +1,63 @@
+# Tier A Flink 2.3 standalone session cluster (one JobManager, one TaskManager).
+# ${PULSE_DATA} is substituted by tools/local/flink.sh. Sizes follow the resource budget (docs/ASSUMPTIONS.md).
+jobmanager:
+  bind-host: localhost
+  rpc:
+    address: localhost
+    port: 6123
+  memory:
+    process:
+      size: 1792m
+    # every job submission loads the job jar's classes in the JobManager (REST jar-run executes main() there);
+    # the Iceberg jar alone is ~137 MB. A session that submits many jobs exhausted 256 MB (Phase 7) and then
+    # 512 MB after ~60 submissions (Phase 9, exit 239): some class loaders are not released (known issue,
+    # docs/STATUS.md). 1 GiB plus a JobManager restart between long demo stages keeps it bounded.
+    jvm-metaspace:
+      size: 1024m
+  execution:
+    failover-strategy: region
+taskmanager:
+  bind-host: localhost
+  host: localhost
+  numberOfTaskSlots: 8
+  memory:
+    process:
+      size: 3072m
+    managed:
+      fraction: 0.35
+    # many job submissions per TaskManager lifetime (tests, demos; the Iceberg jar is ~137 MB) exhausted the
+    # 256 MB default: OutOfMemoryError: Metaspace, fatal exit 239 (Phase 7)
+    jvm-metaspace:
+      size: 512m
+parallelism:
+  default: 2
+rest:
+  address: localhost
+  bind-address: localhost
+  port: 8090
+state:
+  backend:
+    type: rocksdb
+    incremental: true
+execution:
+  checkpointing:
+    dir: file://${PULSE_DATA}/flink/checkpoints
+    savepoint-dir: file://${PULSE_DATA}/flink/savepoints
+    interval: 10s
+    mode: EXACTLY_ONCE
+    externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+pipeline:
+  auto-watermark-interval: 50ms
+metrics:
+  reporters: prom
+  reporter:
+    prom:
+      factory:
+        class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+      port: 9250-9260
+env:
+  java:
+    opts:
+      # Flink 2.3's own default list of JDK 17+ module opens (copied from its conf/config.yaml).
+      # Overriding this key replaces the whole list; dropping java.nio broke Kryo (Iceberg commits).
+      all: --add-exports=java.rmi/sun.rmi.registry=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-exports=java.security.jgss/sun.security.krb5=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.text=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.locks=ALL-UNNAMED

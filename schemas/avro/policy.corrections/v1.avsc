@@ -1,0 +1,18 @@
+{
+  "type": "record",
+  "name": "PolicyCorrection",
+  "namespace": "io.pulse.events",
+  "doc": "A backdated policy or member version changed the eligibility facts a request was decided on. For pending cases the decision service re-decides; for final decisions it records an advisory only (ADR 0001 C7). Key: member_token.",
+  "fields": [
+    {"name": "correction_id", "type": "string"},
+    {"name": "request_id", "type": "string"},
+    {"name": "member_token", "type": "string"},
+    {"name": "revision", "type": "int"},
+    {"name": "validated", "type": "bytes", "doc": "The corrected PreauthValidated record (Confluent-framed Avro)."},
+    {"name": "changed_fields", "type": {"type": "array", "items": "string"}},
+    {"name": "cause_table", "type": "string"},
+    {"name": "cause_version_no", "type": "int"},
+    {"name": "cause_recorded_at", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "trace_id", "type": "string"}
+  ]
+}

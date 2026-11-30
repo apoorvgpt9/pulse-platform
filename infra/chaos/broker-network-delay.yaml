@@ -1,0 +1,19 @@
+# PLAN.md B2's fourth fault, as written. It CANNOT be injected on this machine: the kernel has no netem qdisc
+# (CONFIG_NET_SCH_NETEM is not set) and no prio qdisc, so Chaos Mesh fails with "unable to set tcs". B2 runs
+# broker-partition.yaml instead. On a kernel with netem this file runs unchanged.
+# Hypothesis: 2 s of added latency on one broker slows its partitions' produce and fetch, followers fall out of
+#   the ISR after replica.lag.time.max.ms (30 s), producers keep acks=all with the remaining ISR; no loss.
+# Blast radius: one broker's network for 60 s.
+# Abort if: p99 decision latency exceeds 10 s for 2 minutes.
+# Measured: not run (environment limit).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata: {name: delay-broker, namespace: pulse}
+spec:
+  action: delay
+  mode: one
+  duration: 60s
+  selector:
+    namespaces: [pulse]
+    labelSelectors: {strimzi.io/cluster: pulse, strimzi.io/pod-name: pulse-dual-role-2}
+  delay: {latency: 2000ms, jitter: 0ms, correlation: "0"}

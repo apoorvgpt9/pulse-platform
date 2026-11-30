@@ -1,0 +1,364 @@
+{
+  "request_id": "R-426b82da245da46df036b3c0",
+  "trace_id": "f3d83f1eda5cfd1cd84077ed6272684f",
+  "trace_link": "http://127.0.0.1:16686/trace/f3d83f1eda5cfd1cd84077ed6272684f",
+  "request": {
+    "type": "INITIAL",
+    "hospital_id": "H00022",
+    "member_token": "<member token elided in the committed example>",
+    "policy_id": "P00025916",
+    "event_time": 1793602242655,
+    "ingest_time": 1796036706769,
+    "sla_deadline": 1796040306769
+  },
+  "inputs": {
+    "preauth.requested": {
+      "partition": 2,
+      "offset": 105
+    },
+    "preauth.enriched": {
+      "topic": "preauth.enriched",
+      "offset": 81,
+      "partition": 3
+    },
+    "validated_revision": 0,
+    "late_visibility_exceptions": 0
+  },
+  "features": {
+    "feature_set": "core@1",
+    "vector": [
+      {
+        "name": "member_admissions_7d",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "member_admissions_30d",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "member_admissions_90d",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "member_admissions_365d",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "member_requests_24h",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "member_open_stays_elsewhere",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "member_days_since_policy_start",
+        "version": 1,
+        "value": 1086.5143825810185
+      },
+      {
+        "name": "member_days_since_coverage",
+        "version": 1,
+        "value": 1086.5143825810185
+      },
+      {
+        "name": "request_estimate_inr",
+        "version": 1,
+        "value": 346712.83
+      },
+      {
+        "name": "request_type_code",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "request_room_over_cap",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "request_estimate_to_si_remaining",
+        "version": 1,
+        "value": 1.1557094333333333
+      },
+      {
+        "name": "request_interim_bills_so_far",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "request_billed_so_far_inr",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "request_enhancements_so_far",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "hospital_approval_rate_1h",
+        "version": 1,
+        "value": null
+      },
+      {
+        "name": "hospital_approval_rate_24h",
+        "version": 1,
+        "value": null
+      },
+      {
+        "name": "hospital_requests_24h",
+        "version": 1,
+        "value": 23.0
+      },
+      {
+        "name": "hospital_avg_estimate_proc_24h_inr",
+        "version": 1,
+        "value": null
+      },
+      {
+        "name": "city_median_estimate_proc_30d_inr",
+        "version": 1,
+        "value": 148046.55000000002
+      },
+      {
+        "name": "request_estimate_to_city_median",
+        "version": 1,
+        "value": 2.341917660357502
+      },
+      {
+        "name": "hospital_peer_deviation_24h",
+        "version": 1,
+        "value": null
+      },
+      {
+        "name": "ring_phone_other_members_90d",
+        "version": 1,
+        "value": 0.0
+      },
+      {
+        "name": "ring_address_other_members_90d",
+        "version": 1,
+        "value": 0.0
+      }
+    ]
+  },
+  "rules": {
+    "version": "rules-core@1",
+    "fired": [
+      {
+        "rule_id": "R01_MEMBER_COVERED",
+        "passed": true,
+        "detail": "member ACTIVE from 1699727400000"
+      },
+      {
+        "rule_id": "R02_POLICY_ACTIVE",
+        "passed": true,
+        "detail": "policy ACTIVE from 1699727400000"
+      },
+      {
+        "rule_id": "R03_HOSPITAL_IN_NETWORK",
+        "passed": true,
+        "detail": "network status ACTIVE"
+      },
+      {
+        "rule_id": "R04_WAITING_PERIODS",
+        "passed": true,
+        "detail": "initial True, pre-existing True, specific True"
+      },
+      {
+        "rule_id": "R05_SUM_INSURED_REMAINING",
+        "passed": false,
+        "detail": "estimate 34671283 vs remaining 30000000"
+      },
+      {
+        "rule_id": "R06_ROOM_WITHIN_CAP",
+        "passed": true,
+        "detail": "room SUITE vs cap SUITE"
+      }
+    ]
+  },
+  "model": {
+    "name": "pulse-fraud",
+    "version": "1",
+    "sha256": "56c8e79cde79e2722ab90fba22869dd4b3d9f1f4dac3ec08b5da741e9aff7b83",
+    "scorer": "pulse-scorer/1 (lightgbm 4.7.0)",
+    "score": 0.05066008549249226,
+    "shap_top": [
+      {
+        "feature": "request_estimate_to_si_remaining",
+        "contribution": 0.6020270436366386
+      },
+      {
+        "feature": "request_estimate_inr",
+        "contribution": 0.4834252376408027
+      },
+      {
+        "feature": "request_estimate_to_city_median",
+        "contribution": 0.4323774916852877
+      },
+      {
+        "feature": "member_days_since_policy_start",
+        "contribution": 0.2378894468312682
+      },
+      {
+        "feature": "request_room_over_cap",
+        "contribution": -0.14999536106312988
+      }
+    ],
+    "challenger": {
+      "version": "3",
+      "score": 0.0245982610326623
+    }
+  },
+  "decisions": [
+    {
+      "version": 0,
+      "decision_id": "D-R-426b82da245da46df036b3c0-0",
+      "outcome": "PEND",
+      "is_final": false,
+      "decided_by": "RULES_AND_MODEL",
+      "reason_codes": [
+        "SI_INSUFFICIENT"
+      ],
+      "flags": [],
+      "approved_amount_paise": null,
+      "decided_at": 1796036706869,
+      "input": {
+        "topic": "preauth.enriched",
+        "partition": 3,
+        "offset": 81
+      },
+      "published": true,
+      "resolution": null
+    },
+    {
+      "version": 1,
+      "decision_id": "D-R-426b82da245da46df036b3c0-1",
+      "outcome": "APPROVE",
+      "is_final": true,
+      "decided_by": "SLA_TIMER",
+      "reason_codes": [
+        "SLA_AUTO_APPROVED",
+        "SI_INSUFFICIENT"
+      ],
+      "flags": [
+        "SLA_AUTO_APPROVED"
+      ],
+      "approved_amount_paise": 30000000,
+      "decided_at": 1796036836763,
+      "input": {
+        "topic": "sla.actions",
+        "partition": 3,
+        "offset": 19
+      },
+      "published": true,
+      "resolution": {
+        "kind": "AUTO_APPROVE",
+        "deadline": 1796040306769,
+        "fired_at": 1796036834541,
+        "action_id": "S-2dc6266fb56aeb486bba2c25"
+      }
+    }
+  ],
+  "final": {
+    "version": 1,
+    "outcome": "APPROVE",
+    "decided_by": "SLA_TIMER"
+  },
+  "review": {
+    "case": {
+      "status": "DECIDED",
+      "version": 1,
+      "reason_codes": [
+        "SI_INSUFFICIENT"
+      ],
+      "high_risk": false,
+      "opened_at": "2026-11-30T11:05:06.869000+00:00",
+      "sla_deadline": "2026-11-30T12:05:06.769000+00:00",
+      "escalated_at": "2026-11-30T11:07:16.760000+00:00",
+      "supervisor_at": null,
+      "decided_by": "SLA_TIMER",
+      "final_action": "APPROVE",
+      "final_amount_paise": 30000000,
+      "actor": "sla-timer",
+      "winning_action_id": "S-2dc6266fb56aeb486bba2c25",
+      "decided_at": "2026-11-30T11:07:16.762000+00:00"
+    },
+    "actions": [
+      {
+        "action_id": "S-2dc6266fb56aeb486bba2c25",
+        "source": "SLA_TIMER",
+        "actor": "sla-timer",
+        "action": "AUTO_APPROVE",
+        "expected_version": 0,
+        "result": "APPLIED",
+        "detail": null,
+        "created_at": "2026-11-30T11:07:16.676700+00:00",
+        "published_at": null
+      },
+      {
+        "action_id": "S-d964477e36c53e541cbbd6e5",
+        "source": "SLA_TIMER",
+        "actor": "sla-timer",
+        "action": "ESCALATE",
+        "expected_version": 0,
+        "result": "APPLIED",
+        "detail": null,
+        "created_at": "2026-11-30T11:07:16.676700+00:00",
+        "published_at": null
+      }
+    ]
+  },
+  "latency": {
+    "instants_ms": {
+      "preauth.requested": 1796036706769,
+      "preauth.validated": 1796036706779,
+      "preauth.enriched": 1796036706792,
+      "decided": 1796036706869,
+      "decisions": 1796036706881
+    },
+    "hops": [
+      {
+        "from": "preauth.requested",
+        "to": "preauth.validated",
+        "ms": 10,
+        "hop": "temporal policy join (Flink)"
+      },
+      {
+        "from": "preauth.validated",
+        "to": "preauth.enriched",
+        "ms": 13,
+        "hop": "request features (Flink)"
+      },
+      {
+        "from": "preauth.enriched",
+        "to": "decided",
+        "ms": 77,
+        "hop": "rules + model (decision service)"
+      },
+      {
+        "from": "decided",
+        "to": "decisions",
+        "ms": 12,
+        "hop": "Kafka transaction commit"
+      }
+    ],
+    "end_to_end_ms": 112,
+    "source": "Kafka LogAppendTime per topic (ClickHouse pulse.hops) and the decision time"
+  },
+  "reproduction": {
+    "scored": true,
+    "model_sha256_matches": true,
+    "logged_score": 0.05066008549249226,
+    "rescored": 0.05066008549249226,
+    "bit_identical": true,
+    "shap_top_identical": true
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "type": "record",
+  "name": "PreauthValidated",
+  "namespace": "io.pulse.events",
+  "doc": "A de-duplicated pre-auth request joined with the policy state as of its event time (temporal join, Phase 3). revision 0 is the first emission; revision > 0 is a correction after a backdated endorsement for a still-pending case. Key: member_token. Produced at-least-once; output is a deterministic function of the input (ADR 0001 C3). Per-hop latency comes from each topic's LogAppendTime, so the payload stays a deterministic function of the input.",
+  "fields": [
+    {
+      "name": "request_id",
+      "type": "string"
+    },
+    {
+      "name": "revision",
+      "type": "int",
+      "default": 0
+    },
+    {
+      "name": "request_event_id",
+      "type": "string"
+    },
+    {
+      "name": "admission_id",
+      "type": "string"
+    },
+    {
+      "name": "request_type",
+      "type": "string",
+      "doc": "INITIAL | ENHANCEMENT | DISCHARGE"
+    },
+    {
+      "name": "member_token",
+      "type": "string"
+    },
+    {
+      "name": "policy_id",
+      "type": "string"
+    },
+    {
+      "name": "hospital_id",
+      "type": "string"
+    },
+    {
+      "name": "hospital_city",
+      "type": "string",
+      "doc": "City of the hospital (peer-group features compare hospitals within a city)."
+    },
+    {
+      "name": "doctor_id",
+      "type": "string"
+    },
+    {
+      "name": "diagnosis_code",
+      "type": "string"
+    },
+    {
+      "name": "procedure_code",
+      "type": "string"
+    },
+    {
+      "name": "room_category",
+      "type": "string"
+    },
+    {
+      "name": "estimated_cost_paise",
+      "type": "long"
+    },
+    {
+      "name": "contact_phone_token",
+      "type": "string"
+    },
+    {
+      "name": "contact_address_token",
+      "type": "string"
+    },
+    {
+      "name": "event_time",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    },
+    {
+      "name": "ingest_time",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Kafka LogAppendTime of the original request (the transaction-time clock)."
+    },
+    {
+      "name": "source_partition",
+      "type": "int"
+    },
+    {
+      "name": "source_offset",
+      "type": "long"
+    },
+    {
+      "name": "trace_id",
+      "type": "string"
+    },
+    {
+      "name": "policy_found",
+      "type": "boolean"
+    },
+    {
+      "name": "policy_version_no",
+      "type": [
+        "null",
+        "int"
+      ],
+      "default": null
+    },
+    {
+      "name": "policy_status",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "policy_start_date",
+      "type": [
+        "null",
+        "long"
+      ],
+      "default": null
+    },
+    {
+      "name": "sum_insured_paise",
+      "type": [
+        "null",
+        "long"
+      ],
+      "default": null
+    },
+    {
+      "name": "si_utilised_paise",
+      "type": [
+        "null",
+        "long"
+      ],
+      "default": null
+    },
+    {
+      "name": "room_cap",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "member_found",
+      "type": "boolean"
+    },
+    {
+      "name": "member_version_no",
+      "type": [
+        "null",
+        "int"
+      ],
+      "default": null
+    },
+    {
+      "name": "member_status",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "member_covered_from",
+      "type": [
+        "null",
+        "long"
+      ],
+      "default": null
+    },
+    {
+      "name": "member_ped_codes",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "member_age_band",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "member_gender",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "hospital_network_status",
+      "type": "string",
+      "doc": "ACTIVE | SUSPENDED as of event_time"
+    }
+  ]
+}

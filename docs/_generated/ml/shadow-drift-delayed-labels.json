@@ -1,0 +1,188 @@
+{
+  "shadow": {
+    "decisions_scored": 2024,
+    "champion_version": "1",
+    "challenger_version": "3",
+    "score_correlation": 0.9051457984018223,
+    "pend_by_model_champion": 12,
+    "pend_by_model_challenger": 11,
+    "agreement_at_threshold": 0.9985177865612648,
+    "mean_abs_score_difference": 0.016711061291803088
+  },
+  "drift": {
+    "n": 2024,
+    "features": {
+      "member_admissions_30d": {
+        "psi": 1.276954187996798,
+        "status": "significant",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "member_admissions_90d": {
+        "psi": 1.276954187996798,
+        "status": "significant",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "member_admissions_365d": {
+        "psi": 1.276954187996798,
+        "status": "significant",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "member_requests_24h": {
+        "psi": 0.06624997597983048,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "member_open_stays_elsewhere": {
+        "psi": 0.0,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "member_days_since_policy_start": {
+        "psi": 0.0653951466896896,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "member_days_since_coverage": {
+        "psi": 0.07296060785213006,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.004132231404958678
+      },
+      "request_estimate_inr": {
+        "psi": 0.01374106462536601,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "request_type_code": {
+        "psi": 0.006231398114279223,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "request_room_over_cap": {
+        "psi": 0.0,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "request_estimate_to_si_remaining": {
+        "psi": 0.007518346793992096,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "request_interim_bills_so_far": {
+        "psi": 1.6602132939547039,
+        "status": "significant",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "request_billed_so_far_inr": {
+        "psi": 0.4279776777989379,
+        "status": "significant",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "request_enhancements_so_far": {
+        "psi": 0.14381788903658654,
+        "status": "moderate",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "hospital_requests_24h": {
+        "psi": 0.6939009326057517,
+        "status": "significant",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "hospital_avg_estimate_proc_24h_inr": {
+        "psi": 0.03801607579442329,
+        "status": "stable",
+        "missing_share": 0.4654150197628458,
+        "missing_share_training": 0.2617711729471529
+      },
+      "request_estimate_to_city_median": {
+        "psi": 0.023799395290395032,
+        "status": "stable",
+        "missing_share": 0.16353754940711462,
+        "missing_share_training": 0.00451133520357874
+      },
+      "hospital_peer_deviation_24h": {
+        "psi": 0.1460238348946778,
+        "status": "moderate",
+        "missing_share": 0.4654150197628458,
+        "missing_share_training": 0.2617711729471529
+      },
+      "ring_phone_other_members_90d": {
+        "psi": 0.0,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      },
+      "ring_address_other_members_90d": {
+        "psi": 0.0,
+        "status": "stable",
+        "missing_share": 0.0,
+        "missing_share_training": 0.0
+      }
+    },
+    "score": {
+      "psi": 0.14538462209931788,
+      "status": "moderate"
+    }
+  },
+  "delayed_labels": [
+    {
+      "as_of": 1793644410611,
+      "scored": 2024,
+      "labelled": 0,
+      "coverage": 0.0,
+      "positives": 0,
+      "roc_auc": null,
+      "pr_auc": null
+    },
+    {
+      "as_of": 1796236410611,
+      "scored": 2024,
+      "labelled": 0,
+      "coverage": 0.0,
+      "positives": 0,
+      "roc_auc": null,
+      "pr_auc": null
+    },
+    {
+      "as_of": 1798828410611,
+      "scored": 2024,
+      "labelled": 0,
+      "coverage": 0.0,
+      "positives": 0,
+      "roc_auc": null,
+      "pr_auc": null
+    },
+    {
+      "as_of": 1801420410611,
+      "scored": 2024,
+      "labelled": 1254,
+      "coverage": 0.6195652173913043,
+      "positives": 26,
+      "roc_auc": 0.7506577298922577,
+      "pr_auc": 0.2476825790531121
+    },
+    {
+      "as_of": 1804012410611,
+      "scored": 2024,
+      "labelled": 1254,
+      "coverage": 0.6195652173913043,
+      "positives": 26,
+      "roc_auc": 0.7506577298922577,
+      "pr_auc": 0.2476825790531121
+    }
+  ]
+}

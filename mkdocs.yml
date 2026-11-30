@@ -1,0 +1,81 @@
+# The PULSE documentation site (PLAN.md §11). `make docs-serve` to read it locally; `make docs-check` renders every
+# Mermaid block, checks every relative link (including links to source files outside docs/) and builds with
+# --strict. Links to repository files outside docs/ are checked by tools/docs_check.py, not by mkdocs.
+site_name: PULSE — real-time pre-auth and fraud decisioning
+site_description: A teaching-grade streaming platform for cashless pre-authorisation and fraud decisions (synthetic data)
+docs_dir: docs
+site_dir: .data/site
+strict: true
+theme:
+  name: material
+  features: [navigation.sections, navigation.top, search.highlight, content.code.copy]
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+validation:
+  omitted_files: info
+  absolute_links: info
+  unrecognized_links: info
+  anchors: warn
+  links:
+    not_found: info          # many chapter links point at source files outside docs/ (checked by docs_check.py)
+    anchors: warn
+not_in_nav: |
+  /_generated/**
+  /learn/_notes/**
+  /adr/template.md
+nav:
+  - Start here: learn/00-start-here.md
+  - Learn:
+      - 01 The business: learn/01-the-business.md
+      - 02 Architecture: learn/02-architecture.md
+      - 03 Events and synthetic data: learn/03-events-and-synthetic-data.md
+      - 04 Kafka from zero: learn/04-kafka-from-zero.md
+      - 05 Schemas and stream contracts: learn/05-schemas-and-stream-contracts.md
+      - 06 CDC and temporal joins: learn/06-cdc-and-temporal-joins.md
+      - 07 Flink from zero: learn/07-flink-from-zero.md
+      - 08 Exactly once, end to end: learn/08-exactly-once.md
+      - 09 Features online and offline: learn/09-features-online-offline-pit.md
+      - 10 The decision service: learn/10-decision-service-and-explanations.md
+      - 11 ML lifecycle and responsible AI: learn/11-ml-lifecycle-and-responsible-ai.md
+      - 12 Human review and SLA timers: learn/12-human-review-and-sla-timers.md
+      - 13 Lakehouse, replay and backfill: learn/13-streaming-lakehouse-replay-backfill.md
+      - 14 Real-time analytics: learn/14-real-time-analytics-clickhouse.md
+      - 15 Observability and SLOs: learn/15-observability-and-slos.md
+      - 16 Kubernetes, operators and GitOps: learn/16-kubernetes-operators-gitops.md
+      - 17 Security on streams: learn/17-security-on-streams.md
+      - 18 Chaos engineering: learn/18-chaos-engineering.md
+      - 19 Performance and capacity: learn/19-performance-and-capacity.md
+      - 20 Two-region failover: learn/20-two-region-failover.md
+      - 21 The seven demos: learn/21-the-seven-demos.md
+      - 22 Decisions recap and interview stories: learn/22-decisions-recap.md
+  - Status: STATUS.md
+  - Verification: VERIFICATION.md
+  - Decisions (ADRs): adr/README.md
+  - Runbooks:
+      - Cashless SLA: runbooks/cashless-sla.md
+      - Decision latency: runbooks/decision-latency.md
+      - Decision availability: runbooks/decision-availability.md
+      - Consumer lag (decision service): runbooks/consumer-lag-decision-service.md
+      - Flink backpressure: runbooks/flink-backpressure.md
+      - Flink checkpoint failures: runbooks/flink-checkpoint-failures.md
+      - Late visibility exceptions: runbooks/late-visibility-exceptions.md
+      - Notification delivery: runbooks/notification-delivery.md
+      - Outbox backlog: runbooks/outbox-backlog.md
+      - Analytics freshness: runbooks/analytics-freshness.md
+      - Regional failover: runbooks/regional-failover.md
+  - Reference:
+      - Glossary: glossary.md
+      - Assumptions: ASSUMPTIONS.md
+      - Environment: environment.md
+      - Versions: versions.md
+      - Spikes: spikes.md

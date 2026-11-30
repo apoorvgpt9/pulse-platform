@@ -1,0 +1,92 @@
+# Tier B Kafka: Strimzi 1.3.1, Kafka 4.3.2, KRaft, three dual-role nodes (ADR 0007).
+# TLS on every listener (mTLS client authentication), simple authorization with per-service KafkaUsers
+# rendered from config/acls.yaml (infra/strimzi/generated/users.yaml). Sizes follow ADR 0006.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual-role
+  namespace: pulse
+  labels:
+    strimzi.io/cluster: pulse
+spec:
+  replicas: 3
+  roles: [controller, broker]
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 8Gi
+        deleteClaim: true
+        kraftMetadata: shared
+  resources:
+    requests: { memory: 640Mi, cpu: 200m }
+    limits: { memory: 768Mi }
+  jvmOptions:
+    -Xms: 384m
+    -Xmx: 384m
+  template:
+    pod:
+      affinity:
+        podAntiAffinity:   # one broker per worker: a node kill takes exactly one broker (B2)
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: { strimzi.io/pool-name: dual-role }
+              topologyKey: kubernetes.io/hostname
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: pulse
+  namespace: pulse
+spec:
+  kafka:
+    version: 4.3.2
+    listeners:
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+        authentication:
+          type: tls
+      # Tier B tests only: the host reaches the brokers through node ports (kind node IPs), still mTLS; the
+      # advertised addresses are node IPs, so the host harness disables hostname verification (ADR 0020).
+      - name: external
+        port: 9094
+        type: nodeport
+        tls: true
+        authentication:
+          type: tls
+        configuration:
+          preferredNodePortAddressType: InternalIP
+          bootstrap: {nodePort: 32100}
+          brokers:
+            - {broker: 0, nodePort: 32000}
+            - {broker: 1, nodePort: 32001}
+            - {broker: 2, nodePort: 32002}
+    authorization:
+      type: simple
+      superUsers: []        # no shared superuser: every service has its own principal and ACLs
+    config:
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      auto.create.topics.enable: false
+      unclean.leader.election.enable: false
+      transaction.max.timeout.ms: 300000
+      group.initial.rebalance.delay.ms: 0
+    metricsConfig:
+      type: strimziMetricsReporter
+      values:
+        allowList: ["kafka_server.*", "kafka_controller.*", "kafka_log.*", "kafka_network.*"]
+  entityOperator:
+    topicOperator:
+      resources:
+        requests: { memory: 192Mi, cpu: 50m }
+        limits: { memory: 256Mi }
+    userOperator:
+      resources:
+        requests: { memory: 192Mi, cpu: 50m }
+        limits: { memory: 256Mi }

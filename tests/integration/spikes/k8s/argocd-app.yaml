@@ -1,0 +1,17 @@
+# Spike 7: an Argo CD Application that syncs a path of this repository from the in-cluster Gitea mirror.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: spike-gitops
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: http://gitea-http.gitea.svc:3000/pulse-admin/pulse-platform.git
+    targetRevision: main
+    path: tests/integration/spikes/k8s/argocd-demo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: spikes
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

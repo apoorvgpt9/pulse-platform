@@ -1,0 +1,18 @@
+{
+  "chaos_mesh": "2.8.9 (images from ghcr.io; chart default cr.chaos-mesh.dev not mirrored)",
+  "chaos_records": [
+    "Injected"
+  ],
+  "flink_num_restarts_after": 1,
+  "flink_num_restarts_before": 0,
+  "job_running_again_after_s": 2.9,
+  "job_states_seen": [
+    "RESTARTING",
+    "RUNNING"
+  ],
+  "recorded_at": "2026-11-30T04:57:36Z",
+  "result": "PASS",
+  "spike": "spike6-chaos-mesh-pod-kill",
+  "target": "Flink TaskManager of spike-statemachine",
+  "taskmanager_replaced_after_s": 1.7
+}

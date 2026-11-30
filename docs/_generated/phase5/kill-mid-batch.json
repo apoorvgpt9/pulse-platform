@@ -1,0 +1,74 @@
+{
+  "after_pg_commit": {
+    "restart_stats": {
+      "batches": 44,
+      "decided": 2120,
+      "reemitted": 50,
+      "duplicates_skipped": 0,
+      "replay_skipped": 0,
+      "reconciled": 0,
+      "outcomes": {
+        "APPROVE": 1656,
+        "PEND": 232,
+        "REJECT": 232
+      }
+    },
+    "exactly_once": {
+      "requests": 2270,
+      "decision_records": 2270,
+      "duplicated_in_topic": 0,
+      "missing_in_topic": 0,
+      "rows_in_db": 2270,
+      "unpublished_rows": 0,
+      "outbox_rows": 2270
+    }
+  },
+  "after_produce": {
+    "restart_stats": {
+      "batches": 44,
+      "decided": 2120,
+      "reemitted": 50,
+      "duplicates_skipped": 0,
+      "replay_skipped": 0,
+      "reconciled": 0,
+      "outcomes": {
+        "APPROVE": 1656,
+        "PEND": 232,
+        "REJECT": 232
+      }
+    },
+    "exactly_once": {
+      "requests": 2270,
+      "decision_records": 2270,
+      "duplicated_in_topic": 0,
+      "missing_in_topic": 0,
+      "rows_in_db": 2270,
+      "unpublished_rows": 0,
+      "outbox_rows": 2270
+    }
+  },
+  "after_kafka_commit": {
+    "restart_stats": {
+      "batches": 43,
+      "decided": 2120,
+      "reemitted": 0,
+      "duplicates_skipped": 0,
+      "replay_skipped": 0,
+      "reconciled": 50,
+      "outcomes": {
+        "APPROVE": 1656,
+        "PEND": 232,
+        "REJECT": 232
+      }
+    },
+    "exactly_once": {
+      "requests": 2270,
+      "decision_records": 2270,
+      "duplicated_in_topic": 0,
+      "missing_in_topic": 0,
+      "rows_in_db": 2270,
+      "unpublished_rows": 0,
+      "outbox_rows": 2270
+    }
+  }
+}

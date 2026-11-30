@@ -1,0 +1,5 @@
+# Assembled by tools/kind/gitops-push.sh from infra/strimzi (the source of truth, rendered from config/topics.yaml
+# and config/acls.yaml by tools/gen_strimzi.py).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [kafka.yaml, topics.yaml, users.yaml]

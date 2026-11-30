@@ -1,0 +1,8 @@
+.                                                                        [100%]
+=============================== warnings summary ===============================
+tests/acceptance/test_b5_schema_evolution.py: 20 warnings
+  /home/user/pulse-platform/.data/fresh/pulse-platform/src/pulse/common/topics.py:51: DeprecationWarning: alter_configs has been deprecated. Use incremental_alter_configs instead.
+    for f in admin.alter_configs([res]).values():  # full replacement of the managed keys
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 20 warnings in 131.58s (0:02:11)

@@ -1,0 +1,135 @@
+# Feature definitions: the single source of truth (PLAN.md §4.3, ADR 0025).
+#
+# Read by the Flink feature jobs (bundled into flink/jobs/features at build time, `--features-file` overrides)
+# and by the Python offline reference (src/pulse/features/). The integration tests and B4 prove the two agree.
+#
+# Two kinds of feature:
+# 1. `features:` request-time, point-in-time features. They are computed for every pre-auth request AS OF the
+#    moment its validated record was ingested (ADR 0029). An input X is visible to request R iff
+#        (ingest(X) + lag(X.topic), rank(X.topic), partition(X), offset(X))  <  (ingest(R), rank(R.topic), partition(R), offset(R))
+#    compared left to right. Windows are trailing in EVENT time and end at R's event time t: [t - window, t);
+#    no window means "everything visible with event time < t". The vector, in this order, is logged with every
+#    decision (preauth.enriched -> decisions).
+# 2. `windows:` materialised event-time windows (tumbling, sliding, session) with allowed lateness. Events later
+#    than that go to a side output and produce correction events (B3). Published to features.updates + Valkey.
+feature_set: core
+version: 1
+
+# Per-topic visibility (ADR 0029). The lag is what lets a request's features be exact without waiting: a
+# request needs every input that became visible before it, and with a lag those inputs were ingested at least
+# `lag` earlier, so the watermark is already past them when the request arrives. Decisions get 30 s: they are
+# written in Kafka transactions, and a transaction's records carry their append time but only become readable
+# at commit, so the lag must exceed the longest transaction (decision service: 10 s timeout, see ADR 0029).
+visibility:
+  decisions:         {rank: 0, lag: 30s}
+  stay.events:       {rank: 1, lag: 1s}
+  preauth.validated: {rank: 2, lag: 1s}
+
+lookback_slack: 8h            # state kept beyond a window: requests can be delivered up to 7 h late (6 h outage + flush)
+timezone_offset: 5h30m        # IST: window boundaries are aligned to Indian local hours and days
+
+features:
+  # ---------------------------------------------------------------- member (keyed by member_token)
+  - {name: member_admissions_7d,   version: 1, entity: member, agg: count, source: preauth.validated, where: {request_type: INITIAL}, window: 7d}
+  - {name: member_admissions_30d,  version: 1, entity: member, agg: count, source: preauth.validated, where: {request_type: INITIAL}, window: 30d}
+  - {name: member_admissions_90d,  version: 1, entity: member, agg: count, source: preauth.validated, where: {request_type: INITIAL}, window: 90d}
+  - {name: member_admissions_365d, version: 1, entity: member, agg: count, source: preauth.validated, where: {request_type: INITIAL}, window: 365d}
+  - {name: member_requests_24h,    version: 1, entity: member, agg: count, source: preauth.validated, window: 24h}
+  # admissions at ANOTHER hospital with an INITIAL request in the window and no visible DISCHARGE request
+  - {name: member_open_stays_elsewhere, version: 1, entity: member, agg: open_stays, source: preauth.validated, window: 30d}
+  # ---------------------------------------------------------------- the request itself (no state)
+  - {name: member_days_since_policy_start, version: 1, entity: request, agg: days_since, field: policy_start_date}
+  - {name: member_days_since_coverage,     version: 1, entity: request, agg: days_since, field: member_covered_from}
+  - {name: request_estimate_inr,           version: 1, entity: request, agg: field, field: estimated_cost_paise, scale: 0.01}
+  - {name: request_type_code,              version: 1, entity: request, agg: code, field: request_type, codes: {INITIAL: 0, ENHANCEMENT: 1, DISCHARGE: 2}}
+  - {name: request_room_over_cap,          version: 1, entity: request, agg: room_over_cap}      # ICU is never "over cap"
+  - {name: request_estimate_to_si_remaining, version: 1, entity: request, agg: si_ratio}         # estimate / max(SI - used, 1 INR)
+  # ---------------------------------------------------------------- the admission so far (keyed by admission_id)
+  - {name: request_interim_bills_so_far, version: 1, entity: admission, agg: count, source: stay.events, where: {event_type: INTERIM_BILL}}
+  - {name: request_billed_so_far_inr,    version: 1, entity: admission, agg: sum, source: stay.events, where: {event_type: INTERIM_BILL}, field: amount_paise, scale: 0.01}
+  - {name: request_enhancements_so_far,  version: 1, entity: admission, agg: count, source: preauth.validated, where: {request_type: ENHANCEMENT}}
+  # ---------------------------------------------------------------- hospital (keyed by hospital_id)
+  # approved / decided over FINAL decisions, by decision time (decided_at)
+  - {name: hospital_approval_rate_1h,  version: 1, entity: hospital, agg: ratio, source: decisions, where: {is_final: "true"}, numerator: {outcome: APPROVE}, window: 1h}
+  - {name: hospital_approval_rate_24h, version: 1, entity: hospital, agg: ratio, source: decisions, where: {is_final: "true"}, numerator: {outcome: APPROVE}, window: 24h}
+  - {name: hospital_requests_24h,      version: 1, entity: hospital, agg: count, source: preauth.validated, window: 24h}
+  # ---------------------------------------------------------------- hospital x procedure
+  - {name: hospital_avg_estimate_proc_24h_inr, version: 1, entity: hospital_procedure, agg: mean, source: preauth.validated, where: {request_type: INITIAL}, field: estimated_cost_paise, scale: 0.01, window: 24h}
+  # ---------------------------------------------------------------- city x procedure (peer group): APPROXIMATE
+  - name: city_median_estimate_proc_30d_inr
+    version: 1
+    entity: city_procedure
+    agg: median
+    source: preauth.validated
+    where: {request_type: INITIAL}
+    field: estimated_cost_paise
+    scale: 0.01
+    window: 30d
+    exact: false
+    # t-digest, values inserted in visibility order (deterministic). Parity with the exact offline median is
+    # checked as a rank error: the online value must lie between the exact 0.48 and 0.52 quantiles (ADR 0001 C6).
+    sketch: {kind: tdigest, compression: 100, tolerance_rank_error: 0.02}
+  # ---------------------------------------------------------------- derived from the features above (assembler)
+  - {name: request_estimate_to_city_median, version: 1, entity: derived, agg: ratio_of, of: [request_estimate_inr, city_median_estimate_proc_30d_inr], exact: false}
+  - {name: hospital_peer_deviation_24h,     version: 1, entity: derived, agg: deviation, of: [hospital_avg_estimate_proc_24h_inr, city_median_estimate_proc_30d_inr], exact: false}
+  # ---------------------------------------------------------------- ring tokens (HMACs; no plaintext, ADR 0001 C12)
+  - {name: ring_phone_other_members_90d,   version: 1, entity: phone_token,   agg: distinct_others, source: preauth.validated, window: 90d}
+  - {name: ring_address_other_members_90d, version: 1, entity: address_token, agg: distinct_others, source: preauth.validated, window: 90d}
+
+windows:
+  - name: hospital_requests_1h
+    version: 1
+    source: preauth.validated
+    key: [hospital_id]
+    window: {kind: tumbling, size: 1h}
+    value: count
+    allowed_lateness: 15m
+  - name: hospital_avg_estimate_proc_24h
+    version: 1
+    source: preauth.validated
+    where: {request_type: INITIAL}
+    key: [hospital_id, procedure_code]
+    window: {kind: sliding, size: 24h, slide: 1h}
+    field: estimated_cost_paise
+    value: mean
+    allowed_lateness: 15m
+  - name: hospital_interim_billed_1h
+    version: 1
+    source: stay.events
+    where: {event_type: INTERIM_BILL}
+    key: [hospital_id]
+    salt: 4                     # hot hospitals: pre-aggregate on hospital#salt, then re-aggregate by hospital (ADR 0021)
+    window: {kind: tumbling, size: 1h}
+    field: amount_paise
+    value: sum
+    allowed_lateness: 15m
+  - name: admission_stay_session
+    version: 1
+    source: stay.events
+    key: [admission_id]
+    window: {kind: session, gap: 4h}
+    value: count
+    allowed_lateness: 15m
+  - name: hospital_approval_rate_24h
+    version: 1
+    source: decisions
+    where: {is_final: "true"}
+    key: [hospital_id]
+    window: {kind: sliding, size: 24h, slide: 1h}
+    numerator: {outcome: APPROVE}
+    value: ratio
+    allowed_lateness: 15m
+
+watermarks:
+  event:                      # the materialised windows
+    bound: 7m                 # clock skew (+/- 5 min) plus reorder hold-back (2 min)
+    idle_after: 2s            # a silent partition stops holding the others back (PLAN.md §8 rule 1)
+  ingest:                     # the request-time features (LogAppendTime order, ADR 0029)
+    # A caught-up partition is assumed complete up to now - wallclock_lag. Up to the 1 s visibility lag this
+    # costs no latency (a quiet partition's watermark is then about "now"), so it is set just below it: at
+    # 250 ms a Tier A run counted 4 late visibility exceptions (transit > 250 ms on a busy 4-core machine).
+    wallclock_lag: 900ms
+    idle_after: 500ms         # ... once it has delivered nothing for this long (input-active time)
+corrections:
+  horizon: 8h                 # corrections cover the longest outage (6 h) plus lateness; later events are counted and dropped
+  session_retention: 30d      # a published session is kept this much longer: a long stay can still merge with it

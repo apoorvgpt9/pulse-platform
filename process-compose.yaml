@@ -1,0 +1,310 @@
+# Tier A: every PULSE service as a native process, supervised by process-compose.
+# `make local-up` starts it detached; `make local-down` stops it. Memory limits come from the
+# resource budget in docs/ASSUMPTIONS.md (PLAN.md rule 16).
+version: "0.5"
+log_location: .data/logs/process-compose.log
+log_level: info
+
+processes:
+  kafka:
+    command: tools/local/kafka.sh
+    readiness_probe:
+      exec:
+        command: .tools/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092
+      initial_delay_seconds: 5
+      period_seconds: 3
+      timeout_seconds: 20
+      failure_threshold: 40
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+    shutdown:
+      signal: 15
+      timeout_seconds: 30
+
+  flink-jobmanager:
+    command: tools/local/flink.sh jobmanager
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 8090
+        path: /overview
+      initial_delay_seconds: 5
+      period_seconds: 3
+      failure_threshold: 40
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  flink-taskmanager:
+    command: tools/local/flink.sh taskmanager
+    depends_on:
+      flink-jobmanager:
+        condition: process_healthy
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  schema-registry:
+    command: tools/local/apicurio.sh
+    depends_on:
+      kafka:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 8081
+        path: /apis/ccompat/v7/subjects
+      initial_delay_seconds: 5
+      period_seconds: 3
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  # the registry's global BACKWARD_TRANSITIVE rule and every topic's schema (`pulse schemas register`, idempotent).
+  # Its storage is a Kafka topic, so a fresh clone starts with no rule: without this step the registry accepted
+  # B5's breaking v3 (found by the Phase 18 fresh-clone run). Tier B's bootstrap Job does the same.
+  schemas-bootstrap:
+    command: .venv/bin/pulse schemas register
+    depends_on:
+      schema-registry:
+        condition: process_healthy
+    availability:
+      restart: on_failure
+      max_restarts: 5
+
+  valkey:
+    command: tools/local/valkey.sh
+    readiness_probe:
+      exec:
+        command: valkey-cli -p 6379 ping
+      initial_delay_seconds: 1
+      period_seconds: 2
+      failure_threshold: 20
+    availability:
+      restart: on_failure
+
+  postgres:
+    command: tools/local/postgres.sh
+    readiness_probe:
+      exec:
+        command: /usr/lib/postgresql/16/bin/pg_isready -h localhost -p 5432
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
+  # one role and one database per service (infra/local/postgres/bootstrap.sql, idempotent). A fresh clone has
+  # none: without this step Lakekeeper and MLflow cannot log in (found by the Phase 18 fresh-clone run).
+  postgres-bootstrap:
+    command: /usr/lib/postgresql/16/bin/psql -h /tmp -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f infra/local/postgres/bootstrap.sql
+    depends_on:
+      postgres:
+        condition: process_healthy
+    availability:
+      restart: on_failure
+      max_restarts: 5
+
+  rustfs:
+    command: tools/local/rustfs.sh
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 9000
+        path: /health
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
+  lakekeeper:
+    command: tools/local/lakekeeper.sh
+    depends_on:
+      postgres-bootstrap:
+        condition: process_completed_successfully
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 8281
+        path: /health
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
+  polaris:
+    command: tools/local/polaris.sh
+    disabled: true   # spike candidate; enable with `process-compose process start polaris`
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 8182
+        path: /q/health/ready
+      initial_delay_seconds: 5
+      period_seconds: 3
+      failure_threshold: 40
+
+  kafka-connect:
+    command: tools/local/connect.sh
+    depends_on:
+      kafka:
+        condition: process_healthy
+      postgres-bootstrap:
+        condition: process_completed_successfully
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 8083
+        path: /connectors
+      initial_delay_seconds: 10
+      period_seconds: 3
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+      backoff_seconds: 5
+
+  # ---------------------------------------------------------------- Phase 5 services (started by demos/tests)
+  hospital-notifier:
+    disabled: true   # `process-compose process start hospital-notifier`
+    command: .venv/bin/pulse outbox notifier --port 8095
+    depends_on:
+      postgres-bootstrap:
+        condition: process_completed_successfully
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8095
+        path: /health
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
+  decision-service:
+    disabled: true   # needs a champion model: `pulse ml bootstrap`
+    command: .venv/bin/pulse decide run --instance local-0 --metrics-port 9464
+    environment:
+      - MLFLOW_DISABLE_AGENT_HINT=1
+    depends_on:
+      kafka:
+        condition: process_healthy
+      postgres-bootstrap:
+        condition: process_completed_successfully
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  outbox-relay:
+    disabled: true
+    command: .venv/bin/pulse outbox relay --endpoint http://127.0.0.1:8095/notifications --metrics-port 9465
+    depends_on:
+      postgres-bootstrap:
+        condition: process_completed_successfully
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  # ---------------------------------------------------------------- Phase 9 analytics (started by demos/tests)
+  clickhouse:
+    disabled: true   # `process-compose process start clickhouse` (1.2 GiB cap: only when analytics are needed)
+    command: tools/local/clickhouse.sh
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8123
+        path: /ping
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+    shutdown:
+      signal: 15
+      timeout_seconds: 30
+
+  # ---------------------------------------------------------------- Phase 10 observability (optional at Tier A)
+  tempo:
+    disabled: true   # traces: OTLP/HTTP on 4318, API on 3200
+    command: tools/local/tempo.sh
+    readiness_probe:
+      http_get: {host: 127.0.0.1, port: 3200, path: /ready}
+      initial_delay_seconds: 3
+      period_seconds: 2
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+
+  prometheus:
+    disabled: true   # metrics + SLO burn-rate rules (tools/gen_slo_rules.py)
+    command: tools/local/prometheus.sh
+    readiness_probe:
+      http_get: {host: 127.0.0.1, port: 9090, path: /-/ready}
+      initial_delay_seconds: 2
+      period_seconds: 2
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+
+  grafana:
+    disabled: true   # http://127.0.0.1:3000 (dashboards in infra/local/grafana/dashboards)
+    command: tools/local/grafana.sh
+    depends_on:
+      prometheus:
+        condition: process_healthy
+    readiness_probe:
+      http_get: {host: 127.0.0.1, port: 3000, path: /api/health}
+      initial_delay_seconds: 3
+      period_seconds: 2
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+
+  lag-exporter:
+    disabled: true
+    command: .venv/bin/pulse observe lag --port 9466
+    depends_on:
+      kafka:
+        condition: process_healthy
+    availability:
+      restart: on_failure
+
+  # ---------------------------------------------------------------- Phase 8 (started by demos/tests)
+  review-api:
+    disabled: true   # `process-compose process start review-api`; the page is at http://127.0.0.1:8096/
+    command: .venv/bin/pulse review serve --port 8096
+    depends_on:
+      postgres-bootstrap:
+        condition: process_completed_successfully
+      kafka:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 8096
+        path: /health
+      period_seconds: 2
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+
+  mlflow:
+    command: tools/local/mlflow.sh
+    depends_on:
+      postgres-bootstrap:
+        condition: process_completed_successfully
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 5000
+        path: /health
+      initial_delay_seconds: 5
+      period_seconds: 3
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+      backoff_seconds: 5

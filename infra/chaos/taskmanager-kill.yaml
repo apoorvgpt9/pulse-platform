@@ -1,0 +1,15 @@
+# Hypothesis: killing the Flink TaskManager restarts all four session jobs from their last checkpoint; the
+#   two-phase-commit Kafka sinks and the Iceberg commits tied to checkpoints lose and duplicate nothing.
+# Blast radius: every Flink job (one TaskManager runs them all at Tier B); the decision service waits for input.
+# Abort if: a job is not RUNNING again within 5 minutes, or checkpoints keep failing.
+# Measured (B2): peak lag 497 records (Iceberg sink replaying), recovered in 109.4 s (overlapping the next
+#   fault); read_committed consumers were held ~45 s by a transaction the killed TaskManager left open.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: {name: kill-taskmanager, namespace: pulse}
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [pulse]
+    labelSelectors: {app: pulse, component: taskmanager}

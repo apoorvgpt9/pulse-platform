@@ -1,0 +1,17 @@
+{
+  "seed_rows": {
+    "policy_versions": 46902,
+    "member_versions": 99990
+  },
+  "replayed": {
+    "provider.status": 19,
+    "stay.events": 630,
+    "preauth.requested": 493
+  },
+  "requests": 469,
+  "decided_in_postgres": 469,
+  "decision_records_in_topic": 469,
+  "max_records_per_request": 1,
+  "decisions_before": 0,
+  "result": "PASS"
+}

@@ -1,0 +1,30 @@
+# Tier B as seen from the HOST (tests and the load generator, ADR 0020): Kafka through the TLS node-port listener
+# with the test-only `harness` principal (certificates extracted by tools/kind/host-access.sh into .data/kind/),
+# the registry and Postgres through port-forwards. Node-port addresses are node IPs, so hostname verification is
+# off for this profile only.
+profile: kind-host
+kafka:
+  bootstrap: from-env        # PULSE_KAFKA__BOOTSTRAP=<node ip>:32100 (tools/kind/host-access.sh prints it)
+  security_protocol: SSL
+  ssl_ca: .data/kind/ca.crt
+  ssl_cert: .data/kind/user.crt
+  ssl_key: .data/kind/user.key
+  ssl_endpoint_identification: none
+registry:
+  url: http://localhost:18081/apis/ccompat/v7
+postgres:
+  pulse_dsn: from-env        # PULSE_POSTGRES__PULSE_DSN (port-forward 15432)
+  policy_admin_dsn: from-env # PULSE_POSTGRES__POLICY_ADMIN_DSN
+valkey:
+  url: redis://localhost:16379/0
+catalog:
+  uri: http://lakekeeper.pulse-data.svc:8181/catalog   # resolved to a port-forward by tools/kind/host-access.sh
+  warehouse: pulse
+s3:
+  endpoint: http://rustfs.pulse-data.svc:9000
+  region: ap-south-1
+flink:
+  rest: http://localhost:18082
+tokeniser:
+  member_key: pulse-local-member-key-not-a-secret
+  contact_key: pulse-local-contact-key-not-a-secret

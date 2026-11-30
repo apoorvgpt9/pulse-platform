@@ -1,0 +1,87 @@
+# Kafka Connect + Debezium Postgres CDC of the policy admin database (ADR 0017), as at Tier A
+# (infra/local/connect/debezium-policy.json). The image carries the plugin (built on the host, ADR 0005).
+# The policy admin schema (tables, publication, debezium role) is applied by the policy-admin-init Job.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaConnect
+metadata:
+  name: pulse
+  namespace: pulse
+  annotations:
+    strimzi.io/use-connector-resources: "true"
+spec:
+  version: 4.3.2
+  image: localhost:5010/pulse/connect:@@TAG@@
+  replicas: 1
+  bootstrapServers: pulse-kafka-bootstrap:9093
+  groupId: connect-pulse
+  configStorageTopic: connect-configs
+  offsetStorageTopic: connect-offsets
+  statusStorageTopic: connect-status
+  tls:
+    trustedCertificates:
+      - {secretName: pulse-cluster-ca-cert, pattern: "*.crt"}
+  authentication:
+    type: tls
+    certificateAndKey: {secretName: debezium, certificate: user.crt, key: user.key}
+  config:
+    config.storage.replication.factor: 3
+    offset.storage.replication.factor: 3
+    status.storage.replication.factor: 3
+    key.converter: org.apache.kafka.connect.json.JsonConverter
+    value.converter: org.apache.kafka.connect.json.JsonConverter
+    key.converter.schemas.enable: false
+    value.converter.schemas.enable: false
+    config.providers: secrets
+    config.providers.secrets.class: io.strimzi.kafka.KubernetesSecretConfigProvider
+  # 512Mi was OOM-killed while Debezium streamed a 147k-row policy seed (B2, 2026-11-30)
+  resources:
+    requests: {memory: 640Mi, cpu: 100m}
+    limits: {memory: 768Mi}
+  jvmOptions: {-Xms: 256m, -Xmx: 448m}
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaConnector
+metadata:
+  name: policy-admin-cdc
+  namespace: pulse
+  labels: {strimzi.io/cluster: pulse}
+spec:
+  class: io.debezium.connector.postgresql.PostgresConnector
+  tasksMax: 1
+  config:
+    database.hostname: pulse-pg-rw.pulse-data.svc
+    database.port: 5432
+    database.user: debezium
+    database.password: ${secrets:pulse/pulse-pg-debezium:password}
+    database.dbname: policy_admin
+    topic.prefix: policyadmin
+    plugin.name: pgoutput
+    publication.name: pulse_policy_pub
+    publication.autocreate.mode: disabled
+    slot.name: pulse_policy_slot
+    table.include.list: public.policy_versions,public.member_versions
+    snapshot.mode: initial
+    tombstones.on.delete: "false"
+    decimal.handling.mode: precise
+    heartbeat.interval.ms: 5000
+    transforms: route
+    transforms.route.type: org.apache.kafka.connect.transforms.RegexRouter
+    transforms.route.regex: policyadmin\.public\.(policy_versions|member_versions)
+    transforms.route.replacement: policy.changes
+---
+# lets Connect read the Debezium database password through the KubernetesSecretConfigProvider
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: connect-secrets, namespace: pulse}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [pulse-pg-debezium]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: connect-secrets, namespace: pulse}
+subjects:
+  - {kind: ServiceAccount, name: pulse-connect, namespace: pulse}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: connect-secrets}

@@ -1,0 +1,81 @@
+{
+  "days": 2,
+  "seconds": {
+    "generate": 9.0,
+    "replay": 74.6,
+    "pipeline_and_decisions": 140.3,
+    "iceberg_sink": 13.3,
+    "backfill": 10.7
+  },
+  "requests": 4266,
+  "lake_exactly_once": {
+    "preauth.requested": {
+      "kafka_records": 4350,
+      "lake_rows": 4350,
+      "distinct": 4350,
+      "same_coordinates": true
+    },
+    "stay.events": {
+      "kafka_records": 6469,
+      "lake_rows": 6469,
+      "distinct": 6469,
+      "same_coordinates": true
+    },
+    "preauth.validated": {
+      "kafka_records": 4266,
+      "lake_rows": 4266,
+      "distinct": 4266,
+      "same_coordinates": true
+    },
+    "preauth.enriched": {
+      "kafka_records": 4266,
+      "lake_rows": 4266,
+      "distinct": 4266,
+      "same_coordinates": true
+    },
+    "decisions": {
+      "kafka_records": 4266,
+      "lake_rows": 4266,
+      "distinct": 4266,
+      "same_coordinates": true
+    }
+  },
+  "online_vs_offline": {
+    "requests_offline": 4266,
+    "decisions_logged": 4266,
+    "exact_features": 21,
+    "exact_skew": {},
+    "examples": [],
+    "sketch_outside_tolerance": 0,
+    "derived_inconsistent": 0,
+    "late_visibility_exceptions": 0
+  },
+  "backfill_vs_logged": {
+    "vectors": 4266,
+    "differences": {},
+    "missing": 0
+  },
+  "s7_rescoring": {
+    "rescored": 3878,
+    "bit_identical": 3878
+  },
+  "challenger_on_offline_store": {
+    "sha256": "43f55985dc129582cfc4e46f85c8118a0a8876d025511693a8116007037c3065",
+    "gate_passed": false,
+    "gate_reasons": [
+      "roc_auc 0.705 < 0.75",
+      "pr_auc 0.160 < 0.25",
+      "lift_at_capacity 3.03 < 4.0"
+    ],
+    "roc_auc": 0.7045367575152004,
+    "pr_auc": 0.1599584442244198,
+    "rows_train": 1958,
+    "rows_validation": 840,
+    "shadow_vs_champion": {
+      "decisions": 3878,
+      "agreement_at_threshold": 0.984785972150593,
+      "score_correlation": 0.42380211546448293
+    }
+  },
+  "result": "PASS"
+}

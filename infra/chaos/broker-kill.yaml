@@ -1,0 +1,15 @@
+# Hypothesis: killing one of the three KRaft dual-role nodes under load loses and duplicates nothing (RF 3,
+#   min.insync.replicas 2, idempotent and transactional producers), and lag recovers within 120 s.
+# Blast radius: one broker pod in namespace pulse; its partitions elect new leaders on the other two.
+# Abort if: fewer than 2 brokers are ready for more than 120 s, or any decision-path group's lag grows for
+#   5 minutes (B2's drain watchdog gives up after 15).
+# Measured (B2, 2026-11-30): peak lag 59 records, recovered in 17.7 s; 0 lost, 0 duplicated.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: {name: kill-broker, namespace: pulse}
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [pulse]
+    labelSelectors: {strimzi.io/cluster: pulse, strimzi.io/pod-name: pulse-dual-role-1}  # StrimziPodSets

@@ -1,0 +1,48 @@
+# B5's CI gate (PLAN.md S6): every schema version must be BACKWARD_TRANSITIVE and FULL_TRANSITIVE
+# compatible with every earlier version, checked by a real schema registry (Apicurio, pinned by SHA-256).
+name: schemas
+
+on:
+  pull_request:
+    paths: ["schemas/**", "tools/schemas_check.py", ".github/workflows/schemas.yml"]
+  push:
+    branches: [main, "claude/**"]
+    paths: ["schemas/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Install (locked)
+        run: uv sync --locked
+      - name: Fetch Apicurio Registry (SHA-256 pinned in tools.lock.json)
+        run: uv run python tools/fetch.py apicurio-registry
+      - name: Start an in-memory registry
+        run: |
+          QUARKUS_HTTP_PORT=8081 QUARKUS_MANAGEMENT_PORT=8781 APICURIO_STORAGE_KIND=sql \
+          APICURIO_REST_DELETION_ARTIFACT_ENABLED=true APICURIO_REST_DELETION_ARTIFACT_VERSION_ENABLED=true \
+            nohup java -Xmx384m -jar .tools/apicurio/quarkus-run.jar > apicurio.log 2>&1 &
+          for _ in $(seq 1 60); do curl -sf localhost:8081/apis/ccompat/v7/subjects && break; sleep 2; done
+      - name: Check every schema version (all-versions endpoint, two levels)
+        run: uv run python tools/schemas_check.py --registry http://localhost:8081/apis/ccompat/v7 --json schemas-check.json
+      - name: Prove the gate catches a breaking change (B5 v3 fixture)
+        run: uv run pytest -q tests/contract/test_schema_evolution.py -m integration
+        env:
+          PULSE_REGISTRY_URL: http://localhost:8081/apis/ccompat/v7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: schemas-check
+          path: schemas-check.json

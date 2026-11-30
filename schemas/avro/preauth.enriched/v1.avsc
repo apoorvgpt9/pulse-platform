@@ -1,0 +1,93 @@
+{
+  "type": "record",
+  "name": "PreauthEnriched",
+  "namespace": "io.pulse.events",
+  "doc": "A validated request plus its point-in-time feature vector, computed in ingest-time order (ADR 0029): features include exactly the events ingested before this request. This vector is what the decision service scores and logs. Key: member_token. Per-hop latency comes from each topic's LogAppendTime, so the payload stays a deterministic function of the input.",
+  "fields": [
+    {
+      "name": "request_id",
+      "type": "string"
+    },
+    {
+      "name": "revision",
+      "type": "int",
+      "default": 0
+    },
+    {
+      "name": "validated",
+      "type": "bytes",
+      "doc": "The PreauthValidated record, Confluent-framed Avro, carried unchanged."
+    },
+    {
+      "name": "member_token",
+      "type": "string"
+    },
+    {
+      "name": "hospital_id",
+      "type": "string"
+    },
+    {
+      "name": "event_time",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    },
+    {
+      "name": "ingest_time",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    },
+    {
+      "name": "feature_set",
+      "type": "string",
+      "doc": "Feature definition set name and version, e.g. core@3"
+    },
+    {
+      "name": "features",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "FeatureValue",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "int"
+            },
+            {
+              "name": "value",
+              "type": [
+                "null",
+                "double"
+              ],
+              "default": null
+            },
+            {
+              "name": "exact",
+              "type": "boolean",
+              "default": true,
+              "doc": "false for sketch-based (approximate) features"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "late_visibility_exceptions",
+      "type": "int",
+      "default": 0,
+      "doc": "Inputs that arrived after the watermark had passed them (expected 0; B4 asserts it)."
+    },
+    {
+      "name": "trace_id",
+      "type": "string"
+    }
+  ]
+}

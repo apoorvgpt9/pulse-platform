@@ -1,0 +1,50 @@
+# Least privilege on the streams (PLAN.md §6 Security): one Kafka principal per service, mTLS at Tier B.
+# tools/gen_strimzi.py renders a Strimzi KafkaUser per entry. Tier A runs PLAINTEXT without ACLs.
+users:
+  generator:            # the integration hub that receives hospital, SIU and network-team messages
+    write: [preauth.requested, stay.events, provider.status, investigation.outcomes]
+  debezium:
+    write: [policy.changes, connect-configs, connect-offsets, connect-status, __debezium-heartbeat.policyadmin]
+    read: [connect-configs, connect-offsets, connect-status]
+    groups: [connect-pulse]
+  flink-temporal:
+    read: [preauth.requested, policy.changes, provider.status]
+    write: [preauth.validated, policy.corrections, preauth.requested.dlq]
+    groups: [flink-temporal]
+    transactional_id_prefixes: [flink-temporal]   # policy.corrections is an exactly-once sink
+  flink-features:
+    read: [preauth.validated, stay.events, decisions, features.updates]
+    write: [preauth.enriched, features.updates, stay.events.dlq]
+    groups: [flink-features]
+  flink-sla:
+    read: [decisions]
+    write: [sla.actions]
+    groups: [flink-sla]
+    transactional_id_prefixes: [flink-sla]
+  flink-iceberg:         # the lake archives every stream, the policy CDC stream included (point-in-time rebuilds)
+    read: [preauth.requested, stay.events, provider.status, investigation.outcomes, reviewer.actions,
+           preauth.validated, preauth.enriched, features.updates, decisions, sla.actions, policy.corrections,
+           policy.changes]
+    groups: [flink-iceberg]
+  decision-service:
+    read: [preauth.enriched, reviewer.actions, sla.actions, policy.corrections]
+    write: [decisions, preauth.enriched.dlq, reviewer.actions.dlq]
+    groups: [decision-service]
+    transactional_id_prefixes: [decision-service]
+  review-api:
+    write: [reviewer.actions]
+  clickhouse:
+    read: [decisions, stay.events, preauth.requested, preauth.validated, preauth.enriched]   # pulse.hops (ADR 0016)
+    groups: [clickhouse-decisions, clickhouse-stay, clickhouse-preauth]
+  schema-registry:      # Apicurio KafkaSQL storage topic
+    read: [_apicurio_registry]
+    write: [_apicurio_registry]
+    groups: [apicurio-registry]
+  harness:              # Tier B tests only (B2 / B5 load and ground-truth checks from the host, through the
+                        # external listener); a test principal, not part of a production deployment
+    read: [preauth.requested, stay.events, provider.status, investigation.outcomes, reviewer.actions,
+           preauth.validated, preauth.enriched, features.updates, decisions, sla.actions, policy.corrections,
+           policy.changes, preauth.requested.dlq, stay.events.dlq, preauth.enriched.dlq, reviewer.actions.dlq]
+    write: [preauth.requested, stay.events, provider.status, investigation.outcomes]
+    group_prefixes: [pulse-harness, pulse-lag, pulse-b2, pulse-b5]
+    describe_groups: [flink-temporal, flink-features, flink-sla, flink-iceberg, decision-service]   # lag (B2)

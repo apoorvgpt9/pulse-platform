@@ -1,0 +1,313 @@
+{
+  "result": "PASS",
+  "bounded_run": {
+    "hospital_requests_1h": {
+      "kind": "tumbling",
+      "windows_batch": 1701,
+      "windows_flink": 1701,
+      "missing": 0,
+      "extra": 0,
+      "wrong_values": 0,
+      "updates": 1701,
+      "corrections": 1,
+      "late_updates": 0,
+      "retractions": 0,
+      "examples": []
+    },
+    "hospital_avg_estimate_proc_24h": {
+      "kind": "sliding",
+      "windows_batch": 27420,
+      "windows_flink": 27420,
+      "missing": 0,
+      "extra": 0,
+      "wrong_values": 0,
+      "updates": 27420,
+      "corrections": 0,
+      "late_updates": 0,
+      "retractions": 0,
+      "examples": []
+    },
+    "hospital_interim_billed_1h": {
+      "kind": "tumbling",
+      "windows_batch": 1527,
+      "windows_flink": 1527,
+      "missing": 0,
+      "extra": 0,
+      "wrong_values": 0,
+      "updates": 2847,
+      "corrections": 4,
+      "late_updates": 1316,
+      "retractions": 0,
+      "examples": []
+    },
+    "admission_stay_session": {
+      "kind": "session",
+      "windows_batch": 4649,
+      "windows_flink": 4649,
+      "missing": 0,
+      "extra": 0,
+      "wrong_values": 0,
+      "updates": 4671,
+      "corrections": 2,
+      "late_updates": 10,
+      "retractions": 11,
+      "examples": []
+    },
+    "hospital_approval_rate_24h": {
+      "kind": "sliding",
+      "windows_batch": 3496,
+      "windows_flink": 3496,
+      "missing": 0,
+      "extra": 0,
+      "wrong_values": 0,
+      "updates": 3496,
+      "corrections": 0,
+      "late_updates": 0,
+      "retractions": 0,
+      "examples": []
+    }
+  },
+  "live_run": {
+    "hospital_requests_1h": {
+      "kind": "tumbling",
+      "windows_batch": 1701,
+      "windows_flink": 1667,
+      "missing": 34,
+      "extra": 0,
+      "wrong_values": 0,
+      "updates": 1707,
+      "corrections": 57,
+      "late_updates": 1,
+      "retractions": 0,
+      "examples": [
+        {
+          "key": "hospital_requests_1h|H00001|1793727000000|1793730600000",
+          "batch": [
+            1,
+            0
+          ],
+          "flink": null
+        },
+        {
+          "key": "hospital_requests_1h|H00002|1793727000000|1793730600000",
+          "batch": [
+            4,
+            0
+          ],
+          "flink": null
+        },
+        {
+          "key": "hospital_requests_1h|H00004|1793727000000|1793730600000",
+          "batch": [
+            1,
+            0
+          ],
+          "flink": null
+        }
+      ]
+    },
+    "hospital_avg_estimate_proc_24h": {
+      "kind": "sliding",
+      "windows_batch": 27420,
+      "windows_flink": 19505,
+      "missing": 7915,
+      "extra": 0,
+      "wrong_values": 0,
+      "updates": 19545,
+      "corrections": 60,
+      "late_updates": 0,
+      "retractions": 0,
+      "examples": [
+        {
+          "key": "hospital_avg_estimate_proc_24h|H00001|PR-APPX|1793644200000|1793730600000",
+          "batch": [
+            2,
+            25636209
+          ],
+          "flink": null
+        },
+        {
+          "key": "hospital_avg_estimate_proc_24h|H00001|PR-APPX|1793647800000|1793734200000",
+          "batch": [
+            2,
+            25636209
+          ],
+          "flink": null
+        },
+        {
+          "key": "hospital_avg_estimate_proc_24h|H00001|PR-APPX|1793651400000|1793737800000",
+          "batch": [
+            2,
+            25636209
+          ],
+          "flink": null
+        }
+      ]
+    },
+    "hospital_interim_billed_1h": {
+      "kind": "tumbling",
+      "windows_batch": 1527,
+      "windows_flink": 1505,
+      "missing": 22,
+      "extra": 0,
+      "wrong_values": 0,
+      "updates": 2838,
+      "corrections": 59,
+      "late_updates": 1292,
+      "retractions": 0,
+      "examples": [
+        {
+          "key": "hospital_interim_billed_1h|H00003|1793727000000|1793730600000",
+          "batch": [
+            2,
+            3227382
+          ],
+          "flink": null
+        },
+        {
+          "key": "hospital_interim_billed_1h|H00004|1793727000000|1793730600000",
+          "batch": [
+            1,
+            1782429
+          ],
+          "flink": null
+        },
+        {
+          "key": "hospital_interim_billed_1h|H00005|1793727000000|1793730600000",
+          "batch": [
+            1,
+            1148475
+          ],
+          "flink": null
+        }
+      ]
+    },
+    "admission_stay_session": {
+      "kind": "session",
+      "windows_batch": 4649,
+      "windows_flink": 1982,
+      "missing": 2813,
+      "extra": 146,
+      "wrong_values": 0,
+      "updates": 2276,
+      "corrections": 76,
+      "late_updates": 109,
+      "retractions": 145,
+      "examples": [
+        {
+          "key": "admission_stay_session|A-+000-00000-000|1793586523173|1793743572545",
+          "batch": [
+            64,
+            0
+          ],
+          "flink": null
+        },
+        {
+          "key": "admission_stay_session|A-+000-00000-001|1793591995038|1793743691720",
+          "batch": [
+            57,
+            0
+          ],
+          "flink": null
+        },
+        {
+          "key": "admission_stay_session|A-+000-00000-003|1793596066079|1793743915873",
+          "batch": [
+            66,
+            0
+          ],
+          "flink": null
+        }
+      ]
+    },
+    "hospital_approval_rate_24h": {
+      "kind": "sliding",
+      "windows_batch": 3496,
+      "windows_flink": 2325,
+      "missing": 1171,
+      "extra": 0,
+      "wrong_values": 0,
+      "updates": 2325,
+      "corrections": 0,
+      "late_updates": 0,
+      "retractions": 0,
+      "examples": [
+        {
+          "key": "hospital_approval_rate_24h|H00001|1793644200000|1793730600000",
+          "batch": [
+            77,
+            72
+          ],
+          "flink": null
+        },
+        {
+          "key": "hospital_approval_rate_24h|H00001|1793647800000|1793734200000",
+          "batch": [
+            77,
+            72
+          ],
+          "flink": null
+        },
+        {
+          "key": "hospital_approval_rate_24h|H00001|1793651400000|1793737800000",
+          "batch": [
+            75,
+            71
+          ],
+          "flink": null
+        }
+      ]
+    }
+  },
+  "stay_events": 198254,
+  "validated": 4487,
+  "decisions_fixture": 4487,
+  "replayed": {
+    "provider.status": 21,
+    "stay.events": 198254,
+    "preauth.requested": 4609,
+    "decisions": 4487,
+    "policy.changes": 115
+  },
+  "replay_seconds": 170.3,
+  "speed": 1200.0,
+  "bounded_run_seconds": 16.1,
+  "job_status_counts": {
+    "temporal-policy": {
+      "SCHEDULED": 0,
+      "FINISHED": 0,
+      "CANCELING": 0,
+      "CANCELED": 0,
+      "FAILED": 0,
+      "INITIALIZING": 0,
+      "CREATED": 0,
+      "DEPLOYING": 0,
+      "RUNNING": 5,
+      "RECONCILING": 0
+    },
+    "request-features": {
+      "SCHEDULED": 0,
+      "FINISHED": 0,
+      "CANCELING": 0,
+      "CANCELED": 0,
+      "FAILED": 0,
+      "INITIALIZING": 0,
+      "CREATED": 0,
+      "DEPLOYING": 0,
+      "RUNNING": 12,
+      "RECONCILING": 0
+    },
+    "window-features": {
+      "SCHEDULED": 0,
+      "FINISHED": 0,
+      "CANCELING": 0,
+      "CANCELED": 0,
+      "FAILED": 0,
+      "INITIALIZING": 0,
+      "CREATED": 0,
+      "DEPLOYING": 0,
+      "RUNNING": 17,
+      "RECONCILING": 0
+    }
+  }
+}

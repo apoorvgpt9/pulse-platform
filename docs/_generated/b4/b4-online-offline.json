@@ -1,0 +1,77 @@
+{
+  "days": 30,
+  "seconds": {
+    "generate": 110.5,
+    "replay": 883.1,
+    "pipeline_and_decisions": 947.0,
+    "iceberg_sink": 13.7,
+    "backfill": 211.9
+  },
+  "requests": 61051,
+  "lake_exactly_once": {
+    "preauth.requested": {
+      "kafka_records": 62563,
+      "lake_rows": 62563,
+      "distinct": 62563,
+      "same_coordinates": true
+    },
+    "stay.events": {
+      "kafka_records": 102508,
+      "lake_rows": 102508,
+      "distinct": 102508,
+      "same_coordinates": true
+    },
+    "preauth.validated": {
+      "kafka_records": 61051,
+      "lake_rows": 61051,
+      "distinct": 61051,
+      "same_coordinates": true
+    },
+    "preauth.enriched": {
+      "kafka_records": 61051,
+      "lake_rows": 61051,
+      "distinct": 61051,
+      "same_coordinates": true
+    },
+    "decisions": {
+      "kafka_records": 61051,
+      "lake_rows": 61051,
+      "distinct": 61051,
+      "same_coordinates": true
+    }
+  },
+  "online_vs_offline": {
+    "requests_offline": 61051,
+    "decisions_logged": 61051,
+    "exact_features": 21,
+    "exact_skew": {},
+    "examples": [],
+    "sketch_outside_tolerance": 0,
+    "derived_inconsistent": 0,
+    "late_visibility_exceptions": 0
+  },
+  "backfill_vs_logged": {
+    "vectors": 61051,
+    "differences": {},
+    "missing": 0
+  },
+  "s7_rescoring": {
+    "rescored": 54687,
+    "bit_identical": 54687
+  },
+  "challenger_on_offline_store": {
+    "sha256": "63a7ac5ed06fa1cd56e5134aa6dada59aa25a2b19c81063ff857c56f947a2c1c",
+    "gate_passed": true,
+    "gate_reasons": [],
+    "roc_auc": 0.8351291270468867,
+    "pr_auc": 0.41934497632576334,
+    "rows_train": 40768,
+    "rows_validation": 17472,
+    "shadow_vs_champion": {
+      "decisions": 54687,
+      "agreement_at_threshold": 0.9985737012452686,
+      "score_correlation": 0.9288856051542713
+    }
+  },
+  "result": "PASS"
+}

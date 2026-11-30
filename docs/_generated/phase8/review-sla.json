@@ -1,0 +1,54 @@
+{
+  "late_and_supervisor": {
+    "decided_by": {
+      "REVIEWER": 41,
+      "RULES": 361,
+      "RULES_AND_MODEL": 1698,
+      "SLA_TIMER": 109
+    },
+    "final_decisions_total": 2209,
+    "final_v1_in_topic": 150,
+    "late_reviewer_conflict": {
+      "action_id": "A-15f4ff194e3c3da88dd49d6e",
+      "actor": "sla-timer",
+      "current_version": 1,
+      "decided_by": "SLA_TIMER",
+      "error": "conflict",
+      "final_action": "APPROVE",
+      "status": "DECIDED"
+    },
+    "max_final_decisions_per_request": 1,
+    "supervisor_case": "R-3a0e99e89fd6dbe4113e4b32",
+    "supervisor_version": 1
+  },
+  "race": {
+    "applied": 40,
+    "cases": 40,
+    "conflicts": 40,
+    "final_decisions_by_reviewer": 40,
+    "retry_replayed": true,
+    "wins": {
+      "reviewer-a": 22,
+      "reviewer-b": 18
+    }
+  },
+  "result": "PASS",
+  "sla": {
+    "auto_approved": 109,
+    "discharge_cases_not_yet_due": 82,
+    "fired_early": 0,
+    "open_cashless_cases_timed": 114,
+    "reviewed_cases": 40,
+    "reviewer_handoff_kept": true,
+    "seconds_to_resolve_overdue": 30.2,
+    "sla_actions_emitted": {
+      "AUTO_APPROVE": 117,
+      "ESCALATE": 132,
+      "SUPERVISOR": 6
+    },
+    "sla_actions_on_reviewed_cases": {
+      "CONFLICT": 25
+    },
+    "to_supervisor": 5
+  }
+}

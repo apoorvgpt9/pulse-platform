@@ -1,0 +1,17 @@
+# Principals for MirrorMaker 2 (ADR 0020 least privilege): it reads the replicated topics and group offsets in A
+# and writes the same topics, its internal topics and the translated offsets in B.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: mirrormaker-b
+  namespace: pulse-b
+  labels: {strimzi.io/cluster: pulse-b}
+spec:
+  authentication: {type: tls}
+  authorization:
+    type: simple
+    acls:
+      - {resource: {type: topic, name: "*", patternType: literal}, operations: [Read, Write, Create, Describe, DescribeConfigs, AlterConfigs]}
+      - {resource: {type: group, name: "*", patternType: literal}, operations: [Read, Describe]}
+      - {resource: {type: cluster}, operations: [Describe, IdempotentWrite]}
+      - {resource: {type: transactionalId, name: "mm2-a-to-b", patternType: prefix}, operations: [Write, Describe]}

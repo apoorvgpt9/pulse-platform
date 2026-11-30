@@ -1,0 +1,19 @@
+# The app-of-apps (ADR 0019): Argo CD syncs every PULSE component from the in-cluster Gitea repository
+# (no GitHub credentials in the cluster). tools/kind/gitops-push.sh assembles that repository from infra/gitops
+# plus the operator charts it vendors, and pushes it; this Application then reconciles apps/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pulse-root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: http://gitea-http.gitea.svc:3000/pulse-admin/pulse-gitops.git
+    targetRevision: main
+    path: apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

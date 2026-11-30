@@ -1,0 +1,29 @@
+{
+  "feast_version": "0.68.0",
+  "get_online_features_p50_ms": 0.32,
+  "get_online_features_p99_ms": 0.56,
+  "online_store": "redis protocol -> valkey-server (Tier A apt build)",
+  "push_ms": 20.61,
+  "recorded_at": "2026-11-30T04:18:30Z",
+  "result": "PASS",
+  "spike": "spike5-feast-valkey",
+  "valkey_key_example_bytes": 46,
+  "valkey_keys_written": 2,
+  "values_read_back": {
+    "admissions_30d": [
+      3,
+      7,
+      null
+    ],
+    "estimate_ratio": [
+      1.25,
+      2.5,
+      null
+    ],
+    "member_token": [
+      "m-1",
+      "m-2",
+      "m-missing"
+    ]
+  }
+}

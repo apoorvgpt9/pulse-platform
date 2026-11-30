@@ -1,0 +1,11 @@
+# KEDA 2.21.1: scales the decision service on its consumer lag (ADR 0019).
+resources:
+  operator:
+    requests: {memory: 128Mi, cpu: 50m}
+    limits: {memory: 192Mi}
+  metricServer:
+    requests: {memory: 64Mi, cpu: 50m}
+    limits: {memory: 128Mi}
+  webhooks:
+    requests: {memory: 32Mi, cpu: 20m}
+    limits: {memory: 64Mi}

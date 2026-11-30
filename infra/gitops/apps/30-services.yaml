@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: services
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  source:
+    repoURL: http://gitea-http.gitea.svc:3000/pulse-admin/pulse-gitops.git
+    targetRevision: main
+    path: platform/services
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pulse
+  # KEDA (through its HPA) owns the decision service's replica count: never reconcile it back
+  ignoreDifferences:
+    - {group: apps, kind: StatefulSet, name: decision-service, jsonPointers: [/spec/replicas]}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true, RespectIgnoreDifferences=true]
+    retry: {limit: 10, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}
