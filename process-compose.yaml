@@ -84,6 +84,17 @@ processes:
     availability:
       restart: on_failure
 
+  # one role and one database per service (infra/local/postgres/bootstrap.sql, idempotent). A fresh clone has
+  # none: without this step Lakekeeper and MLflow cannot log in (found by the Phase 18 fresh-clone run).
+  postgres-bootstrap:
+    command: /usr/lib/postgresql/16/bin/psql -h /tmp -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f infra/local/postgres/bootstrap.sql
+    depends_on:
+      postgres:
+        condition: process_healthy
+    availability:
+      restart: on_failure
+      max_restarts: 5
+
   rustfs:
     command: tools/local/rustfs.sh
     readiness_probe:
@@ -100,8 +111,8 @@ processes:
   lakekeeper:
     command: tools/local/lakekeeper.sh
     depends_on:
-      postgres:
-        condition: process_healthy
+      postgres-bootstrap:
+        condition: process_completed_successfully
     readiness_probe:
       http_get:
         host: localhost
@@ -130,8 +141,8 @@ processes:
     depends_on:
       kafka:
         condition: process_healthy
-      postgres:
-        condition: process_healthy
+      postgres-bootstrap:
+        condition: process_completed_successfully
     readiness_probe:
       http_get:
         host: localhost
@@ -149,8 +160,8 @@ processes:
     disabled: true   # `process-compose process start hospital-notifier`
     command: .venv/bin/pulse outbox notifier --port 8095
     depends_on:
-      postgres:
-        condition: process_healthy
+      postgres-bootstrap:
+        condition: process_completed_successfully
     readiness_probe:
       http_get:
         host: 127.0.0.1
@@ -169,8 +180,8 @@ processes:
     depends_on:
       kafka:
         condition: process_healthy
-      postgres:
-        condition: process_healthy
+      postgres-bootstrap:
+        condition: process_completed_successfully
     availability:
       restart: on_failure
       backoff_seconds: 2
@@ -179,8 +190,8 @@ processes:
     disabled: true
     command: .venv/bin/pulse outbox relay --endpoint http://127.0.0.1:8095/notifications --metrics-port 9465
     depends_on:
-      postgres:
-        condition: process_healthy
+      postgres-bootstrap:
+        condition: process_completed_successfully
     availability:
       restart: on_failure
       backoff_seconds: 2
@@ -255,8 +266,8 @@ processes:
     disabled: true   # `process-compose process start review-api`; the page is at http://127.0.0.1:8096/
     command: .venv/bin/pulse review serve --port 8096
     depends_on:
-      postgres:
-        condition: process_healthy
+      postgres-bootstrap:
+        condition: process_completed_successfully
       kafka:
         condition: process_healthy
     readiness_probe:
@@ -272,8 +283,8 @@ processes:
   mlflow:
     command: tools/local/mlflow.sh
     depends_on:
-      postgres:
-        condition: process_healthy
+      postgres-bootstrap:
+        condition: process_completed_successfully
     readiness_probe:
       http_get:
         host: 127.0.0.1
