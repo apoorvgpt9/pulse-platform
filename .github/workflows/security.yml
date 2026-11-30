@@ -77,8 +77,12 @@ jobs:
       - name: OWASP Dependency-Check (fails on CVSS >= 9)
         working-directory: flink
         env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: ./gradlew --no-daemon --init-script ../.github/dependency-check.init.gradle dependencyCheckAggregate
+          PULSE_NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        # the plugin reads NVD_API_KEY from the environment itself, and an empty value (no secret) is rejected as
+        # an invalid key: export it only when the secret has a value; without one the NVD download is slower
+        run: |
+          if [ -n "$PULSE_NVD_API_KEY" ]; then export NVD_API_KEY="$PULSE_NVD_API_KEY"; fi
+          ./gradlew --no-daemon --init-script ../.github/dependency-check.init.gradle dependencyCheckAggregate
       - uses: actions/upload-artifact@v4
         if: always()
         with:
