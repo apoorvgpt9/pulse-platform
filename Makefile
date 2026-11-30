@@ -120,8 +120,9 @@ cluster-down: ## Delete the kind cluster (mirror caches are kept)
 	-$(ROOT)/.tools/kind/kind-linux-amd64 delete cluster --name pulse
 
 .PHONY: e2e-b-smoke
-e2e-b-smoke: ## Small end-to-end smoke test on kind
-	$(call todo,11)
+e2e-b-smoke: ## Small end-to-end smoke test on kind (after cluster-up; host access through the TLS node port)
+	tools/kind/host-access.sh
+	$(PY) -m pytest -q tests/kind/test_e2e_smoke.py -m kind
 
 .PHONY: load
 load: ## B1 load: 10x dev peak
@@ -132,8 +133,9 @@ stress: ## Ramp until the knee
 	$(call todo,13)
 
 .PHONY: chaos
-chaos: ## Chaos Mesh experiments under load (B2)
-	$(call todo,12)
+chaos: ## Chaos Mesh experiments under load (B2): broker, TaskManager and decision-service kills, network delay
+	tools/kind/host-access.sh
+	$(PY) -m pytest -q tests/kind/test_b2_chaos.py -m kind
 
 .PHONY: dr-up
 dr-up: ## Second region + MirrorMaker 2

@@ -35,7 +35,7 @@ SPEED = float(os.environ.get("PULSE_B2_SPEED", "180"))  # one simulated day in 8
 GROUPS = {"flink-temporal": "preauth.requested", "flink-features": "preauth.validated",
           "decision-service": "preauth.enriched", "flink-iceberg": "decisions"}  # fmt: skip
 LAG_OK_RECORDS = 50
-pytestmark = [pytest.mark.kind, pytest.mark.acceptance, pytest.mark.slow]
+pytestmark = [pytest.mark.kind, pytest.mark.acceptance, pytest.mark.slow, pytest.mark.timeout(3600)]
 
 
 def kubectl(*args: str, stdin: str | None = None) -> str:
@@ -57,15 +57,15 @@ def pod_kill(name: str, labels: dict[str, str]) -> dict[str, Any]:
 
 
 FAULTS: list[tuple[float, str, str, dict[str, Any]]] = [
-    (60, "kill-broker", "PodChaos", pod_kill("kill-broker", {
-        "strimzi.io/pool-name": "dual-role", "statefulset.kubernetes.io/pod-name": "pulse-dual-role-1"})),
+    (60, "kill-broker", "PodChaos", pod_kill("kill-broker", {   # Strimzi 1.x: StrimziPodSets, not StatefulSets
+        "strimzi.io/cluster": "pulse", "strimzi.io/pod-name": "pulse-dual-role-1"})),
     (150, "kill-taskmanager", "PodChaos", pod_kill("kill-taskmanager", {"component": "taskmanager", "app": "pulse"})),
     (240, "kill-decision-service", "PodChaos", pod_kill("kill-decision-service", {
         "app": "decision-service", "statefulset.kubernetes.io/pod-name": "decision-service-1"})),
     (330, "delay-broker", "NetworkChaos", {
         "action": "delay", "mode": "one", "duration": "60s",
         "selector": {"namespaces": ["pulse"], "labelSelectors": {
-            "strimzi.io/pool-name": "dual-role", "statefulset.kubernetes.io/pod-name": "pulse-dual-role-2"}},
+            "strimzi.io/cluster": "pulse", "strimzi.io/pod-name": "pulse-dual-role-2"}},
         "delay": {"latency": "2000ms", "jitter": "0ms", "correlation": "0"}}),
 ]  # fmt: skip
 

@@ -431,6 +431,14 @@ spec:
       - Describe
       host: '*'
     - resource:
+        type: topic
+        name: policy.changes
+        patternType: literal
+      operations:
+      - Read
+      - Describe
+      host: '*'
+    - resource:
         type: group
         name: flink-iceberg
         patternType: literal
@@ -857,4 +865,39 @@ spec:
         patternType: prefix
       operations:
       - Read
+      host: '*'
+    - resource:
+        type: group
+        name: flink-temporal
+        patternType: literal
+      operations:
+      - Describe
+      host: '*'
+    - resource:
+        type: group
+        name: flink-features
+        patternType: literal
+      operations:
+      - Describe
+      host: '*'
+    - resource:
+        type: group
+        name: flink-sla
+        patternType: literal
+      operations:
+      - Describe
+      host: '*'
+    - resource:
+        type: group
+        name: flink-iceberg
+        patternType: literal
+      operations:
+      - Describe
+      host: '*'
+    - resource:
+        type: group
+        name: decision-service
+        patternType: literal
+      operations:
+      - Describe
       host: '*'

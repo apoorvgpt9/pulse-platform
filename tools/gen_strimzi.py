@@ -59,6 +59,9 @@ def users() -> list[dict[str, Any]]:
         acls += [_acl({"type": "group", "name": g, "patternType": "literal"}, ["Read"]) for g in s.get("groups", [])]
         acls += [_acl({"type": "group", "name": g, "patternType": "prefix"}, ["Read"])
                  for g in s.get("group_prefixes", [])]  # fmt: skip
+        # Describe on another service's group reads its committed offsets (lag), nothing more
+        acls += [_acl({"type": "group", "name": g, "patternType": "literal"}, ["Describe"])
+                 for g in s.get("describe_groups", [])]  # fmt: skip
         acls += [
             _acl({"type": "transactionalId", "name": p, "patternType": "prefix"}, ["Write", "Describe"])
             for p in s.get("transactional_id_prefixes", [])

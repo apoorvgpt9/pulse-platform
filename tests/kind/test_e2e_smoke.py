@@ -19,7 +19,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 ENV = ROOT / ".data" / "kind" / "env"
-pytestmark = [pytest.mark.kind, pytest.mark.slow]
+pytestmark = [pytest.mark.kind, pytest.mark.slow, pytest.mark.timeout(1500)]
 
 
 def load_host_env() -> None:

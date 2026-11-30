@@ -21,9 +21,10 @@ users:
     write: [sla.actions]
     groups: [flink-sla]
     transactional_id_prefixes: [flink-sla]
-  flink-iceberg:
+  flink-iceberg:         # the lake archives every stream, the policy CDC stream included (point-in-time rebuilds)
     read: [preauth.requested, stay.events, provider.status, investigation.outcomes, reviewer.actions,
-           preauth.validated, preauth.enriched, features.updates, decisions, sla.actions, policy.corrections]
+           preauth.validated, preauth.enriched, features.updates, decisions, sla.actions, policy.corrections,
+           policy.changes]
     groups: [flink-iceberg]
   decision-service:
     read: [preauth.enriched, reviewer.actions, sla.actions, policy.corrections]
@@ -46,3 +47,4 @@ users:
            policy.changes, preauth.requested.dlq, stay.events.dlq, preauth.enriched.dlq, reviewer.actions.dlq]
     write: [preauth.requested, stay.events, provider.status, investigation.outcomes]
     group_prefixes: [pulse-harness, pulse-lag, pulse-b2, pulse-b5]
+    describe_groups: [flink-temporal, flink-features, flink-sla, flink-iceberg, decision-service]   # lag (B2)
